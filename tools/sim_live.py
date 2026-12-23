@@ -127,11 +127,33 @@ def main():
     label_map = {p: POLICIES[p][0] for p in POLICIES}
     scenarios = list(S.SCENARIOS)
     ep_idx = 0
+    # Prefer the latest RL candidate for the showcase so viewers see the actual
+    # learned policy; fall back to pure neural until the first candidate exists.
+    best_path = ROOT / "data" / "rl_runs" / "server_v2" / "best_policy.json"
+    best_cache = {"mtime": 0.0, "pol": None}
+    def load_best_policy():
+        try:
+            if not best_path.exists():
+                return None
+            mt = best_path.stat().st_mtime
+            if best_cache["pol"] is None or mt != best_cache["mtime"]:
+                import train_rl_sim as T
+                pol = T.RLPolicy(path=best_path)
+                pol.sample_mode = False
+                best_cache["pol"] = pol; best_cache["mtime"] = mt
+            return best_cache["pol"]
+        except Exception:
+            return None
     try:
         while True:
             scen = scenarios[ep_idx % len(scenarios)]
             pname = "pure"
             pol, veto = policies[pname]
+            best_pol = load_best_policy()
+            if best_pol is not None:
+                pol = best_pol
+                pname = "rl_best"
+                label_map[pname] = "RL CANDIDATE (best eval, mechanics mask)"
             if pname == "rules": pol = S.RulesPolicy()
             seed = args.seed + ep_idx * 37
             m = S.get_map(seed)

@@ -450,31 +450,68 @@ def features(state, enemy, env):
     away = 1.0 if math.cos(ang) < -0.3 else 0.0
     return np.array([
         min(1.5, dist / 12.0), 1.0 / (1.0 + dist), closing,
-        math.sin(ang), math.cos(ang), chasing, attacking, 0.0, look_state,
+        math.sin(ang), math.cos(ang), chasing, attacking,
+        1.0 if env.get("cover_available", False) else 0.0, look_state,
         1.0 if nm == "gnome" else 0.0, cover_class, look_class,
         1.0 if spec["explosive"] else 0.0, env["threat_count"] / 4.0,
         max(0.0, min(1.0, hp / 100.0)), 1.0 if carrying else 0.0,
         math.log1p(max(0.0, value)) / 10.0, 1.0 if crouch else 0.0,
         1.0 if sprint else 0.0, min(1.5, speed / 5.0), 1.0 if stamina < 0.35 else 0.0,
         env["wall_min"], min(1.5, env["ext_dist"] / 20.0), away, hunting,
-        1.0 if dist <= 2.5 else 0.0, 1.0 if hp < 40 else 0.0, 1.0 if nm in CLASS_LOOKUNDER else 0.0,
+        1.0 if dist <= 2.5 else 0.0, 1.0 if hp < 40 else 0.0,
+        1.0 if not env.get("los", True) else 0.0,
     ], dtype=np.float32)
 
 
 def veto(opt, enemy, state, env, threat_dist):
-    """Same hard mechanics vetoes as BotController."""
+    """Mechanics safety mask for the 2D lab.
+
+    Earlier revisions hard-forced FLEE for every alerted cover-class enemy and
+    CONTINUE for gnomes while carrying, which made Snatcher / Cleanup Crew /
+    gnome scenarios effectively unwinnable (hence 0% survival and no RL signal).
+    The mask now keeps only real safety constraints and lets the policy choose
+    MOVE_TO_COVER / CROUCH_FREEZE when cover is available.
+    """
     nm = enemy["type"]; spec = ENEMIES[nm]
     x, z, heading, hp, carrying, value, crouch, sprint, speed, stamina = state
     look = nm in CLASS_LOOKUNDER
+    cover_avail = bool(env.get("cover_available", False))
     hard_explosive = spec["explosive"] and threat_dist <= 7.5
     if nm == "gnome":
-        return 4 if (not carrying and threat_dist <= 2.35) else 0, "gnome_rule"
+        # In range while empty-handed: grab & throw (option 4). Otherwise allow
+        # CONTINUE or FLEE (even while carrying: FLEE doesn't drop the item for
+        # gnomes, and gnomes are slower than a carrying player).
+        if (not carrying) and threat_dist <= 2.35:
+            return (4 if opt == 4 else 0), "gnome_rule"
+        return (opt if opt in (0, 3) else 0), "gnome_rule"
     if look and opt != 3: return 3, "veto_lookunder"
-    if hard_explosive and opt != 3: return 3, "veto_explosive"
+    los_now = bool(env.get("los", True))
+    if hard_explosive:
+        # Cover is the counter-play; never allow freezing in the open.
+        if opt == 3: return 3, "net"
+        if opt == 2 and cover_avail: return 2, "net_cover"
+        if opt == 1 and not los_now: return 1, "net_covered"
+        return 3, "veto_explosive"
     human_crouch = nm in ("headman", "huntsman")
     crouch_safe = (not look) and (not spec["explosive"]) and (not enemy.get("alerted") or human_crouch or nm not in CLASS_COVER)
-    if opt in (1, 2) and not crouch_safe: return 3, "veto_crouch_unsafe"
+    if opt in (1, 2) and not crouch_safe:
+        # Cover-capable enemies: allow reaching cover, or crouching only when
+        # line of sight is already broken (crouch in the open is a death trap).
+        if nm in CLASS_COVER:
+            if opt == 2 and cover_avail:
+                return 2, "net_cover"
+            if opt == 1 and not los_now:
+                return 1, "net_covered"
+        return 3, "veto_crouch_unsafe"
     if opt == 4: return (1 if crouch_safe else 3), "veto_throw_non_gnome"
+    # Hard-chase safety veto (mirrors live hardChase): when an alerted cover-class
+    # enemy is close, CONTINUE is not allowed; react with cover/crouch/flee.
+    alerted = bool(enemy.get("alerted"))
+    snatcher_near = (nm == "snatcher" and threat_dist <= spec["notice"])
+    if opt == 0 and ((alerted and nm in CLASS_COVER and threat_dist <= max(4.0, spec["rng"] + 1.5)) or snatcher_near):
+        if cover_avail:
+            return 2, "veto_continue_close"
+        return 3, "veto_continue_close"
     return opt, "net"
 
 
@@ -599,8 +636,10 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             nearest = None
         threat_count = sum(1 for e in enemies if math.hypot(e["x"] - px, e["z"] - pz) <= 12.0)
         cover_spot = m.nearest_cover(px, pz, nearest["x"], nearest["z"], 7.0) if nearest else None
+        los_now = m.los(nearest["x"], nearest["z"], px, pz) if nearest else True
         env = {"threat_count": threat_count, "wall_min": m.wall_min(px, pz),
-               "ext_dist": math.hypot(ex_x - px, ex_z - pz), "cover_available": cover_spot is not None}
+               "ext_dist": math.hypot(ex_x - px, ex_z - pz), "cover_available": cover_spot is not None,
+               "los": bool(los_now)}
         opt = 0
         if nearest is not None and t >= hold_until:
             if hasattr(policy, "choose"):
@@ -798,9 +837,26 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             pass
         t += dt
     alive = hp > 0
-    reward = (delivered / 1000.0 if alive else -1.0) - max(0.0, (100.0 - max(0.0, hp)) / 100.0) * 0.5 - (0.0 if (alive and delivered > 0) else 0.0)
+    hp_loss = max(0.0, (100.0 - max(0.0, hp)) / 100.0)
+    # Shaped outcome reward (single scale used by RL training and eval):
+    #   extracted alive      : +2.0
+    #   reached pad/started  : +0.6 (partial credit for extraction progress)
+    #   survived, no progress: +0.05
+    #   died                 : -1.5 (+0.4 if extraction was already in progress)
+    # minus hp damage and a small time cost.
+    if alive:
+        if delivered > 0:
+            reward = 2.0
+        elif extraction_active:
+            reward = 0.6
+        else:
+            reward = 0.05
+    else:
+        reward = -1.5 + (0.4 if extraction_active else 0.0)
+    reward -= hp_loss * 0.5 + 0.003 * t
     return {"alive": alive, "delivered": delivered, "reward": reward, "t": t,
-            "hp": max(0.0, hp), "carrying": carrying, "opt_time": dict(opt_time)}
+            "hp": max(0.0, hp), "carrying": carrying, "extraction_active": bool(extraction_active),
+            "extraction_state": extraction_sm.state, "opt_time": dict(opt_time)}
 
 
 SCENARIOS = {

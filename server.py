@@ -16,7 +16,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / "server"
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v2")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -27,8 +27,9 @@ WORKER_LOCK = threading.Lock()
 WORKER = {"proc": None, "restarts": 0}
 SHOWCASE = {"proc": None, "restarts": 0}
 BASE_SEED = int(os.environ.get("RL_SEED", "7"))
-BATCH_EPISODES = os.environ.get("RL_BATCH_EPISODES", "48")
-EVAL_EVERY = os.environ.get("RL_EVAL_EVERY", "25")
+BATCH_EPISODES = os.environ.get("RL_BATCH_EPISODES", "64")
+EVAL_EVERY = os.environ.get("RL_EVAL_EVERY", "40")
+EVAL_EPISODES = os.environ.get("RL_EVAL_EPISODES", "20")
 
 
 def wall_rects(m):
@@ -74,6 +75,7 @@ def _start_proc(kind):
                 "--run-dir", str(RUN_DIR), "--forever", "--resume",
                 "--batch-episodes", str(BATCH_EPISODES),
                 "--eval-every", str(EVAL_EVERY),
+                "--eval-episodes", str(EVAL_EPISODES),
                 "--save-every", "10", "--seed", str(BASE_SEED),
             ]
             logf = open(LOG_PATH, "a", encoding="utf-8")
@@ -188,7 +190,7 @@ pre{background:#0f151d;border:1px solid #1e2b3a;border-radius:10px;padding:8px;f
 <div class="row"><span>HP <b id="hpval">—</b></span><div id="hpbar"><div id="hpfill"></div></div><span id="carry">—</span></div>
 <div class="row"><span>Decision: <span id="opt">—</span></span><span id="pos" class="small"></span></div>
 <div class="legend"><span><i class="dot" style="background:#3d4c5e"></i>walls/shelves (NavMesh)</span><span><i class="dot" style="background:#f0883e"></i>extraction</span><span><i class="dot" style="background:#fff"></i>bot</span><span><i class="dot" style="background:#ff3b30"></i>alerted enemy</span><span><i class="dot" style="background:#7ee787"></i>gnome</span></div>
-<div class="small" id="mapnote">Real Desert map rasterized from the game NavMesh dump (0.5 m cells, doors bridged); enemy state machines: Trudge/Gnome/ExtractionPoint ported, others approximated. Showcase runs PURE NEURAL (no hardcoded vetoes).</div>
+<div class="small" id="mapnote">Real Desert map rasterized from the game NavMesh dump (0.5 m cells, doors bridged); enemy state machines: Trudge/Gnome/ExtractionPoint ported, others approximated. Showcase runs the best RL candidate when available (else pure neural).</div>
 <h2>RL training on this server (REINFORCE in the 2D lab)</h2>
 <div class="grid">
   <div class="card"><div class="k">episodes</div><div class="v" id="eps">—</div></div>
@@ -251,7 +253,7 @@ async function refreshStatus(){
     $('el').textContent=s.elapsed_s!=null?(Math.round(s.elapsed_s/60)+'m'):'—';
     $('wp').textContent=d.worker_running?('running #'+d.worker_pid):'DOWN'; $('wp').className='v '+(d.worker_running?'good':'bad');
     $('w').textContent=d.worker_running&&d.showcase_running?'online':'restarting';
-    const ev=s.eval||{}; $('ev').querySelector('tbody').innerHTML=Object.entries(ev).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${pct(v.survival)}</td><td>${pct(v.delivered)}</td><td class="${v.reward>=0?'good':'bad'}">${num(v.reward)}</td></tr>`).join('')||'<tr><td colspan="4">no eval yet (first eval at batch 25)</td></tr>';
+    const ev=s.eval||{}; $('ev').querySelector('tbody').innerHTML=Object.entries(ev).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${pct(v.survival)}</td><td>${pct(v.delivered)}</td><td class="${v.reward>=0?'good':'bad'}">${num(v.reward)}</td></tr>`).join('')||'<tr><td colspan="4">no eval yet (first eval at batch 40)</td></tr>';
     $('log').textContent=(d.worker_log_tail||'').slice(-2500);
   }catch(e){ $('w').textContent='offline'; }
 }
