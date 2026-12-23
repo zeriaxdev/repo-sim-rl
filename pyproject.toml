@@ -1,0 +1,6 @@
+[project]
+name = "repo-sim-rl"
+version = "0.1.0"
+description = "RepoBot 2D simulation reinforcement-learning lab"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0"]

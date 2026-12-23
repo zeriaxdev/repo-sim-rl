@@ -1,0 +1,892 @@
+#!/usr/bin/env python3
+"""Fast headless SCENARIO LAB for RepoBot threat decisions.
+
+This is a deliberately simple 2D grid simulator built from mechanics constants
+in docs/ENEMIES.md + /tmp/repodecomp_all. It is NOT the real game and NOT a
+physics replica: use it to iterate on option policies and safety masks in
+milliseconds, then validate in R.E.P.O. live rounds. Real map dumps / enemy
+state machines can be plugged in later without changing the policy interface.
+
+Compares:
+  neural : data/decision_policy.json (28 -> H tanh -> 5 options softmax) + C#
+           mechanics vetoes (same rules as BotController)
+  rules  : old hand-coded threat rule (flee on chase/danger, hide if cover,
+           crouch for human-crouch enemies)
+  random : uniform random option (sanity floor)
+
+Usage:
+  .venv/bin/python tools/sim_repo.py --episodes 120 --policy neural
+  .venv/bin/python tools/sim_repo.py --episodes 120 --policy rules
+  .venv/bin/python tools/sim_repo.py --episodes 120 --policy compare
+"""
+from __future__ import annotations
+import argparse, collections, glob, json, math, os, random
+import repo_enemies as RE
+from pathlib import Path
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+POLICY_JSON = ROOT / "data" / "decision_policy.json"
+OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
+
+# Mechanics constants from docs/ENEMIES.md (approx, for scenario lab only).
+# speed m/s, notice m, attack_range m, damage, cooldown s, lookunder, drop_loot,
+# crouch_vulnerable, cover_class, slow_chaser, explosive, ranged, aim_time
+ENEMIES = {
+    "trudge":   dict(speed=0.8, notice=7.0,  rng=5.2, dmg=100, cd=5.0, lookunder=True,  drop=True,  crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
+    "robe":     dict(speed=0.8, notice=5.0,  rng=2.4, dmg=35,  cd=2.0, lookunder=True,  drop=False, crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
+    "headman":  dict(speed=3.0, notice=8.0,  rng=2.2, dmg=50,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
+    "huntsman": dict(speed=2.2, notice=14.0, rng=25.0, dmg=60, cd=3.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.8, kind="huntsman"),
+    "snatcher": dict(speed=4.7, notice=9.0,  rng=2.8, dmg=45,  cd=1.8, lookunder=False, drop=True,  crouch_hit=True,  cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="snatcher"),
+    "gnome":    dict(speed=1.6, notice=8.0,  rng=1.7, dmg=10,  cd=0.4, lookunder=False, drop=False, crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gnome"),
+    "cleanup":  dict(speed=3.2, notice=11.0, rng=5.0, dmg=80,  cd=2.4, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=True,  ranged=True,  aim=0.5, kind="explosive"),
+    "bella":    dict(speed=2.6, notice=8.0,  rng=2.2, dmg=35,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
+}
+CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "bella"}
+CLASS_LOOKUNDER = {"trudge", "robe"}
+
+CELL = 0.5
+
+
+_MAP_CACHE = {}
+ROOT_DIR = Path(__file__).resolve().parent.parent
+REAL_MAP_DIR = Path.home() / "Library" / "Application Support" / "metalport" / "repo-bot" / "maps"
+REAL_MAP = None
+REAL_META = {}
+REAL_MAP_LOADED = False
+
+ENEMY_ALIASES = {
+    "snatcher": "snatcher", "pony": "snatcher", "gnome": "gnome",
+    "trudge": "trudge", "slow walker": "trudge", "slowwalker": "trudge",
+    "robe": "robe", "headman": "headman", "head grabber": "headman",
+    "huntsman": "huntsman", "hunter": "huntsman",
+    "cleanup crew": "cleanup", "bomb thrower": "cleanup", "bombthrower": "cleanup",
+    "clown": "bella", "beamer": "bella", "bella": "bella", "tricycle": "bella",
+}
+
+
+def enemy_key(name):
+    n = str(name or "").lower()
+    for k, v in ENEMY_ALIASES.items():
+        if k in n:
+            return v
+    return "headman"
+
+
+def _in_tri(px, pz, ax, az, bx, bz, cx, cz):
+    d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz)
+    d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz)
+    d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az)
+    has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
+    has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
+    return not (has_neg and has_pos)
+
+
+def _nearest_walkable(walls, cx, cz, max_r=10):
+    n = walls.shape[0]
+    cx = max(0, min(n - 1, int(round(cx)))); cz = max(0, min(n - 1, int(round(cz))))
+    if not walls[cz, cx]:
+        return cx, cz
+    best = None; bd = 1e9
+    for r in range(1, max_r + 1):
+        for dz in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if max(abs(dx), abs(dz)) != r: continue
+                x, z = cx + dx, cz + dz
+                if 0 <= x < n and 0 <= z < n and not walls[z, x]:
+                    d = dx * dx + dz * dz
+                    if d < bd: bd = d; best = (x, z)
+        if best is not None:
+            return best
+    return cx, cz
+
+
+def load_latest_real_map():
+    """Load the newest real map dump written by RepoBot MapDump.cs, if any."""
+    global REAL_MAP, REAL_META, REAL_MAP_LOADED
+    if REAL_MAP_LOADED:
+        return REAL_MAP, REAL_META
+    REAL_MAP_LOADED = True
+    try:
+        # Map dumps: env override, repo-local maps/ (server deployment), then local home maps/.
+        files = []
+        for d in (os.environ.get("REPO_SIM_MAP_DIR"), str(ROOT_DIR / "maps"), str(REAL_MAP_DIR)):
+            if not d: continue
+            files.extend(glob.glob(os.path.join(d, "*.json")))
+        if not files:
+            return None, {}
+        files = sorted(set(files), key=os.path.getmtime)
+        path = files[-1]
+        d = json.loads(Path(path).read_text())
+        if d.get("schema") != "repo.map_dump.v1":
+            return None, {}
+        verts = d.get("nav_vertices") or []
+        tris = d.get("nav_triangles") or []
+        if len(verts) < 3 or len(tris) < 3:
+            return None, {}
+        # Work in shifted coordinates (origin at min nav x/z - 2m) so the renderer
+        # and existing grid code can keep non-negative world coordinates.
+        minx = min(v[0] for v in verts) - 2.0
+        minz = min(v[2] for v in verts) - 2.0
+        maxx = max(v[0] for v in verts) + 2.0
+        maxz = max(v[2] for v in verts) + 2.0
+        cell = 0.5
+        n = int(math.ceil(max(maxx - minx, maxz - minz) / cell)) + 1
+        walls = np.ones((n, n), dtype=bool)
+        # Rasterize the game's actual NavMesh triangles at 0.5 m cells.
+        vg = [((v[0] - minx) / cell, (v[2] - minz) / cell) for v in verts]
+        for ti in range(0, len(tris) - 2, 3):
+            ia, ib, ic = tris[ti], tris[ti + 1], tris[ti + 2]
+            if max(ia, ib, ic) >= len(vg): continue
+            ax, az = vg[ia]; bx, bz = vg[ib]; cx, cz = vg[ic]
+            x0 = max(0, int(math.floor(min(ax, bx, cx)))); x1 = min(n - 1, int(math.ceil(max(ax, bx, cx))))
+            z0 = max(0, int(math.floor(min(az, bz, cz)))); z1 = min(n - 1, int(math.ceil(max(az, bz, cz))))
+            for gz in range(z0, z1 + 1):
+                pz = gz + 0.5
+                for gx in range(x0, x1 + 1):
+                    if walls[gz, gx] and _in_tri(gx + 0.5, pz, ax, az, bx, bz, cx, cz):
+                        walls[gz, gx] = False
+        # Real levels have closed-door navmesh cuts: make door footprints passable
+        # (the bot opens doors) and dilate walkable cells by 0.5 m once (player
+        # capsule clearance) so the whole level is connected in the top-down grid.
+        for c in (d.get("colliders") or []):
+            if c.get("kind") != "door" or not (-2.0 <= c.get("y", 99) <= 3.5): continue
+            x0 = (c["x"] - c["sx"] / 2.0 - minx) / cell
+            x1 = (c["x"] + c["sx"] / 2.0 - minx) / cell
+            z0 = (c["z"] - c["sz"] / 2.0 - minz) / cell
+            z1 = (c["z"] + c["sz"] / 2.0 - minz) / cell
+            for gz in range(max(0, int(math.floor(z0)) - 1), min(n - 1, int(math.ceil(z1)) + 1) + 1):
+                for gx in range(max(0, int(math.floor(x0)) - 1), min(n - 1, int(math.ceil(x1)) + 1) + 1):
+                    if walls[gz, gx]:
+                        walls[gz, gx] = False
+        open_cells = ~walls
+        dil = open_cells.copy()
+        dil[1:, :] |= open_cells[:-1, :]
+        dil[:-1, :] |= open_cells[1:, :]
+        dil[:, 1:] |= open_cells[:, :-1]
+        dil[:, :-1] |= open_cells[:, 1:]
+        walls = ~dil
+        m = Map2D.__new__(Map2D)
+        m.rng = random.Random(0)
+        m.n = n
+        m.walls = walls
+        ps = d.get("player_start") or [0, 0, 0]
+        scx = (ps[0] - minx) / cell; scz = (ps[2] - minz) / cell
+        m.spawn = _nearest_walkable(walls, scx, scz)
+        ep = d.get("extraction") or {}
+        if ep:
+            m.extract = _nearest_walkable(walls, (ep.get("x", ps[0]) - minx) / cell, (ep.get("z", ps[2]) - minz) / cell)
+        else:
+            m.extract = m.spawn
+        # same cover-cell precomputation as the synthetic map
+        m.cover_cells = []
+        for cz in range(1, n - 1):
+            for cx in range(1, n - 1):
+                if walls[cz, cx]: continue
+                if walls[cz + 1, cx] or walls[cz - 1, cx] or walls[cz, cx + 1] or walls[cz, cx - 1]:
+                    m.cover_cells.append((cx * cell, cz * cell))
+        m.cover_grid = {}
+        for px, pz in m.cover_cells:
+            m.cover_grid.setdefault((int(px / 2.0), int(pz / 2.0)), []).append((px, pz))
+        m.real = True
+        m.real_level = d.get("level") or "?"
+        m.real_session = d.get("session") or "?"
+        m.real_source = path
+        m.real_origin = (minx, minz)
+        vals = []
+        for v in (d.get("valuables") or []):
+            vals.append({"name": v.get("name"), "value": v.get("value"), "mass": v.get("mass"),
+                         "volume": v.get("volume"), "x": round((v["x"] - minx), 2), "z": round((v["z"] - minz), 2)})
+        ens = []
+        for e in (d.get("enemies_at_dump") or []):
+            ens.append({"name": e.get("name"), "type": enemy_key(e.get("name")), "state": e.get("state"),
+                        "x": round((e["x"] - minx), 2), "z": round((e["z"] - minz), 2)})
+        m.real_valuables = vals
+        m.real_enemies = ens
+        spawn_pts = []
+        for e in ens:
+            gx, gz = int(round(e["x"] / cell)), int(round(e["z"] / cell))
+            gx, gz = _nearest_walkable(walls, gx, gz, 25)
+            spawn_pts.append((gx * cell, gz * cell))
+        # plus a few navmesh points so scenario enemies can always be placed
+        if len(spawn_pts) < 12:
+            step = max(4, n // 8)
+            for gz in range(2, n - 2, step):
+                for gx in range(2, n - 2, step):
+                    if not walls[gz, gx]: spawn_pts.append((gx * cell, gz * cell))
+        m.enemy_spawns = spawn_pts
+        REAL_MAP = m
+        REAL_META = {"source": path, "level": m.real_level, "session": m.real_session,
+                     "valuables": len(vals), "enemies": ens, "nav_cells": int((~walls).sum()),
+                     "grid": n, "cell": cell, "origin": [minx, minz], "shifted_extraction":
+                     [m.extract[0] * cell, m.extract[1] * cell],
+                     "shifted_spawn": [m.spawn[0] * cell, m.spawn[1] * cell]}
+        return REAL_MAP, REAL_META
+    except Exception as ex:
+        REAL_META = {"error": str(ex)}
+        return None, REAL_META
+
+
+def get_map(seed, size=64):
+    """Real game map when a MapDump is available; otherwise synthetic fallback."""
+    real, _meta = load_latest_real_map()
+    if real is not None:
+        return real
+    key = (seed, size)
+    if key not in _MAP_CACHE:
+        _MAP_CACHE[key] = Map2D(seed, size)
+    return _MAP_CACHE[key]
+
+
+class Map2D:
+    def __init__(self, seed=0, size=64):
+        self.rng = random.Random(seed)
+        self.n = size
+        self.walls = np.zeros((size, size), dtype=bool)
+        self.walls[0, :] = self.walls[-1, :] = True
+        self.walls[:, 0] = self.walls[:, -1] = True
+        # scattered interior clutter: shelves/tables/crates (rectangles)
+        for _ in range(int(size * 0.9)):
+            w = self.rng.randint(1, 4); h = self.rng.randint(1, 4)
+            x = self.rng.randint(2, size - w - 2); y = self.rng.randint(2, size - h - 2)
+            # keep spawn (left-middle) and extraction (right-middle) areas clear
+            if x < 10 and abs(y - size // 2) < 6: continue
+            if x + w > size - 10 and abs(y - size // 2) < 6: continue
+            self.walls[y:y + h, x:x + w] = True
+        # a few room walls with door gaps
+        for x in range(size // 3, size, size // 3):
+            if x >= size - 1: continue
+            for y in range(1, size - 1):
+                if abs(y - size // 2) < 3 or abs(y - size // 4) < 2 or abs(y - 3 * size // 4) < 2: continue
+                if self.rng.random() < 0.72:
+                    self.walls[y, x] = True
+        self.spawn = self.free_near((5, size // 2))
+        self.extract = self.free_near((size - 6, size // 2))
+        # precompute cover candidates: walkable cells with an adjacent wall/clutter
+        self.cover_cells = []
+        for cz in range(1, self.n - 1):
+            for cx in range(1, self.n - 1):
+                if self.walls[cz, cx]: continue
+                if (self.walls[cz + 1, cx] or self.walls[cz - 1, cx]
+                        or self.walls[cz, cx + 1] or self.walls[cz, cx - 1]):
+                    self.cover_cells.append((cx * CELL, cz * CELL))
+        self.cover_grid = {}
+        for px, pz in self.cover_cells:
+            self.cover_grid.setdefault((int(px / 2.0), int(pz / 2.0)), []).append((px, pz))
+
+    def free_near(self, cell):
+        x, y = cell
+        best = cell; bd = 1e9
+        for yy in range(self.n):
+            for xx in range(self.n):
+                if not self.walls[yy, xx]:
+                    d = (xx - x) ** 2 + (yy - y) ** 2
+                    if d < bd: bd = d; best = (xx, yy)
+        return best
+
+    def walkable(self, x, z):
+        cx, cz = int(round(x / CELL)), int(round(z / CELL))
+        return 0 <= cx < self.n and 0 <= cz < self.n and not self.walls[cz, cx]
+
+    def los(self, ax, az, bx, bz):
+        """Grid line-of-sight at torso height (obstacles block)."""
+        ax /= CELL; az /= CELL; bx /= CELL; bz /= CELL
+        d = math.hypot(bx - ax, bz - az)
+        steps = max(1, int(d * 2.0))
+        for i in range(1, steps):
+            x = ax + (bx - ax) * i / steps; z = az + (bz - az) * i / steps
+            cx, cz = int(round(x)), int(round(z))
+            if 0 <= cx < self.n and 0 <= cz < self.n and self.walls[cz, cx]: return False
+        return True
+
+    def bfs_path(self, sx, sz, tx, tz, max_expand=9000):
+        """Shortest 4-neighbor path on the walkable grid (real-map safe)."""
+        n = self.n
+        sc = (max(0, min(n - 1, int(round(sx / CELL)))), max(0, min(n - 1, int(round(sz / CELL)))))
+        tc = (max(0, min(n - 1, int(round(tx / CELL)))), max(0, min(n - 1, int(round(tz / CELL)))))
+        if self.walls[sc[1], sc[0]]:
+            sc = _nearest_walkable(self.walls, sc[0], sc[1], 8)
+        if self.walls[tc[1], tc[0]]:
+            tc = _nearest_walkable(self.walls, tc[0], tc[1], 8)
+        if sc == tc:
+            return [(tx, tz)]
+        prev = {sc: None}
+        dq = collections.deque([sc])
+        found = False; expanded = 0
+        while dq and expanded < max_expand:
+            cur = dq.popleft(); expanded += 1
+            if cur == tc:
+                found = True; break
+            cx, cz = cur
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, nz = cx + dx, cz + dz
+                if 0 <= nx < n and 0 <= nz < n and not self.walls[nz, nx] and (nx, nz) not in prev:
+                    prev[(nx, nz)] = cur
+                    dq.append((nx, nz))
+        if not found:
+            return [(tx, tz)]
+        path = []
+        cur = tc
+        while cur is not None:
+            path.append((cur[0] * CELL, cur[1] * CELL))
+            cur = prev[cur]
+        path.reverse()
+        # Replace final cell with exact target if walkable.
+        if path:
+            path[-1] = (tx, tz)
+        return path
+
+    def steer(self, x, z, tx, tz, step):
+        """Simple grid-steered movement toward target, with slide fallback."""
+        dx, dz = tx - x, tz - z
+        dist = math.hypot(dx, dz)
+        if dist < 1e-6: return x, z
+        dx /= dist; dz /= dist
+        for ang in (0, 0.5, -0.5, 1.0, -1.0, 1.57, -1.57, 2.2, -2.2):
+            ca, sa = math.cos(ang), math.sin(ang)
+            nx = x + (dx * ca - dz * sa) * step
+            nz = z + (dx * sa + dz * ca) * step
+            if self.walkable(nx, nz):
+                return nx, nz
+        return x, z
+
+    def away_step(self, x, z, ex, ez, step):
+        """Move away from enemy; prefer open space (small BFS-ish local probe)."""
+        dx, dz = x - ex, z - ez
+        d = math.hypot(dx, dz)
+        if d < 1e-6: dx, dz, d = 1.0, 0.0, 1.0
+        dx /= d; dz /= d
+        best = None; bs = -1e9
+        for k in range(-6, 7):
+            ang = k * 0.28
+            ca, sa = math.cos(ang), math.sin(ang)
+            vx = dx * ca - dz * sa; vz = dx * sa + dz * ca
+            nx, nz = x + vx * step, z + vz * step
+            if not self.walkable(nx, nz): continue
+            # prefer directions that increase distance from enemy and stay away from walls
+            openness = 0
+            for lx, lz in ((1.2, 0), (-1.2, 0), (0, 1.2), (0, -1.2)):
+                if self.walkable(nx + lx, nz + lz): openness += 1
+            nd = math.hypot(nx - ex, nz - ez)
+            sc = nd + openness * 0.35 - abs(k) * 0.03
+            if sc > bs: bs = sc; best = (nx, nz)
+        return best if best else (x, z)
+
+    def nearest_cover(self, x, z, ex, ez, max_dist=7.0):
+        """Nearest walkable cover cell that breaks LOS from enemy."""
+        pc = (int(x / CELL), int(z / CELL), int(ex / CELL), int(ez / CELL))
+        cached = self.cover_grid.get(pc)
+        if cached is not None:
+            return cached
+        r = int(max_dist / 2.0) + 1
+        bx, bz = int(x / 2.0), int(z / 2.0)
+        best = None; bs = 1e9
+        for gx in range(bx - r, bx + r + 1):
+            for gz in range(bz - r, bz + r + 1):
+                for px, pz in self.cover_grid.get((gx, gz), ()):
+                    d = math.hypot(px - x, pz - z)
+                    if d > max_dist or d < 0.4: continue
+                    if self.los(px, pz, ex, ez): continue
+                    th = math.hypot(px - ex, pz - ez)
+                    sc = d * 0.7 + th * 0.3
+                    if sc < bs: bs = sc; best = (px, pz)
+        if len(self.cover_grid) > 20000:
+            self.cover_grid.clear()
+        self.cover_grid[pc] = best
+        return best
+
+    def wall_min(self, x, z):
+        cx, cz = int(round(x / CELL)), int(round(z / CELL))
+        m = 3.0
+        for ox, oz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            for k in range(1, 7):
+                xx, zz = cx + ox * k, cz + oz * k
+                if not (0 <= xx < self.n and 0 <= zz < self.n) or self.walls[zz, xx]:
+                    m = min(m, k * CELL); break
+        return max(0.0, min(1.0, m / 3.0))
+
+    def exits(self, x, z):
+        n = 0
+        for k in range(8):
+            a = k * math.pi / 4
+            if self.walkable(x + math.cos(a) * 2.0, z + math.sin(a) * 2.0): n += 1
+        return n
+
+
+class NeuralPolicy:
+    def __init__(self, path=POLICY_JSON):
+        doc = json.loads(Path(path).read_text())
+        self.mean = np.array(doc["mean"], dtype=np.float32)
+        self.std = np.array(doc["std"], dtype=np.float32); self.std[self.std < 1e-4] = 1.0
+        w = doc["weights"]
+        self.W1 = np.array(w["W1"], dtype=np.float32); self.b1 = np.array(w["b1"], dtype=np.float32)
+        self.W2 = np.array(w["W2"], dtype=np.float32); self.b2 = np.array(w["b2"], dtype=np.float32)
+
+    def probs(self, f):
+        x = (np.asarray(f, dtype=np.float32) - self.mean) / self.std
+        h = np.tanh(x @ self.W1 + self.b1)
+        z = h @ self.W2 + self.b2
+        z -= z.max(); e = np.exp(z)
+        return e / e.sum()
+
+
+def features(state, enemy, env):
+    x, z, heading, hp, carrying, value, crouch, sprint, speed, stamina = state
+    ex, ez = enemy["x"], enemy["z"]; spec = ENEMIES[enemy["type"]]
+    dx, dz = ex - x, ez - z
+    dist = max(0.05, math.hypot(dx, dz))
+    ang = math.atan2(dx, dz) - heading
+    while ang > math.pi: ang -= 2 * math.pi
+    while ang < -math.pi: ang += 2 * math.pi
+    closing = enemy.get("closing", 0.0)
+    nm = enemy["type"]
+    chasing = 1.0 if enemy.get("alerted") else 0.0
+    attacking = 1.0 if enemy.get("aiming", False) else 0.0
+    look_state = 1.0 if spec["lookunder"] and enemy.get("alerted") else 0.0
+    look_class = 1.0 if nm in CLASS_LOOKUNDER else 0.0
+    cover_class = 1.0 if nm in CLASS_COVER else 0.0
+    hunting = 1.0 if enemy.get("investigating", False) else 0.0
+    # velocity away from enemy (player movement heading only approximated)
+    away = 1.0 if math.cos(ang) < -0.3 else 0.0
+    return np.array([
+        min(1.5, dist / 12.0), 1.0 / (1.0 + dist), closing,
+        math.sin(ang), math.cos(ang), chasing, attacking, 0.0, look_state,
+        1.0 if nm == "gnome" else 0.0, cover_class, look_class,
+        1.0 if spec["explosive"] else 0.0, env["threat_count"] / 4.0,
+        max(0.0, min(1.0, hp / 100.0)), 1.0 if carrying else 0.0,
+        math.log1p(max(0.0, value)) / 10.0, 1.0 if crouch else 0.0,
+        1.0 if sprint else 0.0, min(1.5, speed / 5.0), 1.0 if stamina < 0.35 else 0.0,
+        env["wall_min"], min(1.5, env["ext_dist"] / 20.0), away, hunting,
+        1.0 if dist <= 2.5 else 0.0, 1.0 if hp < 40 else 0.0, 1.0 if nm in CLASS_LOOKUNDER else 0.0,
+    ], dtype=np.float32)
+
+
+def veto(opt, enemy, state, env, threat_dist):
+    """Same hard mechanics vetoes as BotController."""
+    nm = enemy["type"]; spec = ENEMIES[nm]
+    x, z, heading, hp, carrying, value, crouch, sprint, speed, stamina = state
+    look = nm in CLASS_LOOKUNDER
+    hard_explosive = spec["explosive"] and threat_dist <= 7.5
+    if nm == "gnome":
+        return 4 if (not carrying and threat_dist <= 2.35) else 0, "gnome_rule"
+    if look and opt != 3: return 3, "veto_lookunder"
+    if hard_explosive and opt != 3: return 3, "veto_explosive"
+    human_crouch = nm in ("headman", "huntsman")
+    crouch_safe = (not look) and (not spec["explosive"]) and (not enemy.get("alerted") or human_crouch or nm not in CLASS_COVER)
+    if opt in (1, 2) and not crouch_safe: return 3, "veto_crouch_unsafe"
+    if opt == 4: return (1 if crouch_safe else 3), "veto_throw_non_gnome"
+    return opt, "net"
+
+
+class RulesPolicy:
+    def act(self, state, enemy, env):
+        nm = enemy["type"]; spec = ENEMIES[nm]; dist = math.hypot(enemy["x"] - state[0], enemy["z"] - state[1])
+        if nm == "gnome":
+            return (4 if (not state[4] and dist <= 2.35) else 0)
+        if nm in CLASS_LOOKUNDER or (spec["explosive"] and dist <= 7.5):
+            return 3
+        alerted = enemy.get("alerted")
+        if alerted and nm in ("headman", "huntsman") and dist < 8:
+            return 2 if env["cover_available"] else 1
+        if alerted and dist < spec["rng"] + 1.5:
+            return 2 if (env["cover_available"] and nm in CLASS_COVER) else 3
+        if alerted and nm in CLASS_COVER:
+            return 2 if env["cover_available"] else 3
+        return 0
+
+
+class RandomPolicy:
+    def __init__(self, seed=0): self.rng = random.Random(seed)
+    def act(self, state, enemy, env): return self.rng.randrange(5)
+
+
+def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=None):
+    m = get_map(map_seed)
+    rng = random.Random(map_seed * 131 + 7)
+    px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
+    ex_x, ex_z = m.extract[0] * CELL, m.extract[1] * CELL
+    heading = math.atan2(ex_x - px, ex_z - pz)
+    hp = 100.0; stamina = 1.0; carrying = True; value = 1000.0
+    crouch = False; sprint = False; speed = 0.0
+    state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
+    enemies = []
+
+    def new_enemy(typ, x, z, d):
+        sm = None
+        if typ == "trudge":
+            sm = RE.TrudgeSM(random.Random(int(abs(x * 1000 + z * 97)) & 0xffff))
+        elif typ == "gnome":
+            sm = RE.GnomeSM(random.Random(int(abs(x * 1000 + z * 97)) & 0xffff))
+        return {"type": typ, "x": x, "z": z, "alerted": False, "aiming": False,
+                "aim_t": 0.0, "cd": 0.0, "closing": 0.0, "last_d": d,
+                "investigating": False, "los_lost": 0.0, "sm": sm, "state": sm.state if sm else ""}
+
+    spawn_pts = list(getattr(m, "enemy_spawns", []) or [])
+    if getattr(m, "real", False) and spawn_pts:
+        near_pts = [p for p in spawn_pts if 7.0 <= math.hypot(p[0] - px, p[1] - pz) <= 16.0
+                    and math.hypot(p[0] - ex_x, p[1] - ex_z) > 3.0]
+        if near_pts:
+            spawn_pts = near_pts
+    for i, typ in enumerate(scenario):
+        placed = False
+        if getattr(m, "real", False) and spawn_pts:
+            x, z = spawn_pts[i % len(spawn_pts)]
+            if m.walkable(x, z) and math.hypot(x - px, z - pz) > 3.0:
+                enemies.append(new_enemy(typ, x, z, math.hypot(x - px, z - pz)))
+                placed = True
+        if placed:
+            continue
+        for _ in range(40):
+            ang = rng.uniform(0, 2 * math.pi); r = rng.uniform(7, 16)
+            x = px + math.cos(ang) * r; z = pz + math.sin(ang) * r
+            if m.walkable(x, z) and math.hypot(x - ex_x, z - ez) > 5:
+                enemies.append(new_enemy(typ, x, z, r))
+                break
+    if not enemies: return {"alive": False, "delivered": 0.0, "reward": -1.0, "t": 0.0}
+    hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
+    dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
+    last_snap = -1.0
+    path_cache = {}
+    extraction_sm = RE.ExtractionPointSM()
+    extraction_active = False
+    dropped_value = 0.0
+
+    def follow_path(key, x, z, tx, tz, speed, step_dt):
+        ent = path_cache.get(key)
+        if ent is None or abs(ent[0][0] - tx) > 0.6 or abs(ent[0][1] - tz) > 0.6 or ent[2] >= len(ent[1]):
+            path = m.bfs_path(x, z, tx, tz)
+            if not path:
+                path = [(tx, tz)]
+            ent = [(tx, tz), path, 0]
+            path_cache[key] = ent
+        target, path, idx = ent
+        while idx < len(path) - 1 and math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.45:
+            idx += 1
+        if idx < len(path) and math.hypot(path[idx][0] - x, path[idx][1] - z) > 3.5:
+            path = m.bfs_path(x, z, tx, tz) or [(tx, tz)]
+            idx = 0
+        ent[1] = path; ent[2] = idx
+        wp = path[idx] if idx < len(path) else (tx, tz)
+        return m.steer(x, z, wp[0], wp[1], speed * step_dt)
+
+    def enemy_follow(e, x, z, tx, tz, speed, step_dt, now_t):
+        key = (int(round(tx / CELL)), int(round(tz / CELL)))
+        if not e.get("path") or now_t - e.get("path_t", -99) > 0.8 or e.get("path_key") != key:
+            e["path"] = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
+            e["path_t"] = now_t; e["path_key"] = key; e["path_i"] = 0
+        path = e["path"]; idx = e.get("path_i", 0)
+        while idx < len(path) - 1 and math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.4:
+            idx += 1
+        if idx < len(path) and math.hypot(path[idx][0] - x, path[idx][1] - z) > 4.0:
+            path = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
+            idx = 0
+            e["path"] = path
+        e["path_i"] = idx
+        wp = path[idx] if idx < len(path) else (tx, tz)
+        return m.steer(x, z, wp[0], wp[1], speed * step_dt)
+
+    def sm_move(e, tx, tz, sp, step_dt, now_t):
+        nx, nz = enemy_follow(e, e["x"], e["z"], tx, tz, sp, step_dt, now_t)
+        e["x"], e["z"] = nx, nz
+
+    # accumulators for option durations / metrics
+    opt_time = collections.Counter()
+    while t < max_t:
+        nearest = min(enemies, key=lambda e: math.hypot(e["x"] - px, e["z"] - pz)) if enemies else None
+        dist = math.hypot(nearest["x"] - px, nearest["z"] - pz) if nearest else 99.0
+        # detect near enemies (simplified perception: within 15m or alerted)
+        if nearest and dist > 15.0 and not nearest["alerted"]:
+            nearest = None
+        threat_count = sum(1 for e in enemies if math.hypot(e["x"] - px, e["z"] - pz) <= 12.0)
+        cover_spot = m.nearest_cover(px, pz, nearest["x"], nearest["z"], 7.0) if nearest else None
+        env = {"threat_count": threat_count, "wall_min": m.wall_min(px, pz),
+               "ext_dist": math.hypot(ex_x - px, ex_z - pz), "cover_available": cover_spot is not None}
+        opt = 0
+        if nearest is not None and t >= hold_until:
+            if hasattr(policy, "choose"):
+                f = features(state, nearest, env)
+                opt, why = policy.choose(f, nearest, state, env, dist)
+                last_opt_log.append((nearest["type"], opt, opt, why))
+            elif isinstance(policy, NeuralPolicy):
+                f = features(state, nearest, env)
+                p = policy.probs(f)
+                raw = int(np.argmax(p))
+                if use_veto:
+                    opt, why = veto(raw, nearest, state, env, dist)
+                else:
+                    opt, why = raw, "pure_net"
+                last_opt_log.append((nearest["type"], raw, opt, why))
+            else:
+                opt = policy.act(state, nearest, env)
+                if nearest["type"] == "gnome" and opt != 4: opt = 0
+                elif nearest["type"] in CLASS_LOOKUNDER and opt != 3: opt = 3
+            hold_opt = opt; hold_until = t + 0.35
+        elif nearest is not None:
+            opt = hold_opt
+        opt_time[OPTIONS[opt]] += dt
+        # --- execute option ---
+        crouch = False; sprint = False; moving_target = None
+        if nearest is not None and opt == 4 and nearest["type"] == "gnome" and not carrying and dist <= 2.35:
+            enemies.remove(nearest)  # thrown away
+            hold_until = t + 0.4
+            opt = 0
+        elif nearest is not None and opt == 1:
+            crouch = True
+            # stay put
+        elif nearest is not None and opt == 2:
+            if cover_spot is None or not env["cover_available"]:
+                if nearest["type"] in ("headman", "huntsman") and not ENEMIES[nearest["type"]]["lookunder"]:
+                    crouch = True
+                else:
+                    opt = 3
+            else:
+                moving_target = cover_spot
+        if opt == 3:
+            if carrying and ENEMIES[nearest["type"]]["drop"]:
+                carrying = False; value = 0.0
+            sprint = stamina > 0.05
+        # damage / movement for threats handled below; if moving target:
+        if moving_target:
+            speed = 3.2 if carrying else 4.2
+            nx, nz = follow_path("cover", px, pz, moving_target[0], moving_target[1], speed, dt)
+            px, pz = nx, nz
+            if math.hypot(px - moving_target[0], pz - moving_target[1]) < 0.4:
+                crouch = True; moving_target = None
+        elif opt == 3 and nearest is not None:
+            speed = (4.2 if sprint else 3.2) if not carrying else 3.0
+            px, pz = m.away_step(px, pz, nearest["x"], nearest["z"], speed * dt)
+            if sprint: stamina = max(0.0, stamina - dt / 5.0)
+            heading = math.atan2(px - nearest["x"], pz - nearest["z"])
+        elif opt in (0, 4):
+            # keep objective: walk to extraction (also when no enemy is currently nearby)
+            if math.hypot(ex_x - px, ex_z - pz) > 1.2:
+                speed = 3.2 if carrying else 4.0
+                target_c = path_cache.get("extract")
+                if target_c is not None and (abs(target_c[0][0] - ex_x) > 0.6 or abs(target_c[0][1] - ex_z) > 0.6):
+                    path_cache.pop("extract", None)
+                px, pz = follow_path("extract", px, pz, ex_x, ex_z, speed, dt)
+                heading = math.atan2(ex_x - px, ex_z - pz)
+        if not sprint: stamina = min(1.0, stamina + dt / 4.0)
+        # ExtractionPoint (ported state machine): drop item on platform, activate
+        # 3 s Warning -> 5 s Extracting; must leave before hurt colliders (solo).
+        if not extraction_active and carrying and math.hypot(ex_x - px, ex_z - pz) <= 1.3:
+            carrying = False
+            dropped_value = value
+            extraction_active = True
+            extraction_sm.activate()
+        if extraction_active:
+            d_ep = math.hypot(ex_x - px, ex_z - pz)
+            if d_ep < 4.8:
+                speed = 4.2 if stamina > 0.05 else 3.2
+                if stamina > 0.05: stamina = max(0.0, stamina - dt / 5.0)
+                dx_ep = px - ex_x; dz_ep = pz - ex_z
+                dl = math.hypot(dx_ep, dz_ep) or 1.0
+                tx = ex_x + dx_ep / dl * 6.0; tz = ex_z + dz_ep / dl * 6.0
+                px, pz = follow_path("extract_clear", px, pz, tx, tz, speed, dt)
+            in_zone = math.hypot(px - ex_x, pz - ex_z) <= 1.7
+            hp -= extraction_sm.update(dt, in_zone)
+            if extraction_sm.completed:
+                delivered = dropped_value
+                break
+        # --- enemy update ---
+        for e in list(enemies):
+            spec = ENEMIES[e["type"]]
+            dx, dz = px - e["x"], pz - e["z"]
+            d = max(0.05, math.hypot(dx, dz))
+            e["closing"] = max(-1.0, min(1.0, (e["last_d"] - d) / dt / 4.0)); e["last_d"] = d
+            los = m.los(e["x"], e["z"], px, pz)
+            sm = e.get("sm")
+            if sm is not None:
+                notice = 9.0 * (0.65 if crouch else 1.0)
+                def _rand_goal(ex=e["x"], ez=e["z"]):
+                    for _ in range(12):
+                        a = rng.uniform(0, 6.283); r = rng.uniform(3, 9)
+                        gx, gz = ex + math.cos(a) * r, ez + math.sin(a) * r
+                        if m.walkable(gx, gz): return (gx, gz)
+                    return None
+                def _rand_goal_near_player():
+                    for _ in range(12):
+                        a = rng.uniform(0, 6.283); r = rng.uniform(1.2, 3.5)
+                        gx, gz = px + math.cos(a) * r, pz + math.sin(a) * r
+                        if m.walkable(gx, gz): return (gx, gz)
+                    return (px, pz)
+                ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
+                       "player_visible": bool(los), "dist": d, "on_screen": True, "notice": notice,
+                       "move_to": (lambda tx, tz, sp, step_dt, _e=e, _t=t: sm_move(_e, tx, tz, sp, step_dt, _t)),
+                       "random_goal": _rand_goal,
+                       "random_goal_near_player": _rand_goal_near_player,
+                       "dist_to": (lambda p, _e=e: math.hypot(_e["x"] - p[0], _e["z"] - p[1]))}
+                dmg_sm = sm.update(dt, ctx)
+                if dmg_sm > 0:
+                    hp -= dmg_sm
+                    e["cd"] = 1.0
+                e["alerted"] = bool(getattr(sm, "alerted", False))
+                e["aiming"] = sm.state in ("Attack", "Notice", "AttackMove", "LookUnderAttack")
+                e["state"] = sm.state
+                e["investigating"] = sm.state in ("Notice", "Sneak")
+                continue
+            hidden = crouch and (not los or (spec["kind"] in ("headman", "huntsman") and opt in (1, 2)))
+            # detection
+            notice = spec["notice"] * (0.55 if crouch else 1.0)
+            if (d <= notice and los or d <= 2.0) and not hidden:
+                e["alerted"] = True
+            elif e["alerted"] and not los and d > 4:
+                e["los_lost"] += dt
+                if e["los_lost"] > 4.0:
+                    e["alerted"] = False; e["los_lost"] = 0.0; e["aiming"] = False
+            else:
+                e["los_lost"] = 0.0
+            e["cd"] = max(0.0, e["cd"] - dt)
+            if not e["alerted"]:
+                # drift toward player slowly until notice range
+                if d > notice * 0.7:
+                    e["x"], e["z"] = enemy_follow(e, e["x"], e["z"], px, pz, spec["speed"] * 0.35, dt, t)
+                continue
+            # Move: fast enemies path straight, lose speed without LOS (except Headman tracks)
+            move_speed = spec["speed"] * (1.0 if (los or spec["kind"] in ("snatcher", "headman")) else 0.6)
+            if d > spec["rng"] * 0.85:
+                e["x"], e["z"] = enemy_follow(e, e["x"], e["z"], px, pz, move_speed, dt, t)
+            # Attacks
+            if spec["ranged"]:
+                if los and not hidden and d <= spec["rng"]:
+                    if e["cd"] <= 0:
+                        e["aiming"] = True; e["aim_t"] += dt
+                        if e["aim_t"] >= spec["aim"]:
+                            hp -= spec["dmg"]; e["aim_t"] = 0.0; e["aiming"] = False; e["cd"] = spec["cd"]
+                else:
+                    e["aiming"] = False; e["aim_t"] = 0.0
+            else:
+                if d <= spec["rng"] and e["cd"] <= 0:
+                    # LookUnder enemies hit crouched/hidden; Headman/Huntsman miss a
+                    # stationary crouch (human data) unless touching; snatcher corners.
+                    if spec["lookunder"] and (crouch or hidden):
+                        hp -= spec["dmg"]; e["cd"] = spec["cd"]
+                    elif spec["kind"] == "headman" and crouch and not los and d > 1.5:
+                        pass
+                    elif spec["kind"] == "snatcher":
+                        # fast corner trap: if player is in a dead end/not hidden, hits hard;
+                        # hiding behind cover breaks the line and keeps it from connecting.
+                        if hidden or (crouch and not los):
+                            e["alerted"] = False; e["los_lost"] = 0.0; e["cd"] = 1.0
+                        else:
+                            hp -= spec["dmg"]; e["cd"] = spec["cd"]
+                    elif spec["kind"] == "gnome":
+                        hp -= spec["dmg"]; e["cd"] = spec["cd"]
+                    else:
+                        if not (crouch and hidden):
+                            hp -= spec["dmg"]; e["cd"] = spec["cd"]
+        if snap_cb is not None:
+            trail.append((round(px, 2), round(pz, 2)))
+            if len(trail) > 400: trail = trail[10:]
+            snap_cb({
+                "t": round(t, 2), "map_seed": map_seed, "scenario": scenario,
+                "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
+                           "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint),
+                           "stamina": round(stamina, 2), "option": OPTIONS[opt], "speed": round(speed, 2)},
+                "enemies": [{"type": e["type"], "x": round(e["x"], 2), "z": round(e["z"], 2),
+                             "alerted": bool(e["alerted"]), "aiming": bool(e["aiming"]),
+                             "state": e.get("state", ""),
+                             "dist": round(math.hypot(e["x"] - px, e["z"] - pz), 1)} for e in enemies],
+                "extraction_state": extraction_sm.state, "extraction_t": round(extraction_sm.timer, 1),
+                "extraction": [ex_x, ex_z], "trail": list(trail), "map_seed": map_seed,
+                "cell": CELL, "size": m.n,
+            })
+        if hp <= 0:
+            break
+        if not enemies:
+            # all gnomes thrown: continue to extraction
+            pass
+        t += dt
+    alive = hp > 0
+    reward = (delivered / 1000.0 if alive else -1.0) - max(0.0, (100.0 - max(0.0, hp)) / 100.0) * 0.5 - (0.0 if (alive and delivered > 0) else 0.0)
+    return {"alive": alive, "delivered": delivered, "reward": reward, "t": t,
+            "hp": max(0.0, hp), "carrying": carrying, "opt_time": dict(opt_time)}
+
+
+SCENARIOS = {
+    "trudge": ["trudge"],
+    "robe": ["robe"],
+    "headman": ["headman"],
+    "huntsman": ["huntsman"],
+    "snatcher": ["snatcher"],
+    "gnomes": ["gnome", "gnome", "gnome"],
+    "cleanup": ["cleanup"],
+    "mixed": ["headman", "gnome", "gnome"],
+    "hard_mix": ["trudge", "huntsman", "snatcher", "gnome", "gnome"],
+}
+_REAL, _REAL_META = load_latest_real_map()
+if _REAL is not None and _REAL.enemies_at_dump if False else False:
+    pass
+if _REAL is not None and getattr(_REAL, "real_enemies", None):
+    SCENARIOS["actual_map_roster"] = [e["type"] for e in _REAL.real_enemies][:5]
+
+
+def evaluate(policy_name, episodes, seed=1, out=None):
+    if policy_name == "neural": policy = NeuralPolicy()
+    elif policy_name == "rules": policy = RulesPolicy()
+    else: policy = RandomPolicy(seed)
+    per = {}
+    rows = []
+    for name, scen in SCENARIOS.items():
+        res = []
+        for i in range(episodes):
+            r = run_episode(seed * 1000 + i + 17 * list(SCENARIOS).index(name), scen, policy)
+            res.append(r)
+        alive = sum(1 for r in res if r["alive"]) / len(res)
+        delivered = sum(1 for r in res if r["delivered"] > 0) / len(res)
+        death = 1.0 - alive
+        avg_reward = sum(r["reward"] for r in res) / len(res)
+        avg_hp = sum(r.get("hp", 0) for r in res) / len(res)
+        avg_t = sum(r["t"] for r in res) / len(res)
+        per[name] = dict(survival=round(alive, 3), delivered=round(delivered, 3),
+                         death=round(death, 3), reward=round(avg_reward, 3),
+                         avg_hp=round(avg_hp, 1), avg_t=round(avg_t, 1))
+        rows.append((name, per[name]))
+    out = out or (ROOT / "data" / "sim_report.md")
+    lines = [f"# RepoBot scenario-lab simulation — policy: `{policy_name}`\n",
+             f"- episodes per scenario: {episodes}; seed: {seed}",
+             "- **Synthetic 2D mechanics lab, not R.E.P.O. truth.** Use for policy iteration only; validate live.",
+             "", "| scenario | survival | delivered | death | avg reward | avg hp | avg time |", "|---|---|---|---|---|---|---|"]
+    for name, m in rows:
+        lines.append(f"| {name} | {m['survival']:.0%} | {m['delivered']:.0%} | {m['death']:.0%} | {m['reward']:+.2f} | {m['avg_hp']:.1f} | {m['avg_t']:.1f}s |")
+    allr = [per[n]["reward"] for n in per]
+    lines += ["", f"**Mean reward across scenarios: {sum(allr)/len(allr):+.3f}**"]
+    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return per, out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--episodes", type=int, default=120)
+    ap.add_argument("--policy", default="compare", choices=["neural", "rules", "random", "compare"])
+    ap.add_argument("--seed", type=int, default=1)
+    args = ap.parse_args()
+    pols = ["neural", "rules", "random"] if args.policy == "compare" else [args.policy]
+    all_per = {}
+    for p in pols:
+        per, out = evaluate(p, args.episodes, args.seed, ROOT / "data" / f"sim_report_{p}.md")
+        all_per[p] = per
+        mean = sum(v["reward"] for v in per.values()) / len(per)
+        print(f"{p:6s} mean_reward={mean:+.3f}  " + "  ".join(f"{k}:{v['survival']:.0%}/{v['delivered']:.0%}" for k, v in per.items()))
+    if len(pols) > 1:
+        lines = ["# RepoBot scenario-lab comparison\n",
+                 "- **Synthetic 2D mechanics lab, not R.E.P.O. truth.**", "",
+                 "| scenario | " + " | ".join(f"{p} survival / delivered / reward" for p in pols) + " |",
+                 "|---|" + "---|" * len(pols)]
+        for name in SCENARIOS:
+            cells = []
+            for p in pols:
+                v = all_per[p][name]
+                cells.append(f"{v['survival']:.0%} / {v['delivered']:.0%} / {v['reward']:+.2f}")
+            lines.append(f"| {name} | " + " | ".join(cells) + " |")
+        lines += ["", "| policy | mean reward |", "|---|---|"]
+        for p in pols:
+            mean = sum(v["reward"] for v in all_per[p].values()) / len(all_per[p])
+            lines.append(f"| {p} | {mean:+.3f} |")
+        out = ROOT / "data" / "sim_report.md"
+        out.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        print("wrote", out)
+
+
+if __name__ == "__main__":
+    main()
