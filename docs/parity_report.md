@@ -1,9 +1,9 @@
 # Live-log parity and promotion-gate report
 
-Generated: 2026-12-24T07:16:36+02:00
+Generated: 2026-12-24T08:15:29+02:00
 
 - Human episodes: `/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json`
-- Policy checked: `data/candidates/server_v7_best_33c5f6bb.json`
+- Policy checked: `data/candidates/server_v7_best_5edfc5d3.json`
 
 ## 1. Parity replay — human encounters vs simulator
 

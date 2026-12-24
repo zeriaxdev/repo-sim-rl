@@ -17,6 +17,7 @@ import sim_repo as S  # noqa: E402
 import feature_parity_fixtures as FPF  # noqa: E402
 import shadow_manifest as SM  # noqa: E402
 import gate_eval as GE  # noqa: E402
+import canary_gate as CG  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -176,6 +177,53 @@ def test_gate_eval_pilot_fails_closed_but_reports_paired_ci():
     assert any("sample_size" in r for r in rep["gate"]["reasons"])
     md = GE.report_markdown(rep)
     assert "Gate evaluation report" in md and "Gate decision" in md
+
+
+def test_canary_gate_safety_and_monitor_stops():
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        enable = td / "enable.json"; kill = td / "kill"
+        sha = "a" * 64
+        exp = "2099-01-01T00:00:00+00:00"
+        enable.write_text(json.dumps({"enabled": True, "candidate_sha256": sha, "enemy": "trudge", "expires_at": exp}))
+        now = lambda: 1800000000.0
+        g = CG.CanaryGate(enable, kill, now_fn=now)
+        kw = dict(live_action="FLEE", candidate_action="MOVE_TO_COVER", candidate_sha256=sha,
+                  enemy="trudge", threat_count=1, feature_age_ms=10, inference_ms=1)
+        d = g.decide(**kw)
+        assert d["source"] == "candidate" and d["action"] == "MOVE_TO_COVER"
+        assert g.decide(**{**kw, "candidate_sha256": "b" * 64})["source"] == "live"
+        assert g.decide(**{**kw, "enemy": "robe"})["source"] == "live"
+        assert g.decide(**{**kw, "threat_count": 2})["source"] == "live"
+        assert g.decide(**{**kw, "feature_age_ms": 201})["source"] == "live"
+        assert g.decide(**{**kw, "inference_ms": 6})["source"] == "live"
+        # kill file / disabled / expired default off
+        kill.write_text("1")
+        assert g.decide(**kw)["source"] == "live" and g.decide(**kw)["reason"] == "kill_file_present"
+        kill.unlink()
+        enable.write_text(json.dumps({"enabled": False, "candidate_sha256": sha, "enemy": "trudge", "expires_at": exp}))
+        assert g.decide(**kw)["reason"] == "disabled"
+        enable.write_text(json.dumps({"enabled": True, "candidate_sha256": sha, "enemy": "trudge", "expires_at": "2000-01-01T00:00:00Z"}))
+        assert g.decide(**kw)["reason"] == "expired"
+        enable.write_text(json.dumps({"enabled": True, "candidate_sha256": sha, "enemy": "trudge", "expires_at": exp}))
+        # exception / NaN / schema error latch off permanently until manual reset
+        g2 = CG.CanaryGate(enable, kill, now_fn=now)
+        assert g2.decide(**{**kw, "exception": "boom"})["source"] == "live" and g2.latched_off
+        assert g2.decide(**kw)["source"] == "live"
+        g2.reset_latch()
+        assert g2.decide(**{**kw, "features_finite": False})["source"] == "live" and g2.latched_off
+        g2.reset_latch()
+        assert g2.decide(**{**kw, "schema_ok": False})["source"] == "live" and g2.latched_off
+        # monitor stop rules
+        mon = CG.CanaryMonitor(seed=1)
+        for _ in range(2):
+            mon.record_round("candidate", 1000, died=True)
+        assert mon.paused and "2 candidate-controlled deaths" in mon.pause_reason
+        mon2 = CG.CanaryMonitor(seed=2)
+        for _ in range(20):
+            mon2.record_round("candidate", 500, died=False)
+            mon2.record_round("live", 1000, died=False)
+        assert mon2.paused and "20% lower" in mon2.pause_reason
 
 
 def test_report_generation_sections():

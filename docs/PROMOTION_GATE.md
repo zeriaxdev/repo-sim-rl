@@ -11,7 +11,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
 | Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
 | Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
-| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate vs BC vs Rules, 20 paired held-out seeds/scenario (600 eps). Candidate beats BC/rules on 9/10 scenarios (gnomes ties); Δreward +0.398 vs BC / +0.470 vs rules; Δsurvival +0.145 / +0.165; no scenario worse. Gate still fails closed on n=20<1000, held-out maps, parity, shadow. |
+| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha 5edfc5d3 vs BC vs Rules, 50 paired held-out seeds/scenario (1500 eps, 22.4s). 9/10 scenarios better; Δreward +0.370 vs BC / +0.432 vs rules; Δsurvival +0.140 / +0.162; worst-scenario survival drop 0.0; gnomes reward -0.030 CI [-.054,-.011] (survival/delivery equal 1.0); hard_mix still negative (-.480) but above BC (-.628)/rules (-.808). Gate still fails closed on n=50<1000, held-out maps, parity, shadow. |
 
 ## Promotion stages
 
@@ -71,6 +71,7 @@ Add a logger in the live bot (outside this repo; do not edit here) writing NDJSO
 - Monitor per-round delivered value, retention, deaths, and extraction completion vs live baseline; existing live policy file stays unchanged and loaded as fallback.
 - Widening requires 100+ rounds per arm and human review of logs; 20-round rule is only an alarm.
 - Only after canary passes: human-reviewed promotion of candidate file (manual copy with backup of old policy), never automated.
+- Reference implementation + tests (10/10 parity tests): `tools/canary_gate.py` (`CanaryGate` default-off enable-file/kill-file/SHA/enemy/expiry checks, warm live fallback, per-decision threat-count/feature-age/latency checks, latch-off on exception/NaN/schema error; `CanaryMonitor` randomized arms, 2-deaths-in-10 stop, 20%-value-drop after 20/arm stop). C# must implement the same checks; this tool never controls the live bot.
 
 ## Commands
 
