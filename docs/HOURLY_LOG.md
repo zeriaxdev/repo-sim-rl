@@ -198,3 +198,33 @@
 ### Next action
 - v7 best 1.069 vs held-out test ~.97; validation noisy; paired pilot robustly beats BC/rules but hard_mix still negative — next sim work should target hard_mix/robe/cleanup and human crouch/speed calibration.
 - Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + enable file; exact 10Hz human position/LOS replay; held-out map + 1000-eps/scenario paired gate.
+
+## 2026-12-24 10:15 EET (seventh hourly entry)
+
+### Live metrics at 10:15 EET
+- Status updated `2026-12-24T08:15:27` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **159,872** · batches **2,498** · elapsed 3,497.6s · train reward EMA **+0.7874**
+- Base BC **+0.6983** · **best validation +1.0690** (batch 2025, unchanged) · last validation **+0.9939** · **held-out test +1.0178** (batch 2375; prior .9713 @2000, .9525 @2250)
+- Recent eval trajectory: 2200 1.0020 · 2225 .9138 · 2250 .9929 (test .9525) · 2275 .9740 · 2300 .9192 · 2325 1.0447 · 2350 1.0411 · 2375 .9835 (test 1.0178) · 2400 1.0056 · 2425 .9763 · 2450 .9376 · 2475 .9939
+- Validation per scenario (batch 2475): trudge .85/.75/1.114; robe .75/.75/.913; headman .80/.60/.699; huntsman .90/.75/1.189; snatcher 1.0/.75/1.413; gnomes 1.0/1.0/1.896; cleanup .75/.65/.691; mixed .90/.65/.985; hard_mix .70/.35/-.059; actual_map_roster .90/.70/1.098
+- Held-out test per scenario (batch 2375): trudge .95/.75/1.299; robe .90/.90/1.511; headman .90/.75/1.202; huntsman .90/.70/1.073; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.886; cleanup .85/.80/1.147; mixed .80/.70/.901; hard_mix .50/.25/-.612; actual_map_roster .75/.55/.471
+- Showcase: ep 584 huntsman **completed** — episode_done true, alive, delivered 1900, reward +1.917, t=27.8s, hp100, extraction Extracting ext_dist 2.6m; huntsman Roaming 59.1m.
+
+### Comparison vs previous hourly entry (09:15 EET)
+- Episodes 132,800 → 159,872; batches 2,075 → 2,498; train EMA +.7968 → +.7874 (slight dip/noise).
+- Best validation 1.0690 unchanged; last validation .9886 → .9939 (flat); held-out test .9713 → **1.0178** (+.0465) — test continues to fluctuate ~.95–1.05 while validation oscillates ~.91–1.06; plateau around ~0.99–1.07 validation.
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added `tools/shadow_sim.py` + generated `docs/shadow_sim_report.md/.json` + `docs/shadow_sim_sample.jsonl`: simulator shadow-mode replay (live BC+veto baseline controls episode; candidate evaluated in shadow on identical features; emits live shadow-log schema with features/mask/logits/probs/candidate_masked/live_final/veto_reason/policy hashes; analyzed with `live_parity.py` including Python recompute).
+- Actual run (seeds 500000+, 1 ep/scenario = 9 episodes, 188 decisions, 0.11s): candidate sha b993e594 vs BC+veto agreement **83.5%**, risky candidate CONTINUE **0**, Python recompute **188/188 matched**, max logit err **2.7e-6**. By enemy: snatcher 99.3% (136 decisions), huntsman 37.5% (48; live MOVE_TO_COVER → candidate FLEE mostly), robe/trudge 100% (2 each). Heuristic canary ordering suggestion: **snatcher** (not promotion).
+- Fixed `live_parity.py` recompute to compare masked candidate action (candidate_masked) rather than raw argmax.
+- Tests: `test_parity.py` **12/12** (new shadow_sim end-to-end test), `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL_VERSION change; live remains server_v7.
+- Docs: `HANDOFF.md`, `docs/PROMOTION_GATE.md` updated.
+
+### Deploy
+- Commit `5392b22` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 21).
+
+### Next action
+- v7 plateaued ~.99–1.07 validation, held-out test ~.97–1.05; hard_mix remains weakest (negative reward); shadow pipeline validated in sim with 0 risky decisions and canary candidate ordering snatcher first (subject to real shadow logs).
+- Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + enable file; exact 10Hz human position/LOS replay; held-out map + 1000-eps/scenario paired gate.
