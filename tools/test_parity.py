@@ -18,6 +18,7 @@ import feature_parity_fixtures as FPF  # noqa: E402
 import shadow_manifest as SM  # noqa: E402
 import gate_eval as GE  # noqa: E402
 import canary_gate as CG  # noqa: E402
+import human_track_parity as HT  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -224,6 +225,32 @@ def test_canary_gate_safety_and_monitor_stops():
             mon2.record_round("candidate", 500, died=False)
             mon2.record_round("live", 1000, died=False)
         assert mon2.paused and "20% lower" in mon2.pause_reason
+
+
+def test_human_track_extraction_from_telemetry_fixture():
+    with tempfile.TemporaryDirectory() as td:
+        td = Path(td)
+        ent = td / "entities.jsonl"; act = td / "actions.jsonl"
+        acts = []
+        ents = []
+        for i in range(6):
+            ts = f"2026-12-24T01:00:0{i}.000Z"
+            acts.append(json.dumps({"timestamp": ts, "data": {"is_local": True, "x": 10.0 + i * 0.1,
+                                                                 "z": 5.0, "speed": 1.5, "crouching": i % 2 == 0,
+                                                                 "sprinting": False, "dead": False}}))
+            ents.append(json.dumps({"timestamp": ts, "data": {"run": {"level_name": "Level - Test"},
+                                                               "enemies": [{"enemy_name": "Cleanup Crew", "state": "Roaming",
+                                                                            "x": 14.0, "z": 5.0, "dead": False}]}}))
+        act.write_text("\n".join(acts)); ent.write_text("\n".join(ents))
+        tr = HT.extract_tracks(ent, act, max_mb=5)
+        assert tr["available"] and "cleanup" in tr["types"]
+        c = tr["types"]["cleanup"]
+        assert c["frames"] == 6 and c["near_frames_le15m"] == 6
+        assert abs(c["avg_speed_near"] - 1.5) < 1e-6 and c["sprint_frac_near"] == 0.0
+        md = HT.report_markdown({"generated_at": "now", "max_mb": 5, "entities_path": str(ent),
+                                 "actions_path": str(act), "action_samples": 6, "comparisons": [],
+                                 "human_only": [c]})
+        assert "Human 10Hz telemetry" in md and "cleanup" in md
 
 
 def test_report_generation_sections():

@@ -7,11 +7,11 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 | Requirement | Status |
 |---|---|
 | Live C# feature parity | **Blocked** — live `NeuralDecision.cs` accepts only `repo.decision_option_policy.v1` with `FeatureCount = 28`; v5/v6 candidates use feature schema v2 with 44 features. Live C# must compute the same 44 features in the same order or reject mismatches. |
-| Live-log parity replay | **Tooling added** (`tools/live_parity.py`) — replays real human episodes from `human_enemy_episodes.json` vs simulator samples and reports speed/posture/damage/distance gaps. Only Headman has ≥20 human encounters; other enemies report `INSUFFICIENT`. Real ratios mix physics and policy choices; full replay needs 10 Hz position tracks. |
+| Live-log parity replay | **Tooling added** — `tools/live_parity.py` (human_enemy_episodes summaries; only Headman ≥20 encounters, others `INSUFFICIENT`) and **`tools/human_track_parity.py`** (`docs/human_track_parity.md/.json`): aligns real metalport actions + 2 Hz entity snapshots over the last 200 MB window. Near-enemy frames: gnome 379, robe 130, huntsman 97, snatcher 89, cleanup 22 (insufficient); calibration gaps: human speed lower (1.14–2.06 vs sim 1.72–3.20 m/s) and human crouch much higher (0.37–0.92 vs sim ~0.0–0.26). Levels differ from Desert, so calibration only; full engine parity still needs exact 10 Hz position/LOS tracks. |
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
 | Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
 | Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
-| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha 5edfc5d3 vs BC vs Rules, 50 paired held-out seeds/scenario (1500 eps, 22.4s). 9/10 scenarios better; Δreward +0.370 vs BC / +0.432 vs rules; Δsurvival +0.140 / +0.162; worst-scenario survival drop 0.0; gnomes reward -0.030 CI [-.054,-.011] (survival/delivery equal 1.0); hard_mix still negative (-.480) but above BC (-.628)/rules (-.808). Gate still fails closed on n=50<1000, held-out maps, parity, shadow. |
+| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha b993e594 (eval_mean 1.069 @129,600 eps) vs BC vs Rules, 50 paired held-out seeds/scenario (1500 eps, 22.1s). Better than BC on **10/10** scenarios and rules on 9/10 (gnomes ties); Δreward +0.397 vs BC / +0.460 vs rules; Δsurvival +0.146 / +0.168; worst-scenario survival drop 0.0; hard_mix still negative (-.362) but above BC (-.628)/rules (-.808). Gate still fails closed on n=50<1000, held-out maps, parity, shadow. |
 
 ## Promotion stages
 
@@ -87,6 +87,9 @@ Shadow/canary manifest (never promotes, default-off enable template, requires li
 ```bash
 python tools/shadow_manifest.py --policy data/rl_runs/server_v7/best_policy.json --out docs/shadow_candidate_manifest.json
 python tools/shadow_manifest.py --require-ready   # exits 1 until live C# adapter matches
+
+# Human raw telemetry track calibration (2Hz entities + fast actions):
+python tools/human_track_parity.py --max-mb 200 --write
 
 # Paired held-out gate evaluation (candidate vs BC vs RulesPolicy, bootstrap CIs):
 curl -s https://reposim.s8u5a990.dollardeploy.app/api/best_policy -o /tmp/candidate.json

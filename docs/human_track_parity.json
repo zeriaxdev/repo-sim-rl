@@ -1,0 +1,362 @@
+{
+  "schema": "repo.human_track_parity.v1",
+  "generated_at": "2026-12-24T09:16:15+02:00",
+  "entities_path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/entities.jsonl",
+  "actions_path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/actions.jsonl",
+  "max_mb": 200.0,
+  "policy_path": "/Users/zeriax/src/repo-sim-rl/data/candidates/server_v7_best_b993e594.json",
+  "available": true,
+  "reason": null,
+  "action_samples": 61862,
+  "comparisons": [
+    {
+      "enemy_type": "cleanup",
+      "scenario": "cleanup",
+      "human": {
+        "enemy_type": "cleanup",
+        "frames": 27,
+        "near_frames_le15m": 22,
+        "duration_s": 13.0,
+        "levels": {
+          "Level - Manor": 27
+        },
+        "states": {
+          "Roaming": 27
+        },
+        "avg_speed_near": 2.062,
+        "crouch_frac_near": 0.591,
+        "sprint_frac_near": 0.091,
+        "avg_min_dist": 4.54,
+        "avg_dist_near": 10.76,
+        "samples_near": 22,
+        "sufficient": false
+      },
+      "sim": {
+        "episodes": 3,
+        "avg_speed": 3.169,
+        "crouch_frac": 0.001,
+        "sprint_frac": 0.482,
+        "stop_frac": 0.173,
+        "damaged_rate": 1.0,
+        "avg_duration": 53.867,
+        "avg_min_dist": 3.6,
+        "avg_first_alert": 30.167,
+        "alerted_frac": 0.441,
+        "states": {
+          "idle": 0.408,
+          "gotoplayer": 0.215,
+          "roam": 0.114,
+          "backawayhead": 0.113,
+          "attack": 0.077,
+          "spawn": 0.037
+        }
+      },
+      "flags": [
+        "speed 2.06 vs 3.17 m/s",
+        "crouch 0.59 vs 0.00",
+        "sprint 0.09 vs 0.48"
+      ],
+      "sufficient": false
+    },
+    {
+      "enemy_type": "gnome",
+      "scenario": "gnomes",
+      "human": {
+        "enemy_type": "gnome",
+        "frames": 727,
+        "near_frames_le15m": 379,
+        "duration_s": 166.4,
+        "levels": {
+          "Level - Manor": 398,
+          "Level - Arctic": 318,
+          "Level - Shop Suburb": 11
+        },
+        "states": {
+          "Roaming": 625,
+          "Spawn": 55,
+          "Stunned": 47
+        },
+        "avg_speed_near": 1.795,
+        "crouch_frac_near": 0.391,
+        "sprint_frac_near": 0.129,
+        "avg_min_dist": 0.36,
+        "avg_dist_near": 7.92,
+        "samples_near": 379,
+        "sufficient": true
+      },
+      "sim": {
+        "episodes": 3,
+        "avg_speed": 1.716,
+        "crouch_frac": 0.0,
+        "sprint_frac": 0.01,
+        "stop_frac": 0.01,
+        "damaged_rate": 0.333,
+        "avg_duration": 16.467,
+        "avg_min_dist": 2.033,
+        "avg_first_alert": 2.15,
+        "alerted_frac": 0.592,
+        "states": {
+          "idle": 0.591,
+          "attackmove": 0.271,
+          "spawn": 0.069,
+          "attack": 0.03,
+          "notice": 0.018,
+          "attackdone": 0.011
+        }
+      },
+      "flags": [
+        "crouch 0.39 vs 0.00"
+      ],
+      "sufficient": true
+    },
+    {
+      "enemy_type": "huntsman",
+      "scenario": "huntsman",
+      "human": {
+        "enemy_type": "huntsman",
+        "frames": 240,
+        "near_frames_le15m": 97,
+        "duration_s": 116.9,
+        "levels": {
+          "Level - Arctic": 240
+        },
+        "states": {
+          "Roaming": 233,
+          "Spawn": 7
+        },
+        "avg_speed_near": 1.136,
+        "crouch_frac_near": 0.918,
+        "sprint_frac_near": 0.041,
+        "avg_min_dist": 3.03,
+        "avg_dist_near": 9.01,
+        "samples_near": 97,
+        "sufficient": true
+      },
+      "sim": {
+        "episodes": 3,
+        "avg_speed": 2.993,
+        "crouch_frac": 0.045,
+        "sprint_frac": 0.143,
+        "stop_frac": 0.007,
+        "damaged_rate": 0.667,
+        "avg_duration": 41.867,
+        "avg_min_dist": 4.133,
+        "avg_first_alert": 18.033,
+        "alerted_frac": 0.185,
+        "states": {
+          "idle": 0.511,
+          "roam": 0.275,
+          "shoot": 0.072,
+          "shootend": 0.069,
+          "aim": 0.04,
+          "spawn": 0.034
+        }
+      },
+      "flags": [
+        "speed 1.14 vs 2.99 m/s",
+        "crouch 0.92 vs 0.04"
+      ],
+      "sufficient": true
+    },
+    {
+      "enemy_type": "robe",
+      "scenario": "robe",
+      "human": {
+        "enemy_type": "robe",
+        "frames": 162,
+        "near_frames_le15m": 130,
+        "duration_s": 80.5,
+        "levels": {
+          "Level - Manor": 162
+        },
+        "states": {
+          "Roaming": 162
+        },
+        "avg_speed_near": 1.81,
+        "crouch_frac_near": 0.369,
+        "sprint_frac_near": 0.123,
+        "avg_min_dist": 3.17,
+        "avg_dist_near": 9.03,
+        "samples_near": 130,
+        "sufficient": true
+      },
+      "sim": {
+        "episodes": 3,
+        "avg_speed": 2.485,
+        "crouch_frac": 0.0,
+        "sprint_frac": 0.29,
+        "stop_frac": 0.0,
+        "damaged_rate": 0.333,
+        "avg_duration": 34.7,
+        "avg_min_dist": 3.7,
+        "avg_first_alert": 23.2,
+        "alerted_frac": 0.18,
+        "states": {
+          "roam": 0.44,
+          "idle": 0.28,
+          "spawn": 0.1,
+          "targetplayer": 0.079,
+          "seekplayer": 0.067,
+          "attack": 0.034
+        }
+      },
+      "flags": [
+        "crouch 0.37 vs 0.00"
+      ],
+      "sufficient": true
+    },
+    {
+      "enemy_type": "snatcher",
+      "scenario": "snatcher",
+      "human": {
+        "enemy_type": "snatcher",
+        "frames": 340,
+        "near_frames_le15m": 89,
+        "duration_s": 168.7,
+        "levels": {
+          "Level - Arctic": 340
+        },
+        "states": {
+          "Roaming": 334,
+          "Stunned": 6
+        },
+        "avg_speed_near": 1.333,
+        "crouch_frac_near": 0.449,
+        "sprint_frac_near": 0.022,
+        "avg_min_dist": 7.84,
+        "avg_dist_near": 12.83,
+        "samples_near": 89,
+        "sufficient": true
+      },
+      "sim": {
+        "episodes": 3,
+        "avg_speed": 3.2,
+        "crouch_frac": 0.256,
+        "sprint_frac": 0.0,
+        "stop_frac": 0.0,
+        "damaged_rate": 0.0,
+        "avg_duration": 75.0,
+        "avg_min_dist": 11.8,
+        "avg_first_alert": null,
+        "alerted_frac": 0.0,
+        "states": {
+          "idle": 0.972,
+          "spawn": 0.025,
+          "roam": 0.003
+        }
+      },
+      "flags": [
+        "speed 1.33 vs 3.20 m/s"
+      ],
+      "sufficient": true
+    }
+  ],
+  "human_only": [],
+  "tracks": {
+    "available": true,
+    "types": {
+      "cleanup": {
+        "enemy_type": "cleanup",
+        "frames": 27,
+        "near_frames_le15m": 22,
+        "duration_s": 13.0,
+        "levels": {
+          "Level - Manor": 27
+        },
+        "states": {
+          "Roaming": 27
+        },
+        "avg_speed_near": 2.062,
+        "crouch_frac_near": 0.591,
+        "sprint_frac_near": 0.091,
+        "avg_min_dist": 4.54,
+        "avg_dist_near": 10.76,
+        "samples_near": 22,
+        "sufficient": false
+      },
+      "gnome": {
+        "enemy_type": "gnome",
+        "frames": 727,
+        "near_frames_le15m": 379,
+        "duration_s": 166.4,
+        "levels": {
+          "Level - Manor": 398,
+          "Level - Arctic": 318,
+          "Level - Shop Suburb": 11
+        },
+        "states": {
+          "Roaming": 625,
+          "Spawn": 55,
+          "Stunned": 47
+        },
+        "avg_speed_near": 1.795,
+        "crouch_frac_near": 0.391,
+        "sprint_frac_near": 0.129,
+        "avg_min_dist": 0.36,
+        "avg_dist_near": 7.92,
+        "samples_near": 379,
+        "sufficient": true
+      },
+      "huntsman": {
+        "enemy_type": "huntsman",
+        "frames": 240,
+        "near_frames_le15m": 97,
+        "duration_s": 116.9,
+        "levels": {
+          "Level - Arctic": 240
+        },
+        "states": {
+          "Roaming": 233,
+          "Spawn": 7
+        },
+        "avg_speed_near": 1.136,
+        "crouch_frac_near": 0.918,
+        "sprint_frac_near": 0.041,
+        "avg_min_dist": 3.03,
+        "avg_dist_near": 9.01,
+        "samples_near": 97,
+        "sufficient": true
+      },
+      "robe": {
+        "enemy_type": "robe",
+        "frames": 162,
+        "near_frames_le15m": 130,
+        "duration_s": 80.5,
+        "levels": {
+          "Level - Manor": 162
+        },
+        "states": {
+          "Roaming": 162
+        },
+        "avg_speed_near": 1.81,
+        "crouch_frac_near": 0.369,
+        "sprint_frac_near": 0.123,
+        "avg_min_dist": 3.17,
+        "avg_dist_near": 9.03,
+        "samples_near": 130,
+        "sufficient": true
+      },
+      "snatcher": {
+        "enemy_type": "snatcher",
+        "frames": 340,
+        "near_frames_le15m": 89,
+        "duration_s": 168.7,
+        "levels": {
+          "Level - Arctic": 340
+        },
+        "states": {
+          "Roaming": 334,
+          "Stunned": 6
+        },
+        "avg_speed_near": 1.333,
+        "crouch_frac_near": 0.449,
+        "sprint_frac_near": 0.022,
+        "avg_min_dist": 7.84,
+        "avg_dist_near": 12.83,
+        "samples_near": 89,
+        "sufficient": true
+      }
+    },
+    "action_samples": 61862
+  }
+}

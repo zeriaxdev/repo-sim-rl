@@ -1,8 +1,8 @@
 {
   "schema": "repo.shadow_candidate_manifest.v1",
-  "created_at": "2026-12-24T08:15:29+02:00",
-  "policy_path": "data/candidates/server_v7_best_5edfc5d3.json",
-  "policy_sha256": "5edfc5d306074891fc0c11c97384adea305936d2a73ee644db4a47e98d745e7c",
+  "created_at": "2026-12-24T09:15:22+02:00",
+  "policy_path": "data/candidates/server_v7_best_b993e594.json",
+  "policy_sha256": "b993e594e6ad17f1f67dfd9b06efc8b83a1dda890ce07d20e7e1526ecda3fbc5",
   "policy_schema": "repo.decision_option_policy.v2",
   "feature_schema_version": 2,
   "feature_count": 44,
@@ -14,7 +14,7 @@
     "GRAB_THROW"
   ],
   "live_cs_gate": {
-    "policy_path": "data/candidates/server_v7_best_5edfc5d3.json",
+    "policy_path": "data/candidates/server_v7_best_b993e594.json",
     "policy_loaded": true,
     "accepted_by_live_cs": false,
     "reasons": [
@@ -46,7 +46,7 @@
   },
   "canary_template": {
     "enabled": false,
-    "candidate_sha256": "5edfc5d306074891fc0c11c97384adea305936d2a73ee644db4a47e98d745e7c",
+    "candidate_sha256": "b993e594e6ad17f1f67dfd9b06efc8b83a1dda890ce07d20e7e1526ecda3fbc5",
     "enemy": null,
     "expires_at": null,
     "kill_file": "~/Library/Application Support/metalport/repo-bot/shadow_canary_disable",

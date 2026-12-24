@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T08:15:29+02:00",
+  "generated_at": "2026-12-24T09:15:22+02:00",
   "human_episodes_path": "/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json",
-  "policy_path": "data/candidates/server_v7_best_5edfc5d3.json",
+  "policy_path": "data/candidates/server_v7_best_b993e594.json",
   "policy_fallback_used": false,
   "parity": [
     {
@@ -191,7 +191,7 @@
     "reason": "shadow log not found: /Users/zeriax/src/repo-telemetry/data/bot_shadow_decisions.jsonl"
   },
   "schema": {
-    "policy_path": "data/candidates/server_v7_best_5edfc5d3.json",
+    "policy_path": "data/candidates/server_v7_best_b993e594.json",
     "policy_loaded": true,
     "accepted_by_live_cs": false,
     "reasons": [
