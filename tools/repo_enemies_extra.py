@@ -30,8 +30,13 @@ class VisionModel:
     Polls every 0.25 s; standing needs VisionsToTrigger=4 sightings, crouch 10,
     crawl 20. Close range (3.5 m standing / 2.0 m crouched) triggers instantly.
     LOS is supplied by the caller (ctx['player_visible']); held loot can be
-    sensed up to 10 m (PhysObjectVision) like the game.
+    sensed up to 10 m (PhysObjectVision) like the game. `facing` is the dot of
+    the enemy's forward and the direction to the player (ctx['facing']).
     """
+    DOT_STAND = 0.4        # VisionDotStanding
+    DOT_CROUCH = 0.6       # VisionDotCrouch
+    DOT_PHYS_OBJECT = 0.4  # PhysObjectVisionDot
+
     def __init__(self, distance=10.0, close=3.5, close_crouch=2.0,
                  triggers=4, triggers_crouch=10, check_time=0.25,
                  phys_object_radius=10.0):
@@ -51,7 +56,7 @@ class VisionModel:
         self.count = 0
         self.triggered = False
 
-    def update(self, dt, visible, dist, crouch, carrying=False, force=False):
+    def update(self, dt, visible, dist, crouch, carrying=False, force=False, facing=1.0):
         if force:
             self.count = self.triggers_crouch if crouch else self.triggers
             self.triggered = True
@@ -64,8 +69,9 @@ class VisionModel:
             self.count = 0
             self.triggered = False
             return False
-        eff_dist = self.distance * (0.70 if crouch else 1.0)
-        can_sense = dist <= eff_dist or (carrying and dist <= self.phys_object_radius)
+        in_cone = facing >= (self.DOT_CROUCH if crouch else self.DOT_STAND)
+        holds_seen = carrying and dist <= self.phys_object_radius and facing >= self.DOT_PHYS_OBJECT
+        can_sense = (dist <= self.distance and in_cone) or holds_seen
         close = dist <= (self.close_crouch if crouch else self.close)
         if not (can_sense or close):
             self.count = 0
@@ -164,7 +170,7 @@ class RobeSM(_BaseSM):
         if self.idle_break_timer <= 0:
             self.idle_break_timer = self.rng.uniform(*self.IDLE_BREAK)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         if seen:
             self._on_vision(ctx)
         s = self.state
@@ -333,7 +339,7 @@ class HunterSM(_BaseSM):
         dist = ctx["dist"]
         self.tick_timers(ctx, dt)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         if seen:
             self._on_vision(ctx)
         s = self.state
@@ -536,7 +542,7 @@ class BombThrowerSM(_BaseSM):
         if self.head_cooldown > 0: self.head_cooldown = max(0.0, self.head_cooldown - dt)
         dmg = self._update_head(ctx, dt, dmg)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         s = self.state
         if seen and s in ("Idle", "Roam", "Investigate"):
             self.enter("Notice")
@@ -691,7 +697,7 @@ class BeamerSM(_BaseSM):
         if self.state not in ("Attack", "AttackStart", "AttackEnd"):
             self.laser_cd -= dt
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         if seen:
             self._on_vision(ctx)
         s = self.state
@@ -842,8 +848,13 @@ class HeadmanSM(_BaseSM):
             if self.state == "ChaseSlow":
                 self.enter("Chase")
             return
-        # EnemyHeadController.VisionTriggered: far >= 7 -> Chase, else ChaseBegin
-        if ctx["dist"] >= 7.0:
+        near = ctx["dist"] <= (self.vision.close_crouch if ctx["player_crouch"] else self.vision.close)
+        # EnemyHeadController.VisionTriggered: unseen by the player -> 30% ChaseBegin,
+        # 70% Sneak; far >= 7 -> Chase, else ChaseBegin
+        if ctx.get("culled", False) and not near:
+            if self.state != "Sneak":
+                self.enter("ChaseBegin" if self.rng.random() <= 0.30 else "Sneak")
+        elif ctx["dist"] >= 7.0:
             self.enter("Chase")
         else:
             self.enter("ChaseBegin")
@@ -855,7 +866,7 @@ class HeadmanSM(_BaseSM):
         self.tick_timers(ctx, dt)
         if self.attack_cd > 0: self.attack_cd = max(0.0, self.attack_cd - dt)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         if seen:
             self._on_vision(ctx)
         s = self.state
@@ -1035,7 +1046,7 @@ class SnatcherSM(_BaseSM):
         if self.tongue_cd > 0: self.tongue_cd = max(0.0, self.tongue_cd - dt)
         if self.attack_pause > 0: self.attack_pause = max(0.0, self.attack_pause - dt)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False))
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         if seen:
             self._on_vision(ctx)
         s = self.state

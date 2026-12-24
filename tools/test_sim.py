@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Sanity checks for the lab. Run: python tools/test_sim.py"""
+import json, math, subprocess, sys, tempfile
+from pathlib import Path
+
+import numpy as np
+
+import sim_repo as S
+import train_rl_sim as T
+from repo_enemies_extra import VisionModel
+
+V1 = S.ROOT / "data" / "decision_policy.json"
+
+
+def enemy(typ, x, z, alerted=False, aiming=False):
+    return {"type": typ, "x": x, "z": z, "alerted": alerted, "aiming": aiming, "state": "", "heading": 0.0}
+
+
+def rollouts(seeds, scenario, policy):
+    return [S.run_episode(s, S.SCENARIOS[scenario], policy, use_veto=False, max_t=60.0) for s in seeds]
+
+
+def test_v1_policy_is_zero_padded():
+    d = json.loads(V1.read_text()); w = d["weights"]
+    p = T.RLPolicy()
+    f = np.random.default_rng(0).normal(size=S.N_FEATURES)
+    x = (f[:28] - np.array(d["mean"])) / np.array(d["std"])
+    old = np.tanh(x @ np.array(w["W1"]) + np.array(w["b1"])) @ np.array(w["W2"]) + np.array(w["b2"])
+    assert np.allclose(old, p._net((f - p.mean) / p.std, p.params())[1], atol=1e-5)
+
+
+def test_export_roundtrip_and_bad_schema():
+    p = T.RLPolicy(); p.W1 += 0.01
+    with tempfile.TemporaryDirectory() as td:
+        f = Path(td) / "p.json"; doc = p.to_doc()
+        f.write_text(json.dumps(doc))
+        assert np.allclose(T.RLPolicy(path=f).W1, p.W1)
+        doc["feature_schema_version"] = 99
+        f.write_text(json.dumps(doc))
+        try:
+            T.RLPolicy(path=f)
+        except ValueError:
+            return
+        raise AssertionError("unknown feature schema was accepted")
+
+
+def test_dangerous_enemy_outranks_close_gnome():
+    gnome, hunter = enemy("gnome", 1.0, 0.0), enemy("huntsman", 8.0, 0.0, True, True)
+    ranked = S.rank_threats([gnome, hunter], 0.0, 0.0, lambda *a: True)
+    assert [e["type"] for e, _d in ranked] == ["huntsman", "gnome"]
+
+
+def test_vision_cone():
+    def sees(facing):
+        v = VisionModel()
+        return any([v.update(0.1, True, 6.0, False, facing=facing) for _ in range(40)])
+    assert sees(1.0) and not sees(-1.0)
+
+
+def test_seeds_vary_and_eval_is_deterministic():
+    p = T.RLPolicy(); p.sample_mode = False
+    a, b = rollouts(range(9100, 9112), "hard_mix", p), rollouts(range(9100, 9112), "hard_mix", p)
+    assert a == b
+    distinct = len({(round(r["t"], 1), round(r["hp"], 1)) for r in a})
+    print(f"   {distinct}/12 distinct hard_mix outcomes")
+    assert distinct >= 4
+
+
+def test_dropped_loot_is_recovered_and_delivered():
+    class DropOnce:
+        dropped = regrabbed = False
+
+        def choose(self, f, e, state, env, dist):
+            self.regrabbed |= self.dropped and env["loot_dist"] is None and state[4]
+            if not self.dropped:
+                self.dropped = True
+                return 3, "drop"
+            return 0, "go"
+    ok = 0
+    for seed in range(60):
+        p = DropOnce()
+        r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=60.0)
+        ok += p.regrabbed and r["delivered"] == S.START_VALUE
+    print(f"   {ok}/60 episodes recovered and delivered dropped loot")
+    assert ok
+
+
+def test_logprobs_match_sampling_distribution():
+    p = T.RLPolicy(seed=1, temperature=3.0)
+    rollouts([5], "hard_mix", p)
+    assert len(p.ep_steps) > 5
+    for x, _cx, mask, a, logp, _v, _phi in p.ep_steps:
+        assert mask[a] and math.isclose(logp, math.log(p._probs(x, mask)[1][a]), abs_tol=1e-9)
+
+
+def test_temperature_keeps_greedy_actions():
+    assert T.RLPolicy().deterministic_eval(1) == T.RLPolicy(temperature=3.0).deterministic_eval(1)
+
+
+def test_shaping_telescopes():
+    p = T.RLPolicy(gamma=1.0, lam=1.0)
+    x = np.zeros(S.N_FEATURES); m = np.ones(5, bool)
+    p.ep_steps = [(x, x, m, 0, 0.0, 0.0, phi) for phi in (0.5, 1.3, 0.9)]
+    assert np.allclose([row[6] for row in p.finish_episode(2.0)], [1.1, 0.7, 1.5])
+
+
+def test_ppo_gradient_matches_finite_difference():
+    rng = np.random.default_rng(0)
+    p = T.RLPolicy(temperature=3.0, entropy=0.05, clip=1e9)
+    X = rng.normal(size=(6, S.N_FEATURES)); a = np.array([0, 1, 2, 3, 0, 2])
+    mask = np.ones((6, 5), bool); mask[:, 4] = False
+    adv = np.abs(rng.normal(size=6)); logp0 = np.full(6, -1.2)
+
+    def objective():
+        q = p._probs(X, mask)[1]
+        ent = -(q * np.log(np.maximum(q, 1e-300))).sum(1)
+        return (np.exp(np.log(q[np.arange(6), a]) - logp0) * adv + 0.05 * ent).mean()
+    grads, _ = p.ppo_grads(X, mask, a, logp0, adv)
+    for param, g in zip(p.params(), grads):
+        i = tuple(int(k) for k in np.unravel_index(np.abs(g).argmax(), g.shape)); old = param[i]
+        param[i] = old + 1e-5; up = objective()
+        param[i] = old - 1e-5; down = objective()
+        param[i] = old
+        assert math.isclose(g[i], (up - down) / 2e-5, rel_tol=1e-4)
+
+
+def test_checkpoint_resume():
+    with tempfile.TemporaryDirectory() as td:
+        cmd = [sys.executable, str(S.ROOT / "tools" / "train_rl_sim.py"), "--run-dir", td, "--batch-episodes", "4",
+               "--eval-every", "1", "--eval-episodes", "1", "--test-every", "1", "--resume"]
+        subprocess.run(cmd + ["--batches", "1"], check=True, capture_output=True)
+        z1 = dict(np.load(Path(td) / "checkpoint.npz"))
+        out = subprocess.run(cmd + ["--batches", "1"], check=True, capture_output=True, text=True).stdout
+        assert "resumed checkpoint: episodes=4 batches=1" in out, out
+        z2 = dict(np.load(Path(td) / "checkpoint.npz"))
+        assert z1.keys() == z2.keys() and all(np.array_equal(z1[k], z2[k]) for k in z1)
+        subprocess.run(cmd + ["--batches", "2"], check=True, capture_output=True)
+        st = json.loads((Path(td) / "status.json").read_text())
+        assert st["batches"] == 2 and st["eval_version"] == T.EVAL_VERSION and st["test_eval_mean"] is not None
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_"):
+            fn(); print("ok", name)

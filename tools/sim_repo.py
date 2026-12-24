@@ -8,7 +8,7 @@ milliseconds, then validate in R.E.P.O. live rounds. Real map dumps / enemy
 state machines can be plugged in later without changing the policy interface.
 
 Compares:
-  neural : data/decision_policy.json (28 -> H tanh -> 5 options softmax) + C#
+  neural : data/decision_policy.json (28 zero-padded to N_FEATURES -> H tanh -> 5 options softmax) + C#
            mechanics vetoes (same rules as BotController)
   rules  : old hand-coded threat rule (flee on chase/danger, hide if cover,
            crouch for human-crouch enemies)
@@ -47,6 +47,47 @@ CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "bella"}
 CLASS_LOOKUNDER = {"trudge", "robe"}
 
 CELL = 0.5
+PERCEIVE_RADIUS = 15.0            # live BotController detectRadius
+CAMERA_HALF_FOV = math.radians(45)  # APPROX: camera FOV is prefab data, not in EnemyOnScreen.cs
+ON_SCREEN_MAX = 20.0              # EnemyOnScreen.maxDistance
+
+# Bump whenever the meaning, order or count of FEATURE_NAMES changes.
+# v1 = the 28 features of the live C# bot (7 and 27 are repurposed in this lab).
+START_VALUE = 1000.0
+FEATURE_SCHEMA_VERSION = 2
+V1_FEATURES = 28
+FEATURE_NAMES = [
+    "dist", "inv_dist", "closing", "sin_ang", "cos_ang", "chasing", "attacking",
+    "cover_available", "look_under_state", "is_gnome", "cover_class", "look_under_class",
+    "explosive", "threat_count", "hp", "carrying", "value", "crouching", "sprinting",
+    "speed", "low_stamina", "wall_min", "ext_dist", "facing_away", "investigating",
+    "very_close", "low_hp", "los_blocked",
+    # v2: primary threat
+    "time_since_seen", "attack_phase", "on_screen", "threat_facing_me",
+    # v2: second threat (all 0 when absent)
+    "t2_inv_dist", "t2_sin", "t2_cos", "t2_chasing", "t2_attacking",
+    "t2_cover_class", "t2_look_under_class", "t2_explosive",
+    # v2: loot / extraction
+    "loot_dropped", "loot_dist", "extraction_active", "extraction_timer",
+]
+N_FEATURES = len(FEATURE_NAMES)
+
+
+def load_policy_arrays(path, dtype):
+    """Return (mean, std, W1, b1, W2, b2), zero-padding v1 policies to v2.
+
+    Padded inputs have zero weights, so a v1 policy acts exactly as before.
+    """
+    doc = json.loads(Path(path).read_text())
+    n = len(doc["mean"]); ver = doc.get("feature_schema_version", 1)
+    if (ver, n) not in ((1, V1_FEATURES), (FEATURE_SCHEMA_VERSION, N_FEATURES)):
+        raise ValueError(f"{path}: unsupported feature schema v{ver} with {n} features")
+    w = doc["weights"]; pad = N_FEATURES - n
+    mean = np.pad(np.array(doc["mean"], dtype=dtype), (0, pad))
+    std = np.pad(np.array(doc["std"], dtype=dtype), (0, pad), constant_values=1.0)
+    std[std < 1e-4] = 1.0
+    W1 = np.pad(np.array(w["W1"], dtype=dtype), ((0, pad), (0, 0)))
+    return (mean, std, W1) + tuple(np.array(w[k], dtype=dtype) for k in ("b1", "W2", "b2"))
 
 
 _MAP_CACHE = {}
@@ -113,10 +154,11 @@ def load_latest_real_map():
         files = []
         for d in (os.environ.get("REPO_SIM_MAP_DIR"), str(ROOT_DIR / "maps"), str(REAL_MAP_DIR)):
             if not d: continue
-            files.extend(glob.glob(os.path.join(d, "*.json")))
+            files = glob.glob(os.path.join(d, "*.json"))
+            if files: break  # never pool dirs: a new game dump would silently change eval
         if not files:
             return None, {}
-        files = sorted(set(files), key=os.path.getmtime)
+        files = sorted(files, key=os.path.getmtime)
         path = files[-1]
         d = json.loads(Path(path).read_text())
         if d.get("schema") != "repo.map_dump.v1":
@@ -189,6 +231,7 @@ def load_latest_real_map():
         m.cover_grid = {}
         for px, pz in m.cover_cells:
             m.cover_grid.setdefault((int(px / 2.0), int(pz / 2.0)), []).append((px, pz))
+        m.cover_cache = {}
         m.real = True
         m.real_level = d.get("level") or "?"
         m.real_session = d.get("session") or "?"
@@ -274,6 +317,7 @@ class Map2D:
         self.cover_grid = {}
         for px, pz in self.cover_cells:
             self.cover_grid.setdefault((int(px / 2.0), int(pz / 2.0)), []).append((px, pz))
+        self.cover_cache = {}
 
     def free_near(self, cell):
         x, y = cell
@@ -373,12 +417,31 @@ class Map2D:
             if sc > bs: bs = sc; best = (nx, nz)
         return best if best else (x, z)
 
+    def extract_dist(self, x, z):
+        """Walking distance (m) to extraction, from a flood fill cached per map."""
+        if getattr(self, "_ext_field", None) is None:
+            field = np.full((self.n, self.n), np.inf)
+            start = (int(self.extract[1]), int(self.extract[0]))
+            field[start] = 0.0
+            q = collections.deque([start])
+            while q:
+                cz, cx = q.popleft()
+                for nz, nx in ((cz + 1, cx), (cz - 1, cx), (cz, cx + 1), (cz, cx - 1)):
+                    if 0 <= nz < self.n and 0 <= nx < self.n and not self.walls[nz, nx] and field[nz, nx] == np.inf:
+                        field[nz, nx] = field[cz, cx] + CELL
+                        q.append((nz, nx))
+            self._ext_field = field
+        cx, cz = int(round(x / CELL)), int(round(z / CELL))
+        d = self._ext_field[cz, cx] if 0 <= cx < self.n and 0 <= cz < self.n else np.inf
+        return float(d) if np.isfinite(d) else math.hypot(x - self.extract[0] * CELL, z - self.extract[1] * CELL)
+
     def nearest_cover(self, x, z, ex, ez, max_dist=7.0):
         """Nearest walkable cover cell that breaks LOS from enemy."""
-        pc = (int(x / CELL), int(z / CELL), int(ex / CELL), int(ez / CELL))
-        cached = self.cover_grid.get(pc)
-        if cached is not None:
-            return cached
+        pc = tuple(int(round(v / CELL)) for v in (x, z, ex, ez))
+        if pc in self.cover_cache:
+            return self.cover_cache[pc]
+        # Search from the cell centre so a cached result never depends on call order.
+        x, z, ex, ez = (c * CELL for c in pc)
         r = int(max_dist / 2.0) + 1
         bx, bz = int(x / 2.0), int(z / 2.0)
         best = None; bs = 1e9
@@ -391,9 +454,9 @@ class Map2D:
                     th = math.hypot(px - ex, pz - ez)
                     sc = d * 0.7 + th * 0.3
                     if sc < bs: bs = sc; best = (px, pz)
-        if len(self.cover_grid) > 20000:
-            self.cover_grid.clear()
-        self.cover_grid[pc] = best
+        if len(self.cover_cache) > 200000:
+            self.cover_cache.clear()
+        self.cover_cache[pc] = best
         return best
 
     def wall_min(self, x, z):
@@ -416,12 +479,7 @@ class Map2D:
 
 class NeuralPolicy:
     def __init__(self, path=POLICY_JSON):
-        doc = json.loads(Path(path).read_text())
-        self.mean = np.array(doc["mean"], dtype=np.float32)
-        self.std = np.array(doc["std"], dtype=np.float32); self.std[self.std < 1e-4] = 1.0
-        w = doc["weights"]
-        self.W1 = np.array(w["W1"], dtype=np.float32); self.b1 = np.array(w["b1"], dtype=np.float32)
-        self.W2 = np.array(w["W2"], dtype=np.float32); self.b2 = np.array(w["b2"], dtype=np.float32)
+        self.mean, self.std, self.W1, self.b1, self.W2, self.b2 = load_policy_arrays(path, np.float32)
 
     def probs(self, f):
         x = (np.asarray(f, dtype=np.float32) - self.mean) / self.std
@@ -429,6 +487,38 @@ class NeuralPolicy:
         z = h @ self.W2 + self.b2
         z -= z.max(); e = np.exp(z)
         return e / e.sum()
+
+
+def _wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def is_chasing(e):
+    st = e["state"].lower()
+    return bool(e["alerted"]) and not ("investigat" in st or "sneak" in st or st.startswith("leave"))
+
+
+def danger_score(e, dist):
+    """Lowest wins; same weights as live GameRefs.NearestThreat."""
+    st = e["state"].lower(); score = dist
+    if is_chasing(e): score -= 100.0
+    elif e["aiming"]: score -= 70.0
+    if "investigat" in st or "sneak" in st: score -= 8.0
+    if ENEMIES[e["type"]]["explosive"]: score -= 15.0
+    if e["type"] in CLASS_COVER: score -= 4.0
+    return score
+
+
+def rank_threats(enemies, px, pz, los):
+    """Perceived enemies, most dangerous first (live NearestThreat perception rule)."""
+    out = []
+    for i, e in enumerate(enemies):
+        d = math.hypot(e["x"] - px, e["z"] - pz)
+        if d > PERCEIVE_RADIUS: continue
+        if not is_chasing(e) and not e["aiming"] and d > 3.0 and not los(px, pz, e["x"], e["z"]): continue
+        out.append((danger_score(e, d), i, e, d))
+    out.sort(key=lambda r: r[:2])
+    return [(e, d) for _s, _i, e, d in out]
 
 
 def features(state, enemy, env):
@@ -449,6 +539,15 @@ def features(state, enemy, env):
     hunting = 1.0 if enemy.get("investigating", False) else 0.0
     # velocity away from enemy (player movement heading only approximated)
     away = 1.0 if math.cos(ang) < -0.3 else 0.0
+    t2 = [0.0] * 8
+    second = env.get("second")
+    if second is not None:
+        dx2, dz2 = second["x"] - x, second["z"] - z
+        a2 = math.atan2(dx2, dz2) - heading; n2 = second["type"]
+        t2 = [1.0 / (1.0 + math.hypot(dx2, dz2)), math.sin(a2), math.cos(a2),
+              float(is_chasing(second)), float(second["aiming"]), float(n2 in CLASS_COVER),
+              float(n2 in CLASS_LOOKUNDER), float(ENEMIES[n2]["explosive"])]
+    loot_dist = env.get("loot_dist")
     return np.array([
         min(1.5, dist / 12.0), 1.0 / (1.0 + dist), closing,
         math.sin(ang), math.cos(ang), chasing, attacking,
@@ -461,6 +560,15 @@ def features(state, enemy, env):
         env["wall_min"], min(1.5, env["ext_dist"] / 20.0), away, hunting,
         1.0 if dist <= 2.5 else 0.0, 1.0 if hp < 40 else 0.0,
         1.0 if not env.get("los", True) else 0.0,
+        min(5.0, enemy.get("unseen_t", 0.0)) / 5.0,
+        min(1.5, enemy.get("state_t", 0.0) / 2.0) if attacking else 0.0,
+        1.0 if env.get("on_screen", True) else 0.0,
+        math.cos(enemy.get("heading", 0.0) - math.atan2(-dx, -dz)),
+        *t2,
+        0.0 if loot_dist is None else 1.0,
+        0.0 if loot_dist is None else min(1.5, loot_dist / 20.0),
+        1.0 if env.get("extraction_active", False) else 0.0,
+        env.get("extraction_t", 0.0) / 5.0,
     ], dtype=np.float32)
 
 
@@ -544,16 +652,30 @@ class RandomPolicy:
     def act(self, state, enemy, env): return self.rng.randrange(5)
 
 
+def potential(m, px, pz, hp, carrying, dropped, extraction_active):
+    """Phi(s) for potential-based shaping: objective progress + HP + loot in hand.
+
+    Only the trainer uses it, and it telescopes away, so progress cannot be farmed.
+    """
+    if extraction_active:
+        remaining = 0.0
+    elif dropped is not None:
+        remaining = math.hypot(dropped["x"] - px, dropped["z"] - pz) + m.extract_dist(dropped["x"], dropped["z"])
+    else:
+        remaining = m.extract_dist(px, pz)
+    return (1.0 - min(1.0, remaining / 60.0) + 0.5 * max(0.0, hp) / 100.0
+            + (0.2 if carrying or extraction_active else 0.0))
+
+
 def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=None):
     m = get_map(map_seed)
     rng = random.Random(map_seed * 131 + 7)
     px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
     ex_x, ex_z = m.extract[0] * CELL, m.extract[1] * CELL
     heading = math.atan2(ex_x - px, ex_z - pz)
-    hp = 100.0; stamina = 1.0; carrying = True; value = 1000.0
+    hp = 100.0; stamina = 1.0; carrying = True; value = START_VALUE
     dropped = None  # {"x","z","value"} when FLEE/Snatcher forces release
     crouch = False; sprint = False; speed = 0.0
-    state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
     enemies = []
 
     def new_enemy(typ, x, z, d):
@@ -578,6 +700,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             sm = RX.SnatcherSM(era)
         return {"type": typ, "x": x, "z": z, "alerted": False, "aiming": False,
                 "aim_t": 0.0, "cd": 0.0, "closing": 0.0, "last_d": d,
+                "heading": era.uniform(-math.pi, math.pi), "unseen_t": 5.0, "state_t": 0.0,
                 "investigating": False, "los_lost": 0.0, "sm": sm, "state": sm.state if sm else ""}
 
     spawn_pts = list(getattr(m, "enemy_spawns", []) or [])
@@ -659,30 +782,45 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
         wp = path[idx] if idx < len(path) else (tx, tz)
         return m.steer(x, z, wp[0], wp[1], speed * step_dt)
 
+    def turn(e, dx, dz):
+        # APPROX smoothing: rotation springs / NavMeshAgent angular speed are prefab data.
+        if dx or dz:
+            e["heading"] = _wrap(e["heading"] + 0.3 * _wrap(math.atan2(dx, dz) - e["heading"]))
+
     def sm_move(e, tx, tz, sp, step_dt, now_t):
         nx, nz = enemy_follow(e, e["x"], e["z"], tx, tz, sp, step_dt, now_t)
+        turn(e, nx - e["x"], nz - e["z"])
         e["x"], e["z"] = nx, nz
 
     def sm_away(e, tx, tz, sp, step_dt, now_t):
+        turn(e, tx - e["x"], tz - e["z"])  # APPROX: backs away while facing the player
         e["x"], e["z"] = m.away_step(e["x"], e["z"], tx, tz, sp * step_dt)
+
+    def camera(x, z, d, los):
+        """(on_screen, culled) per EnemyOnScreen: culled ignores LOS."""
+        ang = abs(_wrap(math.atan2(x - px, z - pz) - heading))
+        culled = d > ON_SCREEN_MAX or ang > CAMERA_HALF_FOV
+        return bool(los) and not culled, culled
 
     # accumulators for option durations / metrics
     opt_time = collections.Counter()
     while t < max_t:
-        nearest = min(enemies, key=lambda e: math.hypot(e["x"] - px, e["z"] - pz)) if enemies else None
-        dist = math.hypot(nearest["x"] - px, nearest["z"] - pz) if nearest else 99.0
-        # detect near enemies (simplified perception: within 15m or alerted)
-        if nearest and dist > 15.0 and not nearest["alerted"]:
-            nearest = None
-        threat_count = sum(1 for e in enemies if math.hypot(e["x"] - px, e["z"] - pz) <= 12.0)
+        state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
+        threats = rank_threats(enemies, px, pz, m.los)
+        nearest, dist = threats[0] if threats else (None, 99.0)  # most dangerous, not closest
+        threat_count = sum(1 for _e, d in threats if d <= 12.0)
         cover_spot = m.nearest_cover(px, pz, nearest["x"], nearest["z"], 7.0) if nearest else None
         los_now = m.los(nearest["x"], nearest["z"], px, pz) if nearest else True
         env = {"threat_count": threat_count, "wall_min": m.wall_min(px, pz),
                "ext_dist": math.hypot(ex_x - px, ex_z - pz), "cover_available": cover_spot is not None,
-               "los": bool(los_now)}
+               "los": bool(los_now), "second": threats[1][0] if len(threats) > 1 else None,
+               "on_screen": camera(nearest["x"], nearest["z"], dist, los_now)[0] if nearest else False,
+               "loot_dist": math.hypot(dropped["x"] - px, dropped["z"] - pz) if dropped else None,
+               "extraction_active": extraction_active, "extraction_t": extraction_sm.timer, "t": t}
         opt = 0
         if nearest is not None and t >= hold_until:
             if hasattr(policy, "choose"):
+                env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active)
                 f = features(state, nearest, env)
                 opt, why = policy.choose(f, nearest, state, env, dist)
                 last_opt_log.append((nearest["type"], opt, opt, why))
@@ -729,6 +867,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             speed = 3.2 if carrying else 4.2
             nx, nz = follow_path("cover", px, pz, moving_target[0], moving_target[1], speed, dt)
             px, pz = nx, nz
+            heading = math.atan2(moving_target[0] - px, moving_target[1] - pz)
             if math.hypot(px - moving_target[0], pz - moving_target[1]) < 0.4:
                 crouch = True; moving_target = None
         elif opt == 3 and nearest is not None:
@@ -783,9 +922,11 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             d = max(0.05, math.hypot(dx, dz))
             e["closing"] = max(-1.0, min(1.0, (e["last_d"] - d) / dt / 4.0)); e["last_d"] = d
             los = m.los(e["x"], e["z"], px, pz)
+            e["unseen_t"] = 0.0 if los else e["unseen_t"] + dt
             sm = e.get("sm")
             if sm is not None:
-                notice = 9.0 * (0.65 if crouch else 1.0)
+                on_screen, culled = camera(e["x"], e["z"], d, los)
+                old_pos = (e["x"], e["z"])
                 def _rand_goal(ex=e["x"], ez=e["z"]):
                     for _ in range(12):
                         a = rng.uniform(0, 6.283); r = rng.uniform(3, 9)
@@ -807,7 +948,8 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                 def _drop_item():
                     drop_current_loot()
                 ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
-                       "player_visible": bool(los), "dist": d, "on_screen": True, "notice": notice,
+                       "player_visible": bool(los), "dist": d, "on_screen": on_screen, "culled": culled,
+                       "facing": math.cos(e["heading"] - math.atan2(dx, dz)),
                        "carrying": bool(carrying), "player_speed": speed, "player_sprinting": bool(sprint),
                        "move_to": (lambda tx, tz, sp, step_dt, _e=e, _t=t: sm_move(_e, tx, tz, sp, step_dt, _t)),
                        "move_away": (lambda sp, step_dt, _e=e, _t=t: sm_away(_e, px, pz, sp, step_dt, _t)),
@@ -823,7 +965,10 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                     e["cd"] = 1.0
                 e["alerted"] = bool(getattr(sm, "alerted", False))
                 e["aiming"] = bool(getattr(sm, "aiming", False))
+                e["state_t"] = e["state_t"] + dt if sm.state == e["state"] else 0.0
                 e["state"] = sm.state
+                if e["alerted"] and los and (e["x"], e["z"]) == old_pos:
+                    turn(e, px - e["x"], pz - e["z"])
                 e["investigating"] = bool(getattr(sm, "investigating", False))
                 if getattr(sm, "done", False):
                     try: enemies.remove(e)
@@ -904,14 +1049,14 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     alive = hp > 0
     hp_loss = max(0.0, (100.0 - max(0.0, hp)) / 100.0)
     # Shaped outcome reward (single scale used by RL training and eval):
-    #   extracted alive      : +2.0
+    #   extracted alive      : +2.0 * delivered value / starting value
     #   reached pad/started  : +0.6 (partial credit for extraction progress)
     #   survived, no progress: +0.05
     #   died                 : -1.5 (+0.4 if extraction was already in progress)
     # minus hp damage and a small time cost.
     if alive:
         if delivered > 0:
-            reward = 2.0
+            reward = 2.0 * delivered / START_VALUE
         elif extraction_active:
             reward = 0.6
         else:

@@ -2,9 +2,9 @@
 """Reinforcement-learning loop for RepoBot's option policy in the 2D lab.
 
 - Starts from data/decision_policy.json (behaviour-cloning MLP 28->32->5).
-- Samples options from the masked softmax (only options that pass the same
-  mechanics safety mask as the live bot), runs real-map episodes, and updates
-  the MLP with REINFORCE + entropy bonus + anchor to the starting policy.
+- Samples options from the masked softmax (only options that pass the lab's
+  mechanics safety mask), runs real-map episodes, and updates the MLP with
+  masked PPO + GAE + a value net + entropy bonus + anchor to the start policy.
 - Saves resumable checkpoints and periodic evaluation to data/rl_runs/<run>/.
 - NEVER overwrites the live decision_policy.json; candidate policy + report are
   written separately so it can be reviewed and promoted only after validation.
@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 4  # v4: randomized real-map enemy spawns/episode RNG + loot recovery
+EVAL_VERSION = 5  # v5: feature schema v2, view cones, live threat priority, live state in features/mask
 
 
 def scenario_weights():
@@ -44,117 +44,118 @@ def scenario_weights():
 
 
 class RLPolicy:
-    def __init__(self, path=INIT_POLICY, seed=0, lr=3e-3, anchor=2e-3, entropy=0.01, epsilon=0.15):
-        doc = json.loads(Path(path).read_text())
-        self.feature_names = doc["features"]
-        self.mean = np.array(doc["mean"], dtype=np.float64)
-        self.std = np.array(doc["std"], dtype=np.float64); self.std[self.std < 1e-4] = 1.0
-        w = doc["weights"]
-        self.W1 = np.array(w["W1"], dtype=np.float64)
-        self.b1 = np.array(w["b1"], dtype=np.float64)
-        self.W2 = np.array(w["W2"], dtype=np.float64)
-        self.b2 = np.array(w["b2"], dtype=np.float64)
-        self.init = (self.W1.copy(), self.b1.copy(), self.W2.copy(), self.b2.copy())
-        self.lr = lr; self.anchor = anchor; self.entropy = entropy; self.epsilon = epsilon
-        # Feature 7 and 27 were constant/duplicated in the original BC data; the
-        # 2D lab repurposes them for cover availability / LOS blocked.
-        if len(self.feature_names) >= 28:
-            self.feature_names = list(self.feature_names)
-            self.feature_names[7] = "cover_available"
-            self.feature_names[27] = "los_blocked"
+    def __init__(self, path=INIT_POLICY, seed=0, lr=1e-3, anchor=2e-3, entropy=0.01, temperature=1.0,
+                 gamma=0.99, lam=0.95, clip=0.2, epochs=4, minibatch=512, target_kl=0.02):
+        self.mean, self.std, self.W1, self.b1, self.W2, self.b2 = S.load_policy_arrays(path, np.float64)
+        # The BC net is saturated (some allowed options have p ~ 0). Dividing its
+        # logits keeps every argmax but lets PPO sample all allowed options.
+        self.W2 = self.W2 / temperature; self.b2 = self.b2 / temperature
+        self.init = [p.copy() for p in self.params()]
+        self.lr = lr; self.anchor = anchor; self.entropy = entropy
+        self.gamma = gamma; self.lam = lam; self.clip = clip
+        self.epochs = epochs; self.minibatch = minibatch; self.target_kl = target_kl
         self.rng = np.random.default_rng(seed)
-        self.ep_steps = []          # trajectory of decision steps for current episode
+        nv = len(self.mean) + 2  # the critic also sees potential and episode time
+        self.V = [self.rng.normal(0, 1 / math.sqrt(nv), (nv, 32)), np.zeros(32), np.zeros((32, 1)), np.zeros(1)]
+        self.ep_steps = []          # (x, critic_x, mask, action, log-prob, value, potential)
         self.sample_mode = True
 
+    def params(self):
+        return [self.W1, self.b1, self.W2, self.b2]
+
     # ---- forward / sampling ----
-    def _forward(self, f, mask=None):
-        x = (np.asarray(f, dtype=np.float64) - self.mean) / self.std
-        z1 = x @ self.W1 + self.b1
-        h = np.tanh(z1)
-        logits = h @ self.W2 + self.b2
-        if mask is not None:
-            logits = np.where(mask, logits, -1e9)
-        z = logits - logits.max()
-        p = np.exp(z); p = p / max(1e-12, p.sum())
-        return x, h, p
+    @staticmethod
+    def _net(x, net):
+        h = np.tanh(x @ net[0] + net[1])
+        return h, h @ net[2] + net[3]
+
+    @staticmethod
+    def _backprop(x, h, g_out, net):
+        gz = (g_out @ net[2].T) * (1.0 - h * h)
+        return [x.T @ gz, gz.sum(0), h.T @ g_out, g_out.sum(0)]
+
+    def _probs(self, x, mask):
+        h, logits = self._net(x, self.params())
+        z = np.where(mask, logits, -1e9)
+        p = np.exp(z - z.max(-1, keepdims=True))
+        return h, p / p.sum(-1, keepdims=True)
 
     def _mask_for(self, enemy, state, env, dist):
-        nm = enemy["type"]
-        # exact same safety mask as sim veto(): an option is allowed only if
-        # veto(option) would leave it unchanged.
-        allowed = []
-        for o in range(5):
-            mapped, _why = S.veto(o, enemy, state, env, dist)
-            allowed.append(mapped == o)
-        return np.array(allowed, dtype=bool)
+        # An option is allowed only if veto(option) would leave it unchanged.
+        return np.array([S.veto(o, enemy, state, env, dist)[0] == o for o in range(5)], dtype=bool)
 
     def choose(self, f, enemy, state, env, dist):
         mask = self._mask_for(enemy, state, env, dist)
-        x, h, p = self._forward(f, mask)
-        allowed_idx = np.where(mask)[0]
-        if len(allowed_idx) == 0:
+        if not mask.any():
             return 0, "rl_none"
-        if self.sample_mode and len(allowed_idx) > 1:
-            # Epsilon-uniform exploration over allowed actions. The BC policy is
-            # saturated (some allowed options have p ~ 0), so without this the
-            # RL sampler can never discover MOVE_TO_COVER for snatcher/cleanup.
-            p = p.copy()
-            if self.epsilon > 0.0:
-                uni = mask.astype(np.float64) / max(1, int(mask.sum()))
-                p = (1.0 - self.epsilon) * p + self.epsilon * uni
-                p = p / max(1e-12, p.sum())
-            a = int(self.rng.choice(len(p), p=p))
-            self.ep_steps.append((x.copy(), h.copy(), p.copy(), a, mask.copy(), self._entropy(p)))
-        else:
-            a = int(np.argmax(p))
+        x = (np.asarray(f, dtype=np.float64) - self.mean) / self.std
+        _h, p = self._probs(x, mask)
+        if not self.sample_mode:
+            return int(np.argmax(p)), "rl_policy"
+        a = int(self.rng.choice(len(p), p=p))
+        cx = np.append(x, (env["potential"], env["t"] / 60.0))
+        self.ep_steps.append((x, cx, mask, a, math.log(p[a]), float(self._net(cx, self.V)[1][0]), env["potential"]))
         return a, "rl_policy"
 
-    @staticmethod
-    def _entropy(p):
-        q = p[p > 1e-12]
-        return float(-(q * np.log(q)).sum())
+    # ---- PPO ----
+    def finish_episode(self, final_reward):
+        """Turn the recorded episode into PPO rows (GAE over shaped rewards)."""
+        steps, self.ep_steps = self.ep_steps, []
+        rows = []; adv = 0.0; next_v = 0.0; next_phi = 0.0; r = final_reward  # Phi(terminal) = 0
+        for x, cx, mask, a, logp, v, phi in reversed(steps):
+            delta = r + self.gamma * next_phi - phi + self.gamma * next_v - v
+            adv = delta + self.gamma * self.lam * adv
+            rows.append((x, cx, mask, a, logp, adv, adv + v))
+            next_v = v; next_phi = phi; r = 0.0
+        return rows
 
-    # ---- gradients ----
-    def accumulate_grads(self, grads, adv):
-        gW1, gb1, gW2, gb2 = grads
-        for x, h, p, a, mask, ent in self.ep_steps:
-            g_logits = -p * adv
-            g_logits[a] += adv
-            if self.entropy > 0:
-                logp = np.where(p > 1e-12, np.log(np.maximum(p, 1e-12)), 0.0)
-                g_logits += self.entropy * (-p * (logp + ent))
-            # disallowed probs are zero anyway; ensure zero gradient on them
-            g_logits = np.where(mask, g_logits, 0.0)
-            gW2 += h[:, None] @ g_logits[None, :]
-            gb2 += g_logits
-            gh = g_logits @ self.W2.T
-            gz = gh * (1.0 - h * h)
-            gW1 += x[:, None] @ gz[None, :]
-            gb1 += gz
-        self.ep_steps = []
+    def ppo_grads(self, X, mask, a, logp0, adv):
+        """Ascent gradient of clipped surrogate + entropy, and the new log-probs."""
+        n = len(a); rows = np.arange(n)
+        h, p = self._probs(X, mask)
+        logp = np.log(np.maximum(p[rows, a], 1e-300))
+        ratio = np.exp(logp - logp0)
+        clipped = ((adv > 0) & (ratio > 1 + self.clip)) | ((adv < 0) & (ratio < 1 - self.clip))
+        onehot = np.zeros_like(p); onehot[rows, a] = 1.0
+        g = np.where(clipped, 0.0, ratio * adv)[:, None] * (onehot - p)
+        lp = np.log(np.maximum(p, 1e-300))
+        g -= self.entropy * p * (lp - (p * lp).sum(1, keepdims=True))
+        return self._backprop(X, h, g / n, self.params()), logp
 
-    def apply_grads(self, grads, n_steps, state):
-        gW1, gb1, gW2, gb2 = grads
-        norm = max(1, n_steps)
-        params = (self.W1, self.b1, self.W2, self.b2)
-        gs = (gW1 / norm, gb1 / norm, gW2 / norm, gb2 / norm)
-        if "m" not in state:
-            state["m"] = [np.zeros_like(p) for p in params]
-            state["v"] = [np.zeros_like(p) for p in params]
-            state["t"] = 0
-        state["t"] += 1
-        b1a, b2a, eps = 0.9, 0.999, 1e-8
-        for i, (param, init, g) in enumerate(zip(params, self.init, gs)):
-            # anchor toward initial BC weights (ascent direction init-param)
-            g = g + self.anchor * (init - param)
-            m = state["m"][i]; v = state["v"][i]
-            m[:] = b1a * m + (1 - b1a) * g
-            v[:] = b2a * v + (1 - b2a) * (g * g)
-            mh = m / (1 - b1a ** state["t"]); vh = v / (1 - b2a ** state["t"])
-            param += self.lr * mh / (np.sqrt(vh) + eps)
-        # keep W2/b2 finite and not absurd
-        np.clip(self.W1, -8, 8, out=self.W1); np.clip(self.W2, -8, 8, out=self.W2)
-        np.clip(self.b1, -8, 8, out=self.b1); np.clip(self.b2, -8, 8, out=self.b2)
+    def update(self, rows, opt):
+        X, CX, mask, a, logp0, adv, ret = (np.array(c) for c in zip(*rows))
+        multi = mask.sum(1) > 1  # forced options teach only the critic
+        if multi.any():
+            adv = (adv - adv[multi].mean()) / (adv[multi].std() + 1e-8)
+        stop_pi = False; kl = 0.0
+        for _ in range(self.epochs):
+            order = self.rng.permutation(len(a))
+            for k in range(0, len(a), self.minibatch):
+                idx = order[k:k + self.minibatch]
+                h, v = self._net(CX[idx], self.V)
+                self._adam(self.V, self._backprop(CX[idx], h, (ret[idx, None] - v) / len(idx), self.V), opt, "v")
+                pi = idx[multi[idx]]
+                if stop_pi or len(pi) == 0:
+                    continue
+                g, logp = self.ppo_grads(X[pi], mask[pi], a[pi], logp0[pi], adv[pi])
+                lr = np.exp(logp - logp0[pi])
+                kl = float((lr - 1 - np.log(lr)).mean())
+                if kl > 1.5 * self.target_kl:
+                    stop_pi = True
+                    continue
+                g = [gi + self.anchor * (i0 - p) for gi, i0, p in zip(g, self.init, self.params())]
+                self._adam(self.params(), g, opt, "p")
+        return kl
+
+    def _adam(self, params, grads, opt, key):
+        norm = math.sqrt(sum(float((g * g).sum()) for g in grads))
+        scale = min(1.0, 0.5 / (norm + 1e-8))
+        t = opt[key + "_t"] = opt.get(key + "_t", 0) + 1
+        for i, (param, g) in enumerate(zip(params, grads)):
+            g = g * scale
+            m = opt[f"{key}_m{i}"] = 0.9 * opt.get(f"{key}_m{i}", 0.0) + 0.1 * g
+            v = opt[f"{key}_v{i}"] = 0.999 * opt.get(f"{key}_v{i}", 0.0) + 0.001 * g * g
+            param += self.lr * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-8)
 
     def deterministic_eval(self, episodes=20, seed_base=9100):
         """Robust held-out deterministic eval (fixed seeds, same for base/RL)."""
@@ -179,10 +180,12 @@ class RLPolicy:
 
     def to_doc(self, extra_metrics=None):
         return {
-            "schema": "repo.decision_option_policy.v1",
+            "schema": "repo.decision_option_policy.v2",  # live C# only accepts .v1 / 28 features
+            "feature_schema_version": S.FEATURE_SCHEMA_VERSION,
+            "feature_count": S.N_FEATURES,
             "created": dt.datetime.now().isoformat(timespec="seconds"),
             "options": OPTIONS,
-            "features": self.feature_names,
+            "features": S.FEATURE_NAMES,
             "hidden": int(self.b1.shape[0]),
             "activation": "tanh",
             "mean": [float(v) for v in self.mean],
@@ -198,21 +201,16 @@ class RLPolicy:
         }
 
 
-def task_reward(r):
-    # Reward shaping now lives in sim_repo.run_episode (same scale for eval).
-    return float(r["reward"])
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", default=str(ROOT / "data" / "rl_runs" / "run1"))
     ap.add_argument("--batches", type=int, default=0, help="0 = unlimited")
     ap.add_argument("--forever", action="store_true")
     ap.add_argument("--batch-episodes", type=int, default=32)
-    ap.add_argument("--lr", type=float, default=3e-3)
+    ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--anchor", type=float, default=2e-3)
     ap.add_argument("--entropy", type=float, default=0.01)
-    ap.add_argument("--epsilon", type=float, default=0.15)
+    ap.add_argument("--temperature", type=float, default=3.0, help="softens the BC start policy; argmax is unchanged")
     ap.add_argument("--rollback-delta", type=float, default=0.12)
     ap.add_argument("--eval-every", type=int, default=40)
     ap.add_argument("--eval-episodes", type=int, default=20)
@@ -226,7 +224,7 @@ def main():
     run = Path(args.run_dir)
     run.mkdir(parents=True, exist_ok=True)
     ckpt = run / "checkpoint.npz"
-    policy = RLPolicy(seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, epsilon=args.epsilon)
+    policy = RLPolicy(seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, temperature=args.temperature)
     opt_state = {}
     episodes_done = 0
     batch_idx = 0
@@ -239,12 +237,8 @@ def main():
                 print(f"checkpoint eval_version={ver} != {EVAL_VERSION}; starting fresh from BC policy", flush=True)
             else:
                 policy.W1 = z["W1"]; policy.b1 = z["b1"]; policy.W2 = z["W2"]; policy.b2 = z["b2"]
-                if "m0" in z:
-                    opt_state = {"m": [z[f"m{i}"] for i in range(4)],
-                                 "v": [z[f"v{i}"] for i in range(4)], "t": int(z["opt_t"][0])}
-                elif "m" in z:
-                    opt_state = {"m": [z["m"][0], z["m"][1], z["m"][2], z["m"][3]],
-                                 "v": [z["v"][0], z["v"][1], z["v"][2], z["v"][3]], "t": int(z["t"])}
+                policy.V = [z[f"V{i}"] for i in range(4)]
+                opt_state = {k[4:]: int(z[k]) if k.endswith("_t") else z[k] for k in z.files if k.startswith("opt_")}
                 episodes_done = int(z["episodes_done"][0]); batch_idx = int(z["batch_idx"][0])
                 best_eval = float(z["best_eval"][0])
                 print(f"resumed checkpoint: episodes={episodes_done} batches={batch_idx} best_eval={best_eval:+.3f}", flush=True)
@@ -261,7 +255,6 @@ def main():
         print('base eval failed:', ex, flush=True)
         base_mean, base_eval = 0.0, {}
     rng = random.Random(args.seed + 17)
-    baselines = {sc: 0.0 for sc in scenarios}
     started = time.time()
     last_status = 0.0
     last_eval_mean = None
@@ -312,11 +305,8 @@ def main():
         zargs = dict(W1=policy.W1, b1=policy.b1, W2=policy.W2, b2=policy.b2,
                      episodes_done=np.array([episodes_done]), batch_idx=np.array([batch_idx]),
                      best_eval=np.array([best_eval]), eval_version=np.array([EVAL_VERSION]))
-        if "m" in opt_state:
-            for i in range(4):
-                zargs[f"m{i}"] = opt_state["m"][i]
-                zargs[f"v{i}"] = opt_state["v"][i]
-            zargs["opt_t"] = np.array([opt_state.get("t", 0)])
+        zargs.update({f"V{i}": p for i, p in enumerate(policy.V)})
+        zargs.update({f"opt_{k}": v for k, v in opt_state.items()})
         np.savez(ckpt, **zargs)
         status = {"updated": dt.datetime.now().isoformat(timespec="seconds"), "run": str(run),
                   "episodes": episodes_done, "batches": batch_idx,
@@ -342,33 +332,21 @@ def main():
     while True:
         if args.batches and batch_idx >= args.batches: break
         if deadline and time.time() >= deadline: break
-        grads = [np.zeros_like(policy.W1), np.zeros_like(policy.b1),
-                 np.zeros_like(policy.W2), np.zeros_like(policy.b2)]
-        advs = []
+        rows = []
         batch_rewards = []
-        step_count = 0
         for ei in range(args.batch_episodes):
             sc = rng.choices(scenarios, weights=weight_vals, k=1)[0]
             seed = args.seed * 1000000 + episodes_done * 31 + ei
             policy.ep_steps = []
             r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=60.0)
-            rew = task_reward(r)
-            base = baselines[sc]
-            adv = rew - base
-            baselines[sc] = base + 0.10 * (rew - base)
-            adv = max(-4.0, min(4.0, adv / 0.75))
-            if policy.ep_steps:
-                step_count += len(policy.ep_steps)
-                policy.accumulate_grads(grads, adv)
-            advs.append(adv); batch_rewards.append(rew)
+            rows += policy.finish_episode(float(r["reward"]))
+            batch_rewards.append(float(r["reward"]))
             episodes_done += 1
-            policy.ep_steps = []
-        if step_count > 0:
-            policy.apply_grads(grads, step_count, opt_state)
+        kl = policy.update(rows, opt_state) if rows else 0.0
         train_reward_ema = 0.9 * train_reward_ema + 0.1 * float(np.mean(batch_rewards))
         batch_idx += 1
         if batch_idx % 5 == 0 or batch_idx == 1:
-            print(f"batch {batch_idx} eps {episodes_done} mean_r={np.mean(batch_rewards):+.3f} steps={step_count} elapsed={time.time()-started:.1f}s", flush=True)
+            print(f"batch {batch_idx} eps {episodes_done} mean_r={np.mean(batch_rewards):+.3f} steps={len(rows)} kl={kl:.4f} elapsed={time.time()-started:.1f}s", flush=True)
         if batch_idx % args.eval_every == 0:
             ev_mean, ev = policy.deterministic_eval(args.eval_episodes)
             last_eval_mean, last_eval = ev_mean, ev

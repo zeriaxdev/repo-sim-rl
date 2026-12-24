@@ -53,3 +53,58 @@ each consultation are tracked in `HANDOFF.md` and git history.
 - **#2:** dropped loot is now kept as a world object `{x,z,value}`; FLEE and Snatcher grab drop it; CONTINUE/GRAB_THROW walks back and re-grabs it when safe; `veto()` only forces FLEE for look-under enemies when alerted or within swing range (`max(4.0, rng+2.0)`), allowing delivery past unaware Trudge/Robe. Extraction clears dropped loot.
 - Bumped **`EVAL_VERSION = 4`**, fresh **`server_v4`** on DollarDeploy.
 - **Still pending from the consultation:** #4 perception/observation schema upgrade (danger-prioritized primary threat, second-threat features, view cone/on_screen/noise, feature-schema versioning), #3 PPO/value-net/GAE + dense potential-based shaping, #5 live-log parity replay + shadow/canary promotion gate; 200+ test episodes/CI.
+- **v5 follow-up:** #4 and #3 implemented; details, results and gaps are in `HANDOFF.md` (v5 section). #5 is still pending.
+
+
+---
+
+## Consultation #2 — 2026-12-24 03:10 EET (Claude Opus 5.6 as engineer: v5 implementation)
+
+### Our message to Claude
+> You are the engineer for ~/src/repo-sim-rl (2D real-map RL lab for RepoBot), running on the user's Claude subscription. Read HANDOFF.md and CLAUDE_CONSULTATIONS.md first. v4 is already committed/pushed/deployed (run server_v4). Implement consultation #4 (perception/observation schema upgrade) now, lean and working; if time remains also implement #3 (masked PPO/value net/GAE + dense potential shaping + true behavior logprobs). #4 priority and must be tested.
+> 
+> Rules:
+> - Edit ONLY files inside /Users/zeriax/src/repo-sim-rl. Do NOT touch repo-telemetry/live bot/game, do NOT git push/deploy, do NOT kill/start local services. No invented game mechanics: use /private/tmp/repodecomp_all (EnemyVision.cs, EnemyState*.cs, enemy SMs) and docs/ENEMIES.md; mark prefab-unknown constants APPROX with source comments. Keep lean.
+> - #4 requirements: danger-prioritized primary threat (chasing/attacking prioritized like live NearestThreat, not merely nearest), second-threat features, time-since-seen, attack phase/aiming, extraction/loot state, cover_available/los_blocked (already features 7/27), real on_screen/view-cone approximation if feasible from EnemyVision (VisionDistance 10m, close 3.5/2 crouch, dot thresholds standing .4/crouch .6/crawl .9, triggers 4/10/20). Feature schema versioning: add FEATURE_SCHEMA_VERSION and feature count; keep old data/decision_policy.json loadable by padding old weights with zeros for new features (update RLPolicy loading/export), and document live-C# schema mismatch in HANDOFF.md. Ensure deterministic test/validation seeds/rollback still work.
+> - #3 if done: masked PPO with value net+GAE, store true behavior log-probs, potential-based shaping for progress/HP/loot, delivery reward scaled by value; keep resumable checkpoints, eval/test/rollback/status fields and server compatibility. If you change eval/features incompatibly, update HANDOFF and tell us to bump EVAL_VERSION when deploying.
+> - Add/extend local sanity tests using ~/src/repo-telemetry/.venv/bin/python: py_compile, short train smoke run (--run-dir /tmp/rl_claude_smoke --batches 5 --batch-episodes 32 --eval-every 5 --eval-episodes 4), verify seeds produce different episodes, dropped loot recovery still works. Do not run long training.
+> - Update HANDOFF.md (what changed, tests, risks, deploy guidance). Return concise report: files changed, what implemented, test results, unfinished parts.
+
+### Claude Opus 5.6 response / report
+> **#4 (perception) and #3 (PPO) both work and are tested locally.** Nothing is committed, pushed or deployed.
+> 
+> ## Results
+> PPO's best policy beats the starting BC policy on both maps. This is a short check: 80 batches with one training seed, scored on 100 unseen seeds per scenario.
+> 
+> | Map | BC | PPO |
+> |---|---|---|
+> | `maps/desert.json` (the only map in the repo) | +1.509 | **+1.814** |
+> | Home map dump (harder) | +0.131 | **+0.644** |
+> 
+> Don't compare these with v4 scores. The simulator changed too, and the same BC policy scores higher in v5 (+1.317 → +1.573 on desert).
+> 
+> ## What changed
+> 1. **Perception (`sim_repo.py`, `repo_enemies.py`, `repo_enemies_extra.py`):**
+>    - The policy now gets 44 features and focuses on the most dangerous enemy, not the closest.
+>    - Enemies have view cones.
+>    - The old 28-feature policy still loads through zero-padding.
+> 2. **Training (`train_rl_sim.py`):** it now uses masked PPO with a value net, GAE, true log-probs and progress/HP/loot shaping. Resume, eval, held-out test, rollback and status still work.
+> 3. **Two bugs fixed:**
+>    - The policy could see outdated player state.
+>    - Any new game map dump silently changed the local eval map.
+> 4. **Run settings and docs:** `EVAL_VERSION` is 5 and the default run is `server_v5` (`server.py`, `sim_live.py`). `HANDOFF.md` and `CLAUDE_CONSULTATIONS.md` are updated.
+> 
+> **Tests:** py_compile, all 11 checks in the new `tools/test_sim.py` and the 5-batch smoke run pass. Dropped loot was recovered and delivered in 60 of 60 episodes.
+> 
+> ## Unfinished or risky
+> - **Live bot:** it rejects the new 44-feature policies until the C# side is ported. Never promote `server_v4` or older candidates: C# would accept them, but two features mean something different there.
+> - **Hard scenarios:** on the home map, `hard_mix` survival is still only 3%, and `actual_map_roster` delivers 30%.
+> - **Little variety:** 12 `hard_mix` seeds on desert gave only 4 distinct outcomes. Each policy was also tested on the map it trained on, so generalization is unproven.
+> - **Delivery reward:** it scales with loot value, but loot never loses value in the sim yet, so this has no effect for now.
+> - **Not started:** consultation #5 (live-log replay, shadow and canary testing).
+> 
+> **Next:** check whether `RL_RUN_NAME` is set on DollarDeploy. If it is, change it to `server_v5` before deploying.
+
+### Status after review
+- All 11 checks in `tools/test_sim.py` passed locally (28→44 feature zero-padding, feature schema rejection, danger priority, view cone, seed variation, dropped loot recovery, logprobs, temperature, shaping telescoping, PPO gradient vs finite difference, checkpoint resume).
+- Reviewed diff and deployed v5 (`EVAL_VERSION=5`, run dir `server_v5`); live C# still rejects 44-feature policy until ported — no promotion.

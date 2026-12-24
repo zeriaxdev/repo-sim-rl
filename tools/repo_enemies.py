@@ -14,6 +14,8 @@ Pure Python, no game dependency; used by tools/sim_repo.py.
 from __future__ import annotations
 import random
 
+from repo_enemies_extra import VisionModel
+
 
 class ExtractionPointSM:
     """ExtractionPoint.State subset ported from ExtractionPoint.cs.
@@ -86,7 +88,7 @@ class TrudgeSM:
 
     Ported states: Spawn, Idle, Roam, Notice, GoToPlayer, Sneak, Attack,
     LookUnderStart, LookUnderIntro, LookUnder, LookUnderAttack, LookUnderStop.
-    Approximations: vision formula/on-screen check, NavMesh points, attack
+    Approximations: NavMesh points, attack
     hurtbox timing/damage, stuck-attack/look-under condition helper.
     """
     SPEED = 0.8          # GoToPlayer/Sneak OverrideAgent(0.8, 30, 0.2)
@@ -113,6 +115,7 @@ class TrudgeSM:
         self.moving_timer = 0.0
         self.last_pos = None
         self.alerted = False
+        self.vision = VisionModel()
 
     def enter(self, state):
         self.state = state
@@ -120,7 +123,7 @@ class TrudgeSM:
         self.timer = 0.0
 
     def update(self, dt, ctx):
-        """ctx: px,pz,player_crouch,player_visible,dist,on_screen,
+        """ctx: px,pz,player_crouch,player_visible,dist,facing,on_screen,
         move_to(x,z,speed,dt), random_goal(), damage(amount)."""
         dmg = 0.0
         px, pz = ctx["px"], ctx["pz"]
@@ -132,6 +135,11 @@ class TrudgeSM:
         self.last_pos = ctx["pos"]
         if self.bite_cd > 0: self.bite_cd = max(0.0, self.bite_cd - dt)
 
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
+        if seen and self.state in ("Idle", "Roam"):  # OnVision
+            self.alerted = True
+            self.enter("Notice" if ctx.get("on_screen", True) else "Sneak")
         s = self.state
         if s == "Spawn":
             if self.impulse: self.impulse = False; self.timer = 1.0
@@ -159,11 +167,7 @@ class TrudgeSM:
                     pass
                 dgoal = ((ctx["pos"][0] - self.destination[0]) ** 2 + (ctx["pos"][1] - self.destination[1]) ** 2) ** 0.5
                 if dgoal < 1.0: self.enter("Idle")
-            # OnVision while Roaming
-            if self._vision(ctx):
-                self.alerted = True
-                self.enter("Notice" if ctx.get("on_screen", True) else "Sneak")
-            elif self.destination is not None and ctx["dist_to"](self.destination) < 1.0:
+            if self.destination is not None and ctx["dist_to"](self.destination) < 1.0:
                 self.enter("Idle")
         elif s == "Notice":
             if self.impulse: self.impulse = False; self.timer = 1.0
@@ -172,17 +176,17 @@ class TrudgeSM:
         elif s == "Sneak":
             if self.impulse: self.impulse = False; self.timer = 2.0
             ctx["move_to"](px, pz, self.SPEED, dt)
-            self.timer -= dt
-            if self.timer <= 0: self.enter("Idle")
+            self.timer = 10.0 if seen else self.timer - dt
+            if self.timer <= 0: self.alerted = False; self.enter("Idle")
             elif dist < 5.0: self.enter("GoToPlayer")
-            elif ctx.get("on_screen", True) and self._vision(ctx): self.enter("Notice")
+            elif ctx.get("on_screen", True): self.enter("Notice")
         elif s == "GoToPlayer":
             self.alerted = True
             if self.impulse:
                 self.impulse = False; self.timer = self.GOTO_TIMEOUT
             ctx["move_to"](px, pz, self.SPEED, dt)
             self.timer -= dt
-            if self._vision(ctx) and ctx.get("on_screen", True):
+            if seen:
                 self.timer = max(self.timer, self.GOTO_TIMEOUT)  # OnVision refresh
             if self.timer <= 0:
                 self.alerted = False; self.enter("Idle")
@@ -258,9 +262,6 @@ class TrudgeSM:
                 self.alerted = False; self.enter("Idle")
         return dmg
 
-    def _vision(self, ctx):
-        return bool(ctx["player_visible"] and ctx["dist"] <= ctx.get("notice", 9.0))
-
 
 class GnomeSM:
     """EnemyGnome state machine ported from EnemyGnome.cs.
@@ -292,6 +293,7 @@ class GnomeSM:
         self.repath = 0.0
         self.dest = None
         self.idle_anchor = None
+        self.vision = VisionModel()
 
     def enter(self, state):
         self.state = state; self.impulse = True; self.timer = 0.0
@@ -302,6 +304,8 @@ class GnomeSM:
         dist = ctx["dist"]
         if self.attack_cooldown > 0: self.attack_cooldown = max(0.0, self.attack_cooldown - dt)
         if self.hit_cd > 0: self.hit_cd = max(0.0, self.hit_cd - dt)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         s = self.state
         if s == "Spawn":
             if self.impulse: self.impulse = False; self.timer = 1.0
@@ -311,8 +315,8 @@ class GnomeSM:
             if self.impulse:
                 self.impulse = False
                 if self.idle_anchor is None: self.idle_anchor = ctx["pos"]
-            # Director AttackPlayer once gnome is aware / player is close & visible
-            if self.alerted or (ctx["player_visible"] and dist <= ctx.get("notice", 8.0)):
+            # EnemyGnome.OnVision -> director SetTarget
+            if self.alerted or seen:
                 self.alerted = True
                 self.enter("NoticeDelay")
             else:
@@ -329,7 +333,7 @@ class GnomeSM:
                 self.enter("Idle")
             else:
                 ctx["move_to"](self.dest[0], self.dest[1], self.speed, dt)
-                if self.alerted or (ctx["player_visible"] and dist <= ctx.get("notice", 8.0)):
+                if self.alerted or seen:
                     self.alerted = True; self.enter("NoticeDelay")
                 elif ctx["dist_to"](self.dest) <= 0.2:
                     self.enter("Idle")
@@ -393,7 +397,7 @@ if __name__ == "__main__":
     def mkctx(x, z, px, pz, crouch=False, vis=True, rng=random.Random(3)):
         return {"px": px, "pz": pz, "pos": (x, z), "player_crouch": crouch,
                 "player_visible": vis, "dist": ((x - px) ** 2 + (z - pz) ** 2) ** 0.5,
-                "on_screen": True, "notice": 9.0,
+                "on_screen": True,
                 "move_to": lambda tx, tz, sp, dt: calls.__setitem__("move", calls["move"] + 1),
                 "random_goal": lambda: (px + 5, pz + 2),
                 "random_goal_near_player": lambda: (px + 2, pz),

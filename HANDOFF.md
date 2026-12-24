@@ -1,5 +1,63 @@
 # repo-sim-rl — handoff / Claude continuation notes (2026-12-23)
 
+## Update 2026-12-24 (v5) — consultation #4 + #3 (NOT committed or deployed yet)
+
+### Deploy guidance
+1. Bump is already in code: `EVAL_VERSION = 5`, default run `server_v5` (`server.py`, `tools/sim_live.py`). If `RL_RUN_NAME` is set on the server, change it to `server_v5` or remove it.
+2. v4 checkpoints are refused and training restarts from BC. v4 scores are not comparable with v5.
+3. After deploy, check `/api/status`: `eval_version: 5`, run `server_v5`, and `real_map` ending in `maps/desert.json`.
+
+### Perception schema v2 (44 features; `S.FEATURE_NAMES`)
+- 0-27 keep their v4 meaning. 28-43 add: time since seen, attack phase, on_screen, enemy facing, second threat (8), dropped loot (2), extraction state (2).
+- Primary threat = most dangerous within 15 m (`rank_threats`, weights from live `NearestThreat`), not the closest.
+- Enemies have a heading and use the `EnemyVision.cs` view dots. Trudge and Gnome now use `VisionModel` too. Headman uses the on-screen/culled branch.
+- `state` is rebuilt every tick; before, features and mask could see stale player state.
+- APPROX (prefab data unknown): enemy turn smoothing 0.3/tick, camera half-FOV 45 degrees.
+- `load_policy_arrays` zero-pads v1/28 docs and raises on any other unknown schema.
+
+### Live C# mismatch — do not copy a v2 candidate into the live bot
+- `NeuralDecision.cs` needs schema `repo.decision_option_policy.v1` and 28 inputs. v2 docs fail both checks and the net stays not Ready. A live test first needs a C# port of features 28-43.
+- **Risk:** candidates exported by `server_v4` or older are labelled v1 with 28 inputs, so C# would accept them, although features 7 and 27 mean something different there. Never promote those.
+
+### PPO (`train_rl_sim.py`)
+- Masked PPO (clip 0.2, 4 epochs, KL stop), GAE (0.99/0.95), numpy value net (critic only, not exported), true behavior log-probs.
+- `--epsilon` is gone. `--temperature 3` divides the BC output weights instead: same greedy actions, but every allowed option gets sampled.
+- `S.potential`: path progress + HP + loot in hand, potential-based. Used in training only.
+- Delivery reward = 2.0 * delivered / starting value. Loot value never changes in the sim yet, so this is still 0 or 2.0.
+- Critic and Adam state are in the checkpoint; resume, rollback, eval, test and status fields are kept.
+
+### Map selection fix
+`load_latest_real_map` pooled all map folders and took the newest file, so a new game dump silently changed local eval. It now uses the first folder that has maps: `REPO_SIM_MAP_DIR`, repo `maps/`, home. Pass `REPO_SIM_MAP_DIR` to train on another dump.
+
+### Results (local, mean eval reward)
+Same unchanged BC policy, 40 episodes/scenario:
+
+| Map | v4 sim | v5 sim | v5 RulesPolicy |
+|---|---|---|---|
+| `maps/desert.json` | +1.317 | +1.573 | +1.685 |
+| home dump 20261223T161446Z | -0.919 | +0.108 | +0.204 |
+
+These gains are the simulator changing, not a better policy. View cones make many episodes easier.
+
+PPO, 80 batches x 64 episodes, one training seed per setting. Best policy scored on 100 unseen seeds/scenario (`seed_base=700000`):
+
+| Map | BC | PPO lr 1e-3 (default) | PPO lr 3e-3 |
+|---|---|---|---|
+| `maps/desert.json` | +1.509 | +1.814 | +1.838 |
+| home dump | +0.131 | +0.644 | +0.794 |
+
+lr 3e-3 triggered 3 rollbacks on the home dump; 1e-3 triggered none.
+
+### Tests
+`~/src/repo-telemetry/.venv/bin/python tools/test_sim.py` (padding, bad schema, threat priority, view cone, seed variation, eval determinism, loot recovery, log-probs, shaping, PPO gradient, resume). All pass, as does the 5-batch smoke run.
+
+### Known gaps
+- hard_mix is unsolved on the home dump (2-3% survival, 1% delivered). actual_map_roster delivers 30% there.
+- `maps/desert.json` is easy and episodes repeat: 12 hard_mix seeds gave 4 distinct (time, HP) outcomes. Policies were trained and tested on the same map, so there is no evidence yet that they generalize. Adding the harder dump to training is the obvious next step.
+- MOVE_TO_COVER may never settle, because `nearest_cover` skips the player's own cell (seen in 2 headman deaths; cause not confirmed).
+- The thrown Cleanup Crew head is not in the features.
+- Not started: consultation #5 (live-log replay, shadow, canary).
+
 ## Update 2026-12-24 (v4) — Claude consultation #1 fixes
 - See `CLAUDE_CONSULTATIONS.md` for full prompt/response history (Claude Opus 5.6).
 - Fixed undefined `ez` NameError in random spawn fallback.
