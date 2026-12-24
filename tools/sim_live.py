@@ -19,6 +19,18 @@ import sim_repo as S
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "sim_live.json"
+CONTROL = ROOT / "data" / "sim_control.json"
+
+
+class ResetEpisode(Exception):
+    pass
+
+
+def read_control():
+    try:
+        return json.loads(CONTROL.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 POLICIES = {
     "pure": ("PURE NEURAL (no hardcoded rules)", lambda: S.NeuralPolicy(), False),
     "neural_veto": ("NEURAL + mechanics vetoes", lambda: S.NeuralPolicy(), True),
@@ -144,22 +156,59 @@ def main():
             return best_cache["pol"]
         except Exception:
             return None
+    ctl_state = {"reset": 0, "step": 0, "speed": float(args.speed)}
     try:
         while True:
-            scen = scenarios[ep_idx % len(scenarios)]
-            pname = "pure"
-            pol, veto = policies[pname]
-            best_pol = load_best_policy()
-            if best_pol is not None:
-                pol = best_pol
-                pname = "rl_best"
-                label_map[pname] = "RL CANDIDATE (best eval, mechanics mask)"
-            if pname == "rules": pol = S.RulesPolicy()
+            c0 = read_control()
+            scen_override = c0.get("scenario")
+            scen = scen_override if (isinstance(scen_override, str) and scen_override in S.SCENARIOS) else scenarios[ep_idx % len(scenarios)]
+            pname = "rl_best"
+            pol, veto = policies["pure"]
+            ctl_pol = c0.get("policy")
+            if ctl_pol in ("bc_neural", "rules"):
+                if ctl_pol == "rules":
+                    pname = "rules"; pol, veto = S.RulesPolicy(), True
+                    label_map[pname] = "Hand-coded rules baseline"
+                else:
+                    pname = "bc_neural"; pol, veto = policies["neural_veto"]
+                    label_map[pname] = "BC neural policy + mechanics mask"
+            else:
+                best_pol = load_best_policy()
+                if best_pol is not None:
+                    pol = best_pol
+                    pname = "rl_best"
+                    label_map[pname] = "RL candidate (best validation) + mechanics mask"
+                else:
+                    pname = "bc_neural"; pol, veto = policies["neural_veto"]
+                    label_map[pname] = "BC neural policy + mechanics mask"
             seed = args.seed + ep_idx * 37
             m = S.get_map(seed)
             state_box = {"last": None}
 
             def snap(d):
+                while True:
+                    c = read_control()
+                    paused = bool(c.get("paused", False))
+                    try:
+                        sp = float(c.get("speed", args.speed))
+                    except Exception:
+                        sp = float(args.speed)
+                    sp = max(0.25, min(16.0, sp))
+                    ctl_state["speed"] = sp
+                    try:
+                        rq = int(c.get("reset", 0) or 0)
+                        sq = int(c.get("step", 0) or 0)
+                    except Exception:
+                        rq, sq = 0, 0
+                    if rq != ctl_state["reset"]:
+                        ctl_state["reset"] = rq
+                        raise ResetEpisode()
+                    if not paused:
+                        break
+                    if sq != ctl_state["step"]:
+                        ctl_state["step"] = sq
+                        break
+                    time.sleep(0.05)
                 doc = dict(d)
                 doc["walls"] = walls_for(m)
                 doc["real_map"] = bool(getattr(m, "real", False))
@@ -171,13 +220,18 @@ def main():
                 doc["episode"] = ep_idx + 1
                 doc["scenario"] = scen
                 doc["ts"] = time.time()
+                doc["speed"] = round(ctl_state["speed"], 2)
                 doc["stats"] = stats_snapshot()
                 doc["episode_done"] = False
                 state_box["last"] = doc
                 write_snapshot(doc)
-                time.sleep(0.1 / max(0.5, args.speed))
+                time.sleep(0.1 / max(0.25, ctl_state["speed"]))
 
-            r = S.run_episode(seed, S.SCENARIOS[scen], pol, use_veto=veto, snap_cb=snap)
+            try:
+                r = S.run_episode(seed, S.SCENARIOS[scen], pol, use_veto=veto, snap_cb=snap)
+            except ResetEpisode:
+                time.sleep(0.15)
+                continue
             done = dict(state_box["last"] or {})
             done.update({"policy": pname, "policy_label": label_map[pname], "episode": ep_idx + 1,
                          "scenario": scen, "ts": time.time(), "episode_done": True,

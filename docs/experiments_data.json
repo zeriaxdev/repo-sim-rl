@@ -1,0 +1,509 @@
+{
+  "generated_at": "2026-12-24T03:57:01+02:00",
+  "status_ok": true,
+  "status_fetched_at": "2026-12-24T03:57:01+02:00",
+  "status_error": null,
+  "status": {
+    "worker_running": true,
+    "worker_pid": 2456221,
+    "worker_restarts": 0,
+    "showcase_running": true,
+    "showcase_pid": 2456223,
+    "showcase_restarts": 0,
+    "server_time": 1798077421.1541288,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v5",
+    "status": {
+      "updated": "2026-12-24T01:56:44",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v5",
+      "episodes": 51840,
+      "batches": 810,
+      "elapsed_s": 1491.8,
+      "eval_version": 5,
+      "eval_episodes": 20,
+      "base_eval_mean": 1.5271,
+      "rl_start_eval_mean": 1.7626,
+      "best_eval_mean": 1.7795,
+      "last_eval_mean": 1.7602,
+      "eval": {
+        "trudge": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "robe": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "headman": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "huntsman": {
+          "survival": 0.8,
+          "delivered": 0.8,
+          "reward": 1.226,
+          "avg_hp": 75.0
+        },
+        "snatcher": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "gnomes": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "cleanup": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "mixed": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "hard_mix": {
+          "survival": 0.65,
+          "delivered": 0.65,
+          "reward": 0.608,
+          "avg_hp": 59.0
+        },
+        "actual_map_roster": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        }
+      },
+      "test_eval_mean": 1.8447,
+      "test_eval": {
+        "trudge": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "robe": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "headman": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "huntsman": {
+          "survival": 0.95,
+          "delivered": 0.95,
+          "reward": 1.746,
+          "avg_hp": 86.0
+        },
+        "snatcher": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "gnomes": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "cleanup": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "mixed": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "hard_mix": {
+          "survival": 0.75,
+          "delivered": 0.75,
+          "reward": 0.933,
+          "avg_hp": 60.0
+        },
+        "actual_map_roster": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        }
+      },
+      "train_reward_ema": 1.8142,
+      "scenario_weights": {
+        "trudge": 1.0,
+        "robe": 1.0,
+        "headman": 1.0,
+        "huntsman": 1.0,
+        "snatcher": 1.8,
+        "gnomes": 1.8,
+        "cleanup": 1.8,
+        "mixed": 1.5,
+        "hard_mix": 2.2,
+        "actual_map_roster": 2.2
+      },
+      "base_eval": {
+        "trudge": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "robe": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "headman": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "huntsman": {
+          "survival": 0.8,
+          "delivered": 0.8,
+          "reward": 1.251,
+          "avg_hp": 80.0
+        },
+        "snatcher": {
+          "survival": 0.9,
+          "delivered": 0.65,
+          "reward": 1.019,
+          "avg_hp": 87.2
+        },
+        "gnomes": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "cleanup": {
+          "survival": 0.85,
+          "delivered": 0.6,
+          "reward": 0.801,
+          "avg_hp": 85.0
+        },
+        "mixed": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        },
+        "hard_mix": {
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.374,
+          "avg_hp": 47.0
+        },
+        "actual_map_roster": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.971,
+          "avg_hp": 100.0
+        }
+      },
+      "real_map": "/app/repo-sim-rl/maps/desert.json",
+      "scenarios": [
+        "trudge",
+        "robe",
+        "headman",
+        "huntsman",
+        "snatcher",
+        "gnomes",
+        "cleanup",
+        "mixed",
+        "hard_mix",
+        "actual_map_roster"
+      ]
+    },
+    "worker_log_tail": "0.0029 elapsed=749.0s\nbatch 470 eps 30080 mean_r=+1.775 steps=794 kl=0.0012 elapsed=758.6s\nbatch 475 eps 30400 mean_r=+1.741 steps=606 kl=0.0014 elapsed=767.1s\nEVAL batch 475 mean=+1.770 (base +1.527, best +1.780) eps=30400\nbatch 480 eps 30720 mean_r=+1.789 steps=841 kl=0.0011 elapsed=781.7s\nbatch 485 eps 31040 mean_r=+1.768 steps=830 kl=0.0028 elapsed=792.1s\nbatch 490 eps 31360 mean_r=+1.850 steps=773 kl=0.0025 elapsed=800.7s\nbatch 495 eps 31680 mean_r=+1.596 steps=841 kl=0.0014 elapsed=810.0s\nbatch 500 eps 32000 mean_r=+1.838 steps=823 kl=0.0029 elapsed=819.4s\nEVAL batch 500 mean=+1.763 (base +1.527, best +1.780) eps=32000\nTEST batch 500 mean=+1.845 (held-out seeds; not used for selection)\nbatch 505 eps 32320 mean_r=+1.820 steps=784 kl=0.0103 elapsed=839.3s\nbatch 510 eps 32640 mean_r=+1.847 steps=689 kl=0.0008 elapsed=848.9s\nbatch 515 eps 32960 mean_r=+1.608 steps=804 kl=0.0027 elapsed=859.2s\nbatch 520 eps 33280 mean_r=+1.790 steps=746 kl=0.0042 elapsed=868.5s\nbatch 525 eps 33600 mean_r=+1.703 steps=813 kl=0.0058 elapsed=877.9s\nEVAL batch 525 mean=+1.763 (base +1.527, best +1.780) eps=33600\nbatch 530 eps 33920 mean_r=+1.849 steps=652 kl=0.0003 elapsed=891.4s\nbatch 535 eps 34240 mean_r=+1.724 steps=666 kl=0.0065 elapsed=900.2s\nbatch 540 eps 34560 mean_r=+1.854 steps=606 kl=0.0023 elapsed=909.7s\nbatch 545 eps 34880 mean_r=+1.791 steps=804 kl=0.0076 elapsed=919.6s\nbatch 550 eps 35200 mean_r=+1.883 steps=696 kl=0.0017 elapsed=928.8s\nEVAL batch 550 mean=+1.762 (base +1.527, best +1.780) eps=35200\nbatch 555 eps 35520 mean_r=+1.888 steps=710 kl=0.0060 elapsed=944.5s\nbatch 560 eps 35840 mean_r=+1.963 steps=634 kl=0.0035 elapsed=953.5s\nbatch 565 eps 36160 mean_r=+1.844 steps=790 kl=0.0056 elapsed=963.7s\nbatch 570 eps 36480 mean_r=+1.791 steps=721 kl=0.0004 elapsed=974.2s\nbatch 575 eps 36800 mean_r=+1.721 steps=795 kl=0.0035 elapsed=983.9s\nEVAL batch 575 mean=+1.755 (base +1.527, best +1.780) eps=36800\nbatch 580 eps 37120 mean_r=+1.680 steps=633 kl=0.0024 elapsed=998.1s\nbatch 585 eps 37440 mean_r=+1.780 steps=717 kl=0.0007 elapsed=1007.9s\nbatch 590 eps 37760 mean_r=+1.783 steps=719 kl=0.0009 elapsed=1018.1s\nbatch 595 eps 38080 mean_r=+1.874 steps=773 kl=0.0016 elapsed=1027.6s\nbatch 600 eps 38400 mean_r=+1.817 steps=753 kl=0.0014 elapsed=1038.0s\nEVAL batch 600 mean=+1.762 (base +1.527, best +1.780) eps=38400\nbatch 605 eps 38720 mean_r=+1.785 steps=794 kl=0.0016 elapsed=1052.4s\nbatch 610 eps 39040 mean_r=+1.732 steps=655 kl=0.0001 elapsed=1061.1s\nbatch 615 eps 39360 mean_r=+1.854 steps=678 kl=0.0021 elapsed=1070.8s\nbatch 620 eps 39680 mean_r=+1.780 steps=758 kl=0.0005 elapsed=1079.8s\nbatch 625 eps 40000 mean_r=+1.783 steps=673 kl=0.0034 elapsed=1089.3s\nEVAL batch 625 mean=+1.771 (base +1.527, best +1.780) eps=40000\nTEST batch 625 mean=+1.845 (held-out seeds; not used for selection)\nbatch 630 eps 40320 mean_r=+1.793 steps=697 kl=0.0005 elapsed=1108.6s\nbatch 635 eps 40640 mean_r=+1.908 steps=552 kl=0.0014 elapsed=1117.3s\nbatch 640 eps 40960 mean_r=+1.961 steps=627 kl=0.0003 elapsed=1126.2s\nbatch 645 eps 41280 mean_r=+1.837 steps=802 kl=0.0039 elapsed=1135.4s\nbatch 650 eps 41600 mean_r=+1.966 steps=700 kl=0.0102 elapsed=1144.8s\nEVAL batch 650 mean=+1.763 (base +1.527, best +1.780) eps=41600\nbatch 655 eps 41920 mean_r=+1.783 steps=736 kl=0.0055 elapsed=1159.5s\nbatch 660 eps 42240 mean_r=+1.791 steps=771 kl=0.0023 elapsed=1169.9s\nbatch 665 eps 42560 mean_r=+1.783 steps=810 kl=0.0020 elapsed=1179.6s\nbatch 670 eps 42880 mean_r=+1.794 steps=688 kl=0.0018 elapsed=1189.0s\nbatch 675 eps 43200 mean_r=+1.769 steps=707 kl=0.0034 elapsed=1198.1s\nEVAL batch 675 mean=+1.760 (base +1.527, best +1.780) eps=43200\nbatch 680 eps 43520 mean_r=+1.846 steps=729 kl=0.0042 elapsed=1212.9s\nbatch 685 eps 43840 mean_r=+1.784 steps=781 kl=0.0003 elapsed=1222.2s\nbatch 690 eps 44160 mean_r=+1.846 steps=689 kl=0.0013 elapsed=1231.6s\nbatch 695 eps 44480 mean_r=+1.822 steps=751 kl=0.0035 elapsed=1241.4s\nbatch 700 eps 44800 mean_r=+1.914 steps=677 kl=0.0137 elapsed=1251.3s\nEVAL batch 700 mean=+1.743 (base +1.527, best +1.780) eps=44800\nbatch 705 eps 45120 mean_r=+1.522 steps=861 kl=0.0073 elapsed=1266.0s\nbatch 710 eps 45440 mean_r=+1.839 steps=760 kl=0.0092 elapsed=1276.6s\nbatch 715 eps 45760 mean_r=+1.664 steps=814 kl=0.0024 elapsed=1287.2s\nbatch 720 eps 46080 mean_r=+1.726 steps=781 kl=0.0052 elapsed=1296.8s\nbatch 725 eps 46400 mean_r=+1.915 steps=636 kl=0.0019 elapsed=1306.2s\nEVAL batch 725 mean=+1.761 (base +1.527, best +1.780) eps=46400\nbatch 730 eps 46720 mean_r=+1.848 steps=696 kl=0.0007 elapsed=1320.3s\nbatch 735 eps 47040 mean_r=+1.490 steps=845 kl=0.0061 elapsed=1329.2s\nbatch 740 eps 47360 mean_r=+1.966 steps=663 kl=0.0022 elapsed=1338.5s\nbatch 745 eps 47680 mean_r=+1.905 steps=812 kl=0.0075 elapsed=1348.0s\nbatch 750 eps 48000 mean_r=+1.657 steps=918 kl=0.0040 elapsed=1357.8s\nEVAL batch 750 mean=+1.763 (base +1.527, best +1.780) eps=48000\nTEST batch 750 mean=+1.845 (held-out seeds; not used for selection)\nbatch 755 eps 48320 mean_r=+1.949 steps=724 kl=0.0002 elapsed=1376.8s\nbatch 760 eps 48640 mean_r=+1.852 steps=654 kl=0.0079 elapsed=1385.9s\nbatch 765 eps 48960 mean_r=+1.905 steps=656 kl=0.0093 elapsed=1395.2s\nbatch 770 eps 49280 mean_r=+1.777 steps=821 kl=0.0105 elapsed=1405.1s\nbatch 775 eps 49600 mean_r=+1.732 steps=720 kl=0.0094 elapsed=1414.4s\nEVAL batch 775 mean=+1.763 (base +1.527, best +1.780) eps=49600\nbatch 780 eps 49920 mean_r=+1.902 steps=737 kl=0.0096 elapsed=1429.1s\nbatch 785 eps 50240 mean_r=+1.834 steps=677 kl=0.0012 elapsed=1438.5s\nbatch 790 eps 50560 mean_r=+1.788 steps=1039 kl=0.0001 elapsed=1449.1s\nbatch 795 eps 50880 mean_r=+1.730 steps=648 kl=0.0086 elapsed=1458.2s\nbatch 800 eps 51200 mean_r=+1.704 steps=730 kl=0.0032 elapsed=1468.0s\nEVAL batch 800 mean=+1.760 (base +1.527, best +1.780) eps=51200\nbatch 805 eps 51520 mean_r=+1.659 steps=791 kl=0.0198 elapsed=1482.7s\nbatch 810 eps 51840 mean_r=+1.895 steps=738 kl=0.0071 elapsed=1491.8s\nbatch 815 eps 52160 mean_r=+1.709 steps=672 kl=0.0125 elapsed=1500.3s\n",
+    "showcase_log_tail": ""
+  },
+  "history": [
+    {
+      "ts": "2026-12-23T22:30:00+02:00",
+      "version": "v2",
+      "label": "v2 base",
+      "base": 0.3,
+      "best": 0.3,
+      "test": null,
+      "episodes": 0
+    },
+    {
+      "ts": "2026-12-23T23:55:00+02:00",
+      "version": "v2",
+      "label": "v2 best (approx lab)",
+      "base": 0.3,
+      "best": 0.5832,
+      "test": null,
+      "episodes": 183360
+    },
+    {
+      "ts": "2026-12-24T00:55:00+02:00",
+      "version": "v3",
+      "label": "v3 base \u00b7 ported SMs",
+      "base": 0.6722,
+      "best": 0.6722,
+      "test": null,
+      "episodes": 0
+    },
+    {
+      "ts": "2026-12-24T01:02:00+02:00",
+      "version": "v3",
+      "label": "v3 best",
+      "base": 0.6722,
+      "best": 1.3172,
+      "test": null,
+      "episodes": 8000
+    },
+    {
+      "ts": "2026-12-24T01:07:00+02:00",
+      "version": "v4",
+      "label": "v4 base \u00b7 random spawns + loot recovery",
+      "base": 1.3147,
+      "best": 1.3147,
+      "test": null,
+      "episodes": 0
+    },
+    {
+      "ts": "2026-12-24T01:25:00+02:00",
+      "version": "v4",
+      "label": "v4 best \u00b7 first test eval",
+      "base": 1.3147,
+      "best": 1.587,
+      "test": 1.5059,
+      "episodes": 30720
+    },
+    {
+      "ts": "2026-12-24T01:27:00+02:00",
+      "version": "v5",
+      "label": "v5 base \u00b7 44 features + PPO/GAE",
+      "base": 1.5271,
+      "best": 1.5271,
+      "test": null,
+      "episodes": 0
+    },
+    {
+      "ts": "2026-12-24T01:31:07",
+      "version": "v5",
+      "label": "v5 live",
+      "base": 1.5271,
+      "best": 1.7629,
+      "test": null,
+      "episodes": 7680
+    },
+    {
+      "ts": "2026-12-24T01:49:52",
+      "fetched_at": "2026-12-24T03:49:53+02:00",
+      "version": "v5",
+      "label": "server_v5 snapshot",
+      "run": "server_v5",
+      "protocol": "44-feature perception schema v2, view cones, masked PPO + value net + GAE, randomized spawns, held-out test seeds 500000+ (eval_version 5).",
+      "base": 1.5271,
+      "best": 1.7795,
+      "last": 1.7615,
+      "test": 1.8448,
+      "episodes": 39680,
+      "batches": 620,
+      "eval_episodes": 20,
+      "val_seed_base": null,
+      "test_seed_base": null
+    },
+    {
+      "ts": "2026-12-24T01:56:44",
+      "fetched_at": "2026-12-24T03:57:01+02:00",
+      "version": "v5",
+      "label": "server_v5 snapshot",
+      "run": "server_v5",
+      "protocol": "44-feature perception schema v2, view cones, masked PPO + value net + GAE, randomized spawns, held-out test seeds 500000+ (eval_version 5).",
+      "base": 1.5271,
+      "best": 1.7795,
+      "last": 1.7602,
+      "test": 1.8447,
+      "episodes": 51840,
+      "batches": 810,
+      "eval_episodes": 20,
+      "val_seed_base": null,
+      "test_seed_base": null
+    }
+  ],
+  "live_bot": {
+    "available": true,
+    "source": "improve_log.md",
+    "rounds": 55,
+    "completed": 1,
+    "completion_rate": 0.0182,
+    "extraction_reached": 1,
+    "best": 17926.0,
+    "mean": 3317.2,
+    "median": 2632.0,
+    "zero": 13,
+    "zero_rate": 0.2364,
+    "reasons": {
+      "death": 45,
+      "timeout": 10,
+      "death_rate": 0.8182,
+      "timeout_rate": 0.1818
+    },
+    "last20": {
+      "mean": 3835.4,
+      "median": 3185.5,
+      "zero": 6
+    },
+    "buckets": [
+      {
+        "label": "$0",
+        "count": 13
+      },
+      {
+        "label": "$1\u2013999",
+        "count": 4
+      },
+      {
+        "label": "$1k\u20134.9k",
+        "count": 23
+      },
+      {
+        "label": "$5k\u20139.9k",
+        "count": 14
+      },
+      {
+        "label": "$10k+",
+        "count": 1
+      }
+    ],
+    "note": "Live-bot rounds from the local improve_log.md; separate conditions from the simulator and not directly comparable."
+  },
+  "recent_commits": [
+    {
+      "hash": "8feb13b",
+      "date": "2026-12-24T03:31:30+02:00",
+      "subject": "Add progress showcase page, history snapshots, and hosted /progress route"
+    },
+    {
+      "hash": "8cda8e2",
+      "date": "2026-12-24T03:26:16+02:00",
+      "subject": "v5: 44-feature perception schema, view cones, danger-prioritized threat, masked PPO+GAE (Claude Opus 5.6 implementation)"
+    },
+    {
+      "hash": "f2566ba",
+      "date": "2026-12-24T03:06:05+02:00",
+      "subject": "v4: randomize real-map enemy spawns/RNG, recover dropped loot, held-out test eval, document Claude consultation"
+    },
+    {
+      "hash": "5b7cf39",
+      "date": "2026-12-24T02:54:16+02:00",
+      "subject": "Port Robe/Huntsman/Cleanup Crew/Clown/Headman/Snatcher SMs and EnemyVision; v3 fresh run"
+    },
+    {
+      "hash": "bc775b3",
+      "date": "2026-12-23T18:32:08+02:00",
+      "subject": "Fix lab veto/reward, add epsilon exploration, robust eval+rollback, best-policy showcase"
+    },
+    {
+      "hash": "9ea1634",
+      "date": "2026-12-23T15:49:13+02:00",
+      "subject": "Add real-map live visualization and showcase worker to RL server dashboard"
+    },
+    {
+      "hash": "b4711a6",
+      "date": "2026-12-23T15:44:48+02:00",
+      "subject": "RepoBot 2D real-map RL lab server"
+    }
+  ],
+  "environment": [
+    {
+      "system": "Trudge",
+      "source": "EnemySlowWalker + EnemyState*",
+      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+    },
+    {
+      "system": "Gnome",
+      "source": "EnemyGnome",
+      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+    },
+    {
+      "system": "Robe",
+      "source": "EnemyRobe",
+      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+    },
+    {
+      "system": "Headman",
+      "source": "EnemyState* + EnemyHeadController",
+      "fidelity": "Transitions/timers 1:1; prefab values APPROX"
+    },
+    {
+      "system": "Huntsman",
+      "source": "EnemyHunter",
+      "fidelity": "Aim/shoot/leave timings from code; speeds APPROX"
+    },
+    {
+      "system": "Snatcher",
+      "source": "EnemySnatcher",
+      "fidelity": "Core states + punch/kick/tongue timings; prefab values APPROX"
+    },
+    {
+      "system": "Cleanup Crew",
+      "source": "EnemyBombThrower + exploding head",
+      "fidelity": "Throw/flight/explode timings from code; prefab values APPROX"
+    },
+    {
+      "system": "Clown / Beamer",
+      "source": "EnemyBeamer",
+      "fidelity": "Laser tell/sweep/recover timings from code; prefab values APPROX"
+    },
+    {
+      "system": "Extraction",
+      "source": "ExtractionPoint",
+      "fidelity": "Warning 3 s -> extract 5 s (code literals)"
+    },
+    {
+      "system": "Shared vision",
+      "source": "EnemyVision",
+      "fidelity": "0.25 s ticks, 4/10/20 sightings; distance 10 m APPROX"
+    },
+    {
+      "system": "Map",
+      "source": "Desert NavMesh dump (maps/desert.json)",
+      "fidelity": "0.5 m grid from real geometry; doors treated as passable"
+    },
+    {
+      "system": "Upgrades",
+      "source": "ItemUpgradePlayer* (not modeled in sim)",
+      "fidelity": "Pending; Dec 23 human telemetry includes pickup data"
+    }
+  ],
+  "limitations": [
+    "Sim-only: candidate policies are not promoted to the live bot. Live C# accepts the 28-feature v1 schema; v5 uses 44 features (schema v2) and needs a matched C# feature adapter before shadow or canary testing.",
+    "Prefab-serialized values (speeds, vision distances, damage, hit frames) are APPROX; only script literals are 1:1. Constants are marked APPROX in source comments.",
+    "Validation and held-out test use small fixed seed sets (reported with each policy version). Confidence intervals are wide and a 200-episode-per-scenario gate has not been run.",
+    "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
+    "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
+    "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
+    "The current episode task starts at the map dump's player_start and extracts at its single recorded extraction point (~5.3 m apart). Episodes end in about 10 seconds and many single-enemy scenarios saturate at 100%, so scores do not measure full-map traversal or general game skill. A harder benchmark using real valuable locations/spread or random starts is needed.",
+    "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
+    "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."
+  ]
+}

@@ -261,6 +261,13 @@ def main():
     last_eval = None
     last_test_eval_mean = None
     last_test_eval = None
+    eval_history = []
+    try:
+        _prev = json.loads((run / "status.json").read_text())
+        if isinstance(_prev.get("eval_history"), list):
+            eval_history = _prev["eval_history"][-30:]
+    except Exception:
+        eval_history = []
     train_reward_ema = 0.0
     best_params = None
     best_eval_obj = None
@@ -319,6 +326,8 @@ def main():
                   "eval": last_eval,
                   "test_eval_mean": round(last_test_eval_mean, 4) if last_test_eval_mean is not None else None,
                   "test_eval": last_test_eval,
+                  "eval_history": eval_history[-30:],
+                  "eval_seed_base": 9100, "test_seed_base": 500000,
                   "train_reward_ema": round(train_reward_ema, 4),
                   "scenario_weights": weights,
                   "base_eval": base_eval,
@@ -370,9 +379,13 @@ def main():
                     last_eval = best_eval_obj
                 print(f"ROLLBACK batch {batch_idx} eval={ev_mean:+.3f} < best {best_eval:+.3f} - {args.rollback_delta:.2f}; reverted to best", flush=True)
             print(f"EVAL batch {batch_idx} mean={ev_mean:+.3f} (base {base_mean:+.3f}, best {best_eval:+.3f}) eps={episodes_done}", flush=True)
+            eval_history.append({"batch": batch_idx, "episodes": episodes_done,
+                                 "ts": dt.datetime.now().isoformat(timespec="seconds"),
+                                 "val": round(ev_mean, 4), "test": None})
             if args.test_every > 0 and (batch_idx // max(1, args.eval_every)) % args.test_every == 0:
                 tmean, tev = policy.deterministic_eval(args.eval_episodes, seed_base=500000)
                 last_test_eval_mean, last_test_eval = tmean, tev
+                eval_history[-1]["test"] = round(tmean, 4)
                 print(f"TEST batch {batch_idx} mean={tmean:+.3f} (held-out seeds; not used for selection)", flush=True)
             save()
         elif batch_idx % args.save_every == 0:

@@ -1,14 +1,17 @@
 # RepoBot 2D Simulation RL Lab
 
-Real-map (Desert NavMesh dump) 2D simulator + REINFORCE training loop for the RepoBot option policy.
+Real-map (Desert NavMesh dump) 2D simulator and masked PPO training lab for the RepoBot option policy.
 
-- `tools/sim_repo.py` — map loader, grid pathfinding, scenario episodes
-- `tools/repo_enemies.py` — ported Trudge/Gnome/ExtractionPoint state machines from decompiled game code
-- `tools/train_rl_sim.py` — masked REINFORCE fine-tuning, resumable checkpoints
-- `maps/desert.json` — real Desert map dump (NavMesh/colliders/doors/extraction/enemies)
-- `data/decision_policy.json` — starting behaviour-cloning MLP
-- `server.py` — dashboard + background RL worker (DollarDeploy native Python app)
+- `tools/sim_repo.py` — real-map loader, grid pathfinding, scenarios, 44-feature perception schema
+- `tools/repo_enemies.py`, `tools/repo_enemies_extra.py` — ported R.E.P.O. enemy state machines and `VisionModel` from decompiled game code
+- `tools/train_rl_sim.py` — masked PPO + value net + GAE, resumable checkpoints, validation/held-out test, rollback
+- `maps/desert.json` — real Desert map dump (NavMesh/colliders/doors/extraction/valuables/enemies)
+- `data/decision_policy.json` — starting behaviour-cloning MLP (live policy untouched)
+- `server.py` — native Python HTTP server + background RL worker and showcase worker
+- `web/` — vanilla HTML/CSS/JS frontend (`index.html` simulation workspace, `experiments.html` experiment results, `styles.css`, `api.js`, `map-renderer.js`, `simulation.js`, `experiments.js`)
+- `tools/make_progress_page.py` — writes `docs/experiments_data.json` and `docs/progress_history.json` for the Experiments page
+- `tools/test_sim.py`, `tools/test_web.py`, `tools/test_web_js.mjs` — sanity checks
 
-Endpoints: `/` dashboard, `/api/status`, `/api/health`, `/health`.
+Endpoints: `/` simulation, `/experiments` experiment results, `/api/status`, `/api/sim`, `/api/control` (GET/POST), `/api/scenarios`, `/api/map_info`, `/api/experiments_data`, `/api/health`.
 
-The RL candidate is saved under `data/rl_runs/server/best_policy.json`; it never overwrites the live bot policy automatically.
+The RL candidate is saved under `data/rl_runs/server_v5/best_policy.json`; it never overwrites the live bot policy automatically. Trainer terminology: masked PPO with value network and GAE since eval_version 5; older notes mentioning REINFORCE refer to pre-v5 iterations.
