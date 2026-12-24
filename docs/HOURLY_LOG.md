@@ -73,7 +73,7 @@
 - Docs: `docs/PROMOTION_GATE.md` includes fixture command and shadow recompute; `HANDOFF.md` updated. No EVAL_VERSION change (tooling/docs only; live remains server_v7).
 
 ### Deploy
-- Commit `8e1af84` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7, experiments data refreshed (history 16, v7 snapshot).
+- Commit `ba0a60b` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7, experiments data refreshed (history 16, v7 snapshot).
 
 ### Next action
 - Watch v7 validation/test stability (best checkpoint still batch 75; eval noisiness — 20 eps/scenario — supports running a larger held-out check before trusting the +0.972 peak).
