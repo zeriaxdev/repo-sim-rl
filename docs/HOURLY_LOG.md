@@ -108,3 +108,34 @@
 ### Next action
 - v7 validation plateaued ~.90–.92 (best .9721 from batch 75 not reproduced; test ~.92); consider larger validation check or resume from best checkpoint if rollback triggers (current last .9224 within rollback window). 
 - #5 remaining (outside repo-sim-rl / live bot untouched): port 44-feature schema v2 + exact veto mask + 0.35 s hold + option execution to C# using multi-tick fixtures; add live shadow logger + enable file; capture 10Hz human tracks for real parity replay; add held-out map(s).
+
+## 2026-12-24 07:15 EET (fourth hourly entry)
+
+### Live metrics at 07:15 EET
+- Status updated `2026-12-24T05:14:57` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **79,680** · batches **1,245** · elapsed 3,507.2s · train reward EMA **+0.8851**
+- Base BC **+0.6983** · **best validation +1.0178** (batch 1150; new best, prior .9721) · last validation **+0.9279** · **held-out test +1.0507** (batch 1125; earlier test .8825 @1000, .9204 @750)
+- Recent eval trajectory: 1000 .8764 (test .8825) · 1025 .9680 · 1050 1.0146 · 1075 .8845 · 1100 .9615 · 1125 1.0117 (test 1.0507) · 1150 **1.0178** · 1175 .9941 · 1200 .9507 · 1225 .9279
+- Validation per scenario (batch 1225): trudge .75/.70/+0.817; robe .70/.70/+0.714; headman .85/.60/+0.785; huntsman .90/.75/+1.188; snatcher 1.0/.75/+1.413; gnomes 1.0/1.0/+1.899; cleanup .75/.60/+0.530; mixed .80/.55/+0.589; hard_mix .75/.40/+0.151; actual_map_roster .90/.75/+1.193
+- Held-out test per scenario (batch 1125): trudge .95/.75/1.299; robe .90/.90/1.509; headman .95/.75/1.304; huntsman .90/.80/1.281; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.861; cleanup .80/.80/1.132; mixed .75/.70/0.805; hard_mix .50/.25/-0.613; actual_map_roster .85/.55/0.629
+- Showcase: ep 579 hard_mix t=16.4s pos (12.5, 31.78) ext_dist 9.9m, hp100, carrying, CONTINUE 3.2 m/s; 5 enemies roaming/idle 43–55m away.
+- Note: deploy during this hour restarted the worker process and resumed server_v7; last_test_eval_mean is reset in process until the next held-out test eval (history/test values above are from the pre-deploy 05:14:57 snapshot).
+
+### Comparison vs previous hourly entry (06:15 EET)
+- Episodes 52,096 → 79,680; batches 814 → 1,245; train EMA +.7584 → **+.8851**.
+- Best validation .9721 → **1.0178** (+.0457); last validation .9224 → **.9279**; held-out test .9204 → **1.0507** (+.1303) — best hour of v7 so far, though 20 eps/scenario still noisy.
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added read-only `/api/best_policy` (serves current RUN_DIR best_policy.json; no promotion). Downloaded live v7 best to `data/candidates/server_v7_best_33c5f6bb.json` (sha256 33c5f6bb…, schema v2/44 features, eval_mean 1.0178 @73,600 eps).
+- Added `tools/gate_eval.py` + generated `docs/gate_eval_report.md/.json`: paired held-out seeds 500000+, candidate vs BC vs RulesPolicy, bootstrap paired 95% CIs. **Pilot 20 paired eps/scenario (600 eps, 10.4s):** candidate better on 9/10 scenarios (gnomes tie at max); aggregate Δreward **+0.398** vs BC / **+0.470** vs rules; Δsurvival **+0.145 / +0.165**; worst-scenario survival drop **0.0**; headman +.552, huntsman +.896, actual_map_roster +.743 vs BC; hard_mix still negative (-.520) but better than BC (-.887)/rules (-1.153). CIs wide; gate fails closed on n=20<1000 + held-out maps/parity/shadow.
+- `tools/shadow_manifest.py` on live candidate → `docs/shadow_candidate_manifest.json` (eligible_for_shadow false: v2/44 vs live C# v1/28; canary template default off).  report refreshed with live candidate.
+- Tests: `test_parity.py` **9/9**, `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL_VERSION change; live remains server_v7.
+- Docs: `HANDOFF.md`, `docs/PROMOTION_GATE.md` updated.
+
+### Deploy
+- Commit `e4e7b15` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 18).
+
+### Next action
+- v7 candidate now clearly beats BC/rules in paired pilot; scale paired held-out eval toward 1000 eps/scenario (and add held-out map) before treating gate as passed.
+- Blocked on live side (not touched): C# 44-feature adapter + exact veto/hold/option execution against multi-tick fixtures; shadow logger + enable-file canary; 10Hz human track parity replay.
