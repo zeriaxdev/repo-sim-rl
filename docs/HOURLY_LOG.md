@@ -129,7 +129,7 @@
 ### What changed (#5)
 - Added read-only `/api/best_policy` (serves current RUN_DIR best_policy.json; no promotion). Downloaded live v7 best to `data/candidates/server_v7_best_33c5f6bb.json` (sha256 33c5f6bb…, schema v2/44 features, eval_mean 1.0178 @73,600 eps).
 - Added `tools/gate_eval.py` + generated `docs/gate_eval_report.md/.json`: paired held-out seeds 500000+, candidate vs BC vs RulesPolicy, bootstrap paired 95% CIs. **Pilot 20 paired eps/scenario (600 eps, 10.4s):** candidate better on 9/10 scenarios (gnomes tie at max); aggregate Δreward **+0.398** vs BC / **+0.470** vs rules; Δsurvival **+0.145 / +0.165**; worst-scenario survival drop **0.0**; headman +.552, huntsman +.896, actual_map_roster +.743 vs BC; hard_mix still negative (-.520) but better than BC (-.887)/rules (-1.153). CIs wide; gate fails closed on n=20<1000 + held-out maps/parity/shadow.
-- `tools/shadow_manifest.py` on live candidate → `docs/shadow_candidate_manifest.json` (eligible_for_shadow false: v2/44 vs live C# v1/28; canary template default off).  report refreshed with live candidate.
+- `tools/shadow_manifest.py` on live candidate → `docs/shadow_candidate_manifest.json` (eligible_for_shadow false: v2/44 vs live C# v1/28; canary template default off). `live_parity` report refreshed with live candidate.
 - Tests: `test_parity.py` **9/9**, `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL_VERSION change; live remains server_v7.
 - Docs: `HANDOFF.md`, `docs/PROMOTION_GATE.md` updated.
 
