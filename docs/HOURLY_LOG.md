@@ -139,3 +139,33 @@
 ### Next action
 - v7 candidate now clearly beats BC/rules in paired pilot; scale paired held-out eval toward 1000 eps/scenario (and add held-out map) before treating gate as passed.
 - Blocked on live side (not touched): C# 44-feature adapter + exact veto/hold/option execution against multi-tick fixtures; shadow logger + enable-file canary; 10Hz human track parity replay.
+
+## 2026-12-24 08:15 EET (fifth hourly entry)
+
+### Live metrics at 08:15 EET
+- Status updated `2026-12-24T06:15:03` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **106,240** · batches **1,660** · elapsed 3,415.8s · train reward EMA **+0.8695**
+- Base BC **+0.6983** · **best validation +1.0260** (batch 1500; prior 1.0178) · last validation **+0.9964** · **held-out test +1.0491** (batch 1625; also 1.0491 @1500, prior 1.0507 @1125)
+- Recent eval trajectory: 1375 .9226 (test 1.0090) · 1400 .8095 · 1425 .9908 · 1450 .8911 · 1475 .8818 · 1500 **1.0260** (test 1.0491) · 1525 .9023 · 1550 .9406 · 1575 .9708 · 1600 .9183 · 1625 .8970 (test 1.0491) · 1650 .9964
+- Validation per scenario (batch 1650): trudge .85/.75/1.114; robe .70/.70/.714; headman .85/.65/.887; huntsman .90/.75/1.204; snatcher 1.0/.75/1.413; gnomes 1.0/1.0/1.852; cleanup .75/.65/.671; mixed .90/.65/.945; hard_mix .70/.40/.059; actual_map_roster .85/.75/1.105
+- Held-out test per scenario (batch 1625): trudge .95/.75/1.299; robe .90/.90/1.516; headman 1.0/.75/1.386; huntsman .90/.75/1.177; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.849; cleanup .80/.80/1.092; mixed .80/.75/1.020; hard_mix .45/.25/-.706; actual_map_roster .80/.55/.558
+- Showcase: ep 571 trudge t=18.1s pos (13.49, 26.78) ext_dist 5.2m, hp100, carrying, CONTINUE 3.2 m/s; trudge Roaming 50.8m.
+
+### Comparison vs previous hourly entry (07:15 EET)
+- Episodes 79,680 → 106,240; batches 1,245 → 1,660; train EMA +.8851 → +.8695 (noise/slight dip).
+- Best validation 1.0178 → **1.0260** (new best, +.0082); last validation .9279 → **.9964** (+.0685); held-out test 1.0507 → **1.0491** (flat/stable ~1.05); validation still oscillates .81–1.03 across 20 eps/scenario.
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added `tools/canary_gate.py` reference safety gate (default off, enable-file SHA/enemy/expiry, kill file, warm live fallback, one-threat/feature-age<=200ms/inference<=5ms/finite/schema checks, latch-off on error/NaN/schema mismatch until manual reset) and `CanaryMonitor` randomized arms + stop rules (2 candidate deaths in first 10; >=20% value drop after 20/arm). Tests in `test_parity.py` now **10/10**; documented in `docs/PROMOTION_GATE.md`.
+- Pulled new live v7 best candidate via `/api/best_policy`: sha `5edfc5d3…`, eval_mean 1.026 @96,000 eps → `data/candidates/server_v7_best_5edfc5d3.json` (old candidate removed). Refreshed manifest/parity/gate reports.
+- **50 paired held-out seeds/scenario gate pilot** (1,500 episodes, 22.4s; seed base 500000+): candidate beats BC/rules on **9/10** scenarios; aggregate Δreward **+0.3695** vs BC / **+0.4324** vs rules; Δsurvival **+0.140 / +0.162**; worst-scenario survival drop **0.0**; gnomes reward -0.030 [-.054,-.011] but survival/delivery equal 1.0; headman +.630, huntsman +.688, actual_map_roster +.827, mixed +.482, cleanup +.467 vs BC; hard_mix still negative (-.480) but better than BC (-.628)/rules (-.808). CIs narrower; gate **fails closed** on n=50<1000 + held-out maps/parity/shadow flags.
+- `docs/shadow_candidate_manifest.json`: eligible_for_shadow **false** (v2/44 vs live C# v1/28). No EVAL_VERSION change; live remains server_v7.
+- Tests: `test_parity.py` 10/10, `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass.
+
+### Deploy
+- Commit `d6b6b8e` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 19).
+
+### Next action
+- v7 best 1.026 / test ~1.05 stable; scale paired held-out eval toward 1000 eps/scenario once a held-out map is added.
+- Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + canary enable file; 10Hz human-track parity replay.
