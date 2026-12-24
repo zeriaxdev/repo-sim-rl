@@ -1,0 +1,84 @@
+# RepoSim → RepoBot promotion gate (#5)
+
+No candidate is ever promoted automatically. The simulator produces **candidates only**; live `decision_policy.json` stays untouched unless a human reviews and copies a policy after every gate below passes.
+
+## Current blockers (2026-12-24)
+
+| Requirement | Status |
+|---|---|
+| Live C# feature parity | **Blocked** — live `NeuralDecision.cs` accepts only `repo.decision_option_policy.v1` with `FeatureCount = 28`; v5/v6 candidates use feature schema v2 with 44 features. Live C# must compute the same 44 features in the same order or reject mismatches. |
+| Live-log parity replay | **Tooling added** (`tools/live_parity.py`) — replays real human episodes from `human_enemy_episodes.json` vs simulator samples and reports speed/posture/damage/distance gaps. Only Headman has ≥20 human encounters; other enemies report `INSUFFICIENT`. Real ratios mix physics and policy choices; full replay needs 10 Hz position tracks. |
+| Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
+| Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
+| Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
+| 200-episode CIs | Not yet run; eval currently 20 episodes/scenario validation + held-out seeds 500000+. |
+
+## Promotion stages
+
+### 0. Feature & mask parity (code gate)
+
+> Note: `RLPolicy.choose` always applies the Python `veto()` mask before argmax, so C# is not running the same policy without porting the exact mask. Note: v7 already fixes the stale-speed bug found in the first #5 review.
+
+1. Port the 44-feature schema v2 (`FEATURE_NAMES` in `tools/sim_repo.py`) to the live C# adapter with exact ordered feature and option names, matrix shapes, finite weights and std floor; keep the v1 path separate because features 7 and 27 changed meaning. Include:
+   - danger-prioritized primary threat (`rank_threats` / `danger_score`)
+   - second-threat slot (8 features)
+   - time-since-seen, attack phase, `on_screen`, view-cone facing
+   - loot dropped/dist and extraction active/timer
+2. Bump the live C# accepted schema/feature count only after parity tests pass. The C# loader must reject unknown `feature_schema_version` / `feature_count`.
+3. Port `rank_threats`/`danger_score` + enemy alias/class tables, feature semantics (units, clipping, heading, `closing` time window, unseen/attack timers, extraction timer; feature 5 uses `alerted` while `t2_chasing` uses `is_chasing()`), exact `veto()` mask, masked argmax/all-masked→0, 0.35 s hold and reset rules, and option execution (cover choice, FLEE loot drops, CONTINUE loot recovery).
+4. Replay Python-generated golden multi-tick fixtures (not just single states) through Python and C#: features within 1e-4, 100% mask and action match, including timers/`closing`/hold; cover available/unavailable, crouch/vault, second threat, dropped loot, extraction warning/extracting, each enemy type.
+4. Run `python tools/live_parity.py --write` and review parity gaps. Required before shadow: schema gate accepted + no unexplained parity outlier.
+
+### 1. Held-out simulator evaluation gate
+
+Run candidate vs BC baseline vs `RulesPolicy` on held-out **maps** and held-out seeds (never used for selection):
+
+- 5+ held-out maps, 1,000 paired seeds per scenario per policy (sample size sized from a pilot; 200 cannot resolve a 2-point survival difference at 90% survival); report 95% paired/bootstrap CIs and per-scenario survival/delivery/reward.
+- Candidate must beat **both** BC and `RulesPolicy` on delivered value and reward (lower 95% bound of paired difference > 0, bootstrapped by map).
+- Per-scenario survival: lower 95% bound of paired difference vs BC **and** rules ≥ -2 percentage points; no hiding-until-timeout credit (survival==delivery required for delivery claims).
+- Policy must act in 80%+ of episodes (encounter validity).
+- Deterministic rollback: candidate checkpoint must be the best validation checkpoint, and test results are read-only.
+- `tools/live_parity.py` `gate_decision(candidate, bc, rules, ...)` fails closed on mismatched scenario sets, missing/non-numeric metrics, n < min_episodes (default 1000), and checks delivered rate + reward + survival vs both baselines; held-out-map/parity/shadow flags must also be true.
+
+The current v6 task starts at real valuable locations (13 spots, 20.5–75 m walking route to real extraction) and is deliberately not comparable with v5 scores.
+
+### 2. Shadow mode (no control)
+
+Add a logger in the live bot (outside this repo; do not edit here) writing NDJSON to `~/src/repo-telemetry/data/bot_shadow_decisions.jsonl` whenever the live decision layer runs. Numeric action 0 (`CONTINUE`) is valid; parser uses explicit `is not None`.
+
+| Group | Fields |
+|---|---|
+| Identity | `log_version, session, round, map, encounter_id, decision_id, t_mono, game_version` |
+| Policy | `policy_sha256, feature_schema_version, live_policy_sha256` |
+| Inputs | `features[44], mask[5], primary_id, second_id, feature_age_ms` |
+| Outputs | `logits[5], candidate_raw, candidate_masked, live_raw, live_final, veto_reason` |
+| Health | `latency_us, error, dropped_records` |
+
+- Candidate is evaluated in shadow only; live action is never altered. Recompute mask, logits and action in Python from each logged row to measure true C#↔Python agreement; raw feature hashes alone cannot show which feature differs.
+- Count **encounters**, not decisions: require 50+ encounters for the canary enemy across 10+ rounds and 3+ maps (one decision per 0.35 s means 100 decisions is only ~35 s of play).
+- Run and analyze with `python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write`.
+- Shadow safety: zero invalid actions; zero unexplained candidate `CONTINUE` during chase/attack when live chose a defensive action. Review disagreements by enemy type before canary.
+- Logging must fail-safe: shadow inference errors are swallowed/logged and never block live control.
+
+### 3. Canary (single enemy type, kill switch)
+
+- Default **off**. Enable only via an enable file containing candidate SHA-256, enemy type and expiry timestamp; missing, unreadable, wrong-SHA or expired means off.
+- Start with **one** enemy type (best-covered scenario with clean parity and sufficient shadow data; do not enable hard_mix/multi-enemy first).
+- **Warm fallback:** compute the existing live action first on every decision; candidate may replace it only after all checks pass.
+- Per-decision checks: finite features/logits, exact schema/SHA match, legal action, feature age ≤ 200 ms, inference ≤ 5 ms, and exactly one perceived threat. Otherwise run live action.
+- **Latch off:** any exception, NaN, or schema error disables the candidate until manual re-enable; clear its held action immediately, including on threat change. Never crash or stop the bot.
+- Randomize candidate/live by round for a fair comparison. Pause for review after 2 candidate-controlled deaths in the first 10 rounds, or if value is ≥20% lower after 20 rounds per arm.
+- Monitor per-round delivered value, retention, deaths, and extraction completion vs live baseline; existing live policy file stays unchanged and loaded as fallback.
+- Widening requires 100+ rounds per arm and human review of logs; 20-round rule is only an alarm.
+- Only after canary passes: human-reviewed promotion of candidate file (manual copy with backup of old policy), never automated.
+
+## Commands
+
+```bash
+cd ~/src/repo-sim-rl
+~/src/repo-telemetry/.venv/bin/python tools/live_parity.py --write
+~/src/repo-telemetry/.venv/bin/python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write
+~/src/repo-telemetry/.venv/bin/python tools/test_parity.py
+```
+
+Relevant outputs: `docs/parity_report.md`, `docs/parity_report.json`.

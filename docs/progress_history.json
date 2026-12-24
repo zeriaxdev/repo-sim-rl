@@ -138,5 +138,39 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-24T02:16:07",
+    "fetched_at": "2026-12-24T04:16:40+02:00",
+    "version": "v6",
+    "label": "server_v6 snapshot",
+    "run": "server_v6",
+    "protocol": "v6 map-traversal task: start at a real valuable location (18-75 m walking route to real extraction), carry that valuable's value, real loot values; masked PPO + GAE, held-out test seeds 500000+ (eval_version 6).",
+    "base": 0.6539,
+    "best": 0.8709,
+    "last": 0.8709,
+    "test": null,
+    "episodes": 4672,
+    "batches": 73,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-24T02:18:56",
+    "fetched_at": "2026-12-24T04:19:21+02:00",
+    "version": "v6",
+    "label": "server_v6 snapshot",
+    "run": "server_v6",
+    "protocol": "v6 map-traversal task: start at a real valuable location (18-75 m walking route to real extraction), carry that valuable's value, real loot values; masked PPO + GAE, held-out test seeds 500000+ (eval_version 6).",
+    "base": 0.6539,
+    "best": 0.8709,
+    "last": 0.8645,
+    "test": null,
+    "episodes": 6016,
+    "batches": 94,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

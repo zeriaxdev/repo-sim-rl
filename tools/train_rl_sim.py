@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 6  # v6: real-valuable start positions (18-75 m walk to extraction), real loot values
+EVAL_VERSION = 7  # v7: v6 real-valuable traversal task + actual per-tick movement speed (fixes stale speed feature)
 
 
 def scenario_weights():

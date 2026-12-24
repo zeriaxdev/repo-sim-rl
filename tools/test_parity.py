@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Checks for consultation #5 tooling (tools/live_parity.py)."""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+from argparse import Namespace
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import live_parity as LP  # noqa: E402
+import train_rl_sim as T  # noqa: E402
+
+
+def test_human_summary_and_sim_sample():
+    episodes = [
+        {"enemy": "Headman", "avg_speed": 1.0, "crouch_frac": 0.5, "sprint_frac": 0.1,
+         "stop_frac": 0.2, "damaged": False, "dead": False, "duration": 4.0,
+         "min_dist": 5.0, "timeline": [{"state": "Roaming", "dur": 2.0}, {"state": "Chase", "dur": 2.0}]},
+        {"enemy": "Headman", "avg_speed": 2.0, "crouch_frac": 0.1, "sprint_frac": 0.3,
+         "stop_frac": 0.0, "damaged": True, "dead": False, "duration": 6.0,
+         "min_dist": 3.0, "timeline": [{"state": "Chase", "dur": 3.0}]},
+        {"enemy": "Robe", "avg_speed": 1.5, "crouch_frac": 0.0, "sprint_frac": 0.0,
+         "stop_frac": 0.0, "damaged": False, "dead": False, "duration": 3.0,
+         "min_dist": 8.0, "timeline": []},
+    ]
+    h = LP.summarize_human(episodes, "Headman")
+    assert h["episodes"] == 2 and h["damaged_rate"] == 0.5 and h["avg_speed"] == 1.5
+    assert LP.summarize_human(episodes, "Gnome") is None
+    p = T.RLPolicy(); p.sample_mode = False
+    s = LP.simulate_scenario("headman", p, episodes=1, seed_base=9100)
+    assert s["episodes"] == 1 and "avg_speed" in s and "alerted_frac" in s
+
+
+def test_shadow_log_analysis():
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "shadow.jsonl"
+        lines = [
+            json.dumps({"enemy": "Headman", "live": "FLEE", "candidate": "FLEE"}),
+            json.dumps({"enemy": "Headman", "live": "FLEE", "candidate": "MOVE_TO_COVER"}),
+            json.dumps({"enemy": "Robe", "live": "CONTINUE", "candidate": "CONTINUE"}),
+            json.dumps({"enemy": "Robe", "live": "FLEE", "candidate": "CONTINUE"}),
+            json.dumps({"enemy": "Gnome", "live": 0, "candidate": 0}),
+            "not-json",
+            json.dumps({"enemy": "Headman", "live": "FLEE"}),
+        ]
+        p.write_text("\n".join(lines))
+        sh = LP.analyze_shadow_log(p)
+        assert sh["available"] and sh["total"] == 5
+        assert sh["agreement_rate"] == 0.6 and sh["risky_continue"] == 1 and sh["malformed"] == 2
+        assert sh["by_enemy"]["Headman"]["total"] == 2 and sh["by_enemy"]["Gnome"]["total"] == 1
+    assert LP.analyze_shadow_log("/nonexistent/shadow.jsonl")["available"] is False
+
+
+def test_schema_gate_detects_v2_mismatch():
+    with tempfile.TemporaryDirectory() as td:
+        cs = Path(td) / "NeuralDecision.cs"
+        cs.write_text('public const int FeatureCount = 28;\nif (schema != "repo.decision_option_policy.v1") return;')
+        v1 = Path(td) / "v1.json"
+        v1.write_text(json.dumps({"schema": "repo.decision_option_policy.v1", "mean": [0.0] * 28}))
+        ok = LP.check_schema(v1, cs)
+        assert ok["accepted_by_live_cs"] is True and ok["cs_feature_count"] == 28
+        v2 = Path(td) / "v2.json"
+        v2.write_text(json.dumps({"schema": "repo.decision_option_policy.v2",
+                                  "feature_schema_version": 2, "feature_count": 44,
+                                  "mean": [0.0] * 44}))
+        bad = LP.check_schema(v2, cs)
+        assert bad["accepted_by_live_cs"] is False
+        assert any("feature count" in r for r in bad["reasons"])
+        assert any("schema" in r for r in bad["reasons"])
+
+
+def test_gate_decision_thresholds():
+    def row(surv, deliv, rew=1.0, n=1000):
+        return {"survival": surv, "delivered": deliv, "reward": rew, "n": n}
+    cand = {"a": row(0.9, 0.85, 1.7), "b": row(0.8, 0.75, 1.5)}
+    bc = {"a": row(0.92, 0.6, 1.1), "b": row(0.78, 0.55, 1.0)}
+    rules = {"a": row(0.8, 0.5, 0.9), "b": row(0.7, 0.5, 0.8)}
+    g = LP.gate_decision(cand, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
+    assert g["pass"] is True, g["reasons"]
+    worst = json.loads(json.dumps(cand)); worst["b"]["survival"] = 0.70
+    g2 = LP.gate_decision(worst, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
+    assert g2["pass"] is False and any("survival" in r for r in g2["reasons"])
+    g3 = LP.gate_decision(cand, bc, rules, held_out_maps=False, parity_ok=True, shadow_reviewed=True)
+    assert g3["pass"] is False and any("held_out_maps" in r for r in g3["reasons"])
+    weak = {"a": row(0.95, 0.5, 1.5), "b": row(0.9, 0.5, 1.4)}
+    g4 = LP.gate_decision(weak, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
+    assert g4["pass"] is False and any("delivered" in r for r in g4["reasons"])
+    # missing scenario must fail closed
+    g5 = LP.gate_decision({"a": row(0.9, 0.85)}, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
+    assert g5["pass"] is False and any("scenario_sets_match" in r for r in g5["reasons"])
+    # too-few episodes must fail closed
+    small = {"a": row(0.9, 0.85, n=20), "b": row(0.8, 0.75, n=20)}
+    g6 = LP.gate_decision(small, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
+    assert g6["pass"] is False and any("sample_size" in r for r in g6["reasons"])
+
+
+def test_report_generation_sections():
+    with tempfile.TemporaryDirectory() as td:
+        args = Namespace(episodes=str(LP.DEFAULT_HUMAN), policy=str(Path(td) / "missing.json"),
+                         shadow_log=str(Path(td) / "missing_shadow.jsonl"), cs_file=str(LP.DEFAULT_CS),
+                         sim_episodes=1, seed_base=9100, allow_fallback=True)
+        rep = LP.build_report(args)
+        args_bad = Namespace(**vars(args)); args_bad.allow_fallback = False
+        try:
+            LP.build_report(args_bad)
+            raise AssertionError("missing candidate should fail without --allow-fallback")
+        except FileNotFoundError:
+            pass
+        md = LP.report_markdown(rep)
+        assert "Parity replay" in md and "Live C# schema gate" in md and "Shadow decisions" in md
+        assert rep["gate"]["held_out_maps_available"] is False
+        assert rep["policy_fallback_used"] is True
+        if LP.DEFAULT_HUMAN.exists():
+            assert len(rep["parity"]) >= 1
+
+
+if __name__ == "__main__":
+    tests = [v for k, v in sorted(globals().items()) if k.startswith("test_") and callable(v)]
+    for fn in tests:
+        fn()
+        print("ok", fn.__name__)
+    print(f"{len(tests)}/{len(tests)} parity checks passed")

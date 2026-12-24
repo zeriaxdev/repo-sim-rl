@@ -840,6 +840,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     # accumulators for option durations / metrics
     opt_time = collections.Counter()
     while t < max_t:
+        tick_px, tick_pz = px, pz
         state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
         threats = rank_threats(enemies, px, pz, m.los)
         nearest, dist = threats[0] if threats else (None, 99.0)  # most dangerous, not closest
@@ -950,6 +951,9 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             if extraction_sm.completed:
                 delivered = dropped_value
                 break
+        # Actual movement speed this tick (fixes stale speed after CROUCH_FREEZE,
+        # loot recovery, or blocked movement; used by features and enemy SM ctx).
+        speed = math.hypot(px - tick_px, pz - tick_pz) / max(dt, 1e-6)
         # --- enemy update ---
         for e in list(enemies):
             spec = ENEMIES[e["type"]]

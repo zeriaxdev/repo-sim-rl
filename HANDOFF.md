@@ -3,9 +3,9 @@
 ## Update 2026-12-24 (v5) — consultation #4 + #3 (NOT committed or deployed yet)
 
 ### Deploy guidance
-1. Bump is already in code: `EVAL_VERSION = 6`, default run `server_v6` (`server.py`, `tools/sim_live.py`). If `RL_RUN_NAME` is set on the server, change it to `server_v6` or remove it.
+1. Bump is already in code: `EVAL_VERSION = 7`, default run `server_v7` (`server.py`, `tools/sim_live.py`). If `RL_RUN_NAME` is set on the server, change it to `server_v7` or remove it.
 2. v4 checkpoints are refused and training restarts from BC. v4 scores are not comparable with v5.
-3. After deploy, check `/api/status`: `eval_version: 6`, run `server_v6`, and `real_map` ending in `maps/desert.json`.
+3. After deploy, check `/api/status`: `eval_version: 7`, run `server_v7`, and `real_map` ending in `maps/desert.json`.
 
 ### Perception schema v2 (44 features; `S.FEATURE_NAMES`)
 - 0-27 keep their v4 meaning. 28-43 add: time since seen, attack phase, on_screen, enemy facing, second threat (8), dropped loot (2), extraction state (2).
@@ -150,3 +150,15 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Validation: `tools/test_sim.py` passes including new `test_v6_starts_at_real_valuables_far_from_extraction` (13 starts; 10 distinct starts/5 values in 15 seeds), deterministic seeds, dropped-loot recovery (`22/60` with threat-triggered drop; test now uses max_t=120 and loot_value), PPO/shaping/checkpoint resume. Local smoke: base BC eval **+0.7424**, best **+0.850** after 5 batches (32 eps each, eval 4 eps/scenario), 1.5 s/batch; trudge trace shows agent moving from z=61 to extraction over ~23 s instead of ~10 s.
 - Docs/protocols: generator/experiments add v6 protocol, update limitations and environment table; README run path `server_v6`; history v5 preserved.
 - Deployed live on DollarDeploy with fresh `server_v6`; `/progress` alias still Experiments.
+
+
+## Update 2026-12-24 04:15 EET — hourly check-in: v7 speed fix + #5 live parity/gate tooling
+- Live check (04:15 EET): `server_v6`, eval_version 6, worker online 0 restarts, showcase online; episodes 4032 / batches 63 / elapsed 490s; base +0.6539, batch 25 +0.7310, batch 50 **best +0.8709** (last +0.8709), held-out test pending (first due eval round 5 / batch 200); train reward EMA +0.6548. Showcase ep 100 actual_map_roster t=13.8s pos (12.95,57.15), ext_dist 34.4m, MOVE_TO_COVER, carrying, hp100, 2 enemies roaming — full-map movement confirmed.
+- Conversation #5 implemented (`tools/live_parity.py`, `tools/test_parity.py`, `docs/PROMOTION_GATE.md`, generated `docs/parity_report.md/.json`):
+  - replays real human episodes vs simulator samples (speed/posture/damage/min-dist), reports `INSUFFICIENT` for enemies with <20 human encounters (only Headman has 29; 6 other matched enemies 1-11),
+  - analyzes candidate-vs-live shadow NDJSON (None-safe action 0 handling, agreement/by-enemy/risky CONTINUE),
+  - checks live C# schema/feature-count gate (v6/v7 44-feature schema v2 blocked by live 28-feature v1 C#),
+  - `gate_decision()` fails closed on scenario-set mismatch, missing metrics, n<1000, survival vs both BC and rules, delivered rate + reward, plus held-out-map/parity/shadow flags.
+- Claude Opus 5.6 #5 review (subscription; prompt/response verbatim in CLAUDE_CONSULTATIONS.md Consultation #3) flagged: stale player speed after CROUCH_FREEZE/loot recovery; shadow parser dropping numeric action 0; gate using delivered fraction and silently intersecting scenarios; canary lacking enable file/stop rules; C# must port exact mask/veto/hold semantics. Fixed stale speed + parser + gate in this run.
+- **v7 speed fix:** `sim_repo.run_episode` now sets `speed = hypot(dx,dz)/dt` after player movement/extraction each tick (instead of leaving stale speed on crouch/freeze/loot recovery). This changes features/enemy context ⇒ bumped `EVAL_VERSION=7`, fresh `server_v7`; `test_v7_speed_is_not_stale_while_crouching` added. All `test_sim.py` checks pass (incl. 13 real valuable starts, 22/60 dropped-loot recovery, PPO/shaping/checkpoint resume). Local smoke seed7/eval2: base +0.886 (v7 definition; not comparable with v6). `test_parity.py` 5/5, `test_web.py` 4/4, `test_web_js.mjs` pass.
+- Deployed v7 (`server_v7`, eval_version 7) + refreshed parity report/experiments data. Next: watch v7 validation/held-out test; need live C# 44-feature adapter + shadow logger (outside repo, not done) and held-out map before any shadow/canary; parity report needs richer 10 Hz position tracks for true replay.

@@ -108,3 +108,100 @@ each consultation are tracked in `HANDOFF.md` and git history.
 ### Status after review
 - All 11 checks in `tools/test_sim.py` passed locally (28→44 feature zero-padding, feature schema rejection, danger priority, view cone, seed variation, dropped loot recovery, logprobs, temperature, shaping telescoping, PPO gradient vs finite difference, checkpoint resume).
 - Reviewed diff and deployed v5 (`EVAL_VERSION=5`, run dir `server_v5`); live C# still rejects 44-feature policy until ported — no promotion.
+
+
+---
+
+## Consultation #3 — 2026-12-24 04:17 EET (Claude Opus 5.6 read-only review of #5 live-log parity + shadow/canary gate)
+
+Auth verified before invocation: `~/.claude.json` billingType `stripe_subscription`; `ANTHROPIC_API_KEY` not set; no `--max-budget-usd`. CWD was `~/src/repo-sim-rl` and `--permission-mode acceptEdits` (read-only task; no edits made). (A first attempt from `~/src/repo-telemetry` was blocked by directory scope and returned no review; rerun from the repo succeeded.)
+
+### Our message to Claude
+> Read ~/src/repo-sim-rl/docs/PROMOTION_GATE.md, ~/src/repo-sim-rl/tools/live_parity.py, ~/src/repo-sim-rl/docs/parity_report.md, and ~/src/repo-sim-rl/tools/test_parity.py. This is consultation #5 (live-log parity replay + shadow/canary gate) for RepoSim, currently v6 (44-feature schema v2, map-traversal task, server_v6 live). Do not edit files. Give the 5 highest-impact concrete correctness/design gaps in this #5 implementation and exact fixes, focusing on: parity replay validity given human episodes are ~4s snippets, shadow-log schema, canary kill-switch/fallback safety, numeric promotion thresholds, and what must be ported on the live C# side before any shadow/canary. Be concise and actionable.
+
+### Claude Opus 5.6 response
+> **Don't start shadow yet. Fix gap 1 first: the current parity numbers are not evidence either way.** I couldn't read `~/src/repo-telemetry` (no permission), so the C# points come from this repo's code and `HANDOFF.md`. I didn't run anything.
+> 
+> ## 1. Parity compares different things
+> - **No encounter:** five of six scenarios report the same 3.58 m/s and 17.1 m minimum distance. That is beyond the 15 m `PERCEIVE_RADIUS`, so the policy probably rarely acted, and "damage 0.00" means little.
+> - **Wrong comparison:** human 4 s encounters are compared with whole sim walks. Human vs policy behaviour also mixes physics gaps with choice gaps.
+> - **Stale speed:** `CROUCH_FREEZE` never resets `speed` (`sim_repo.py:885`), and loot recovery doesn't set it (`:920`). This corrupts `stop_frac`, policy feature 19 and the enemies' `player_speed`.
+> - **Wrong policy:** the v6 file was missing, so the report tested the BC fallback.
+> 
+> **Fix:**
+> 1. Set `speed` from actual displacement / `dt` each tick, then re-evaluate v6, since its inputs change.
+> 2. Cut sim encounters using the human extractor's start/end rule. Match on enemy, starting distance, state and duration.
+> 3. Replay recorded human movement through the sim and compare enemy state, distance and damage. If the logs lack position tracks, record them at 10 Hz first.
+> 4. Report `INSUFFICIENT` below 20 human encounters per enemy. Today only Headman (29) qualifies.
+> 5. Exit nonzero if the requested candidate is missing.
+> 
+> ## 2. The shadow log can't prove parity, and its parser drops data
+> - **Parser bug:** `rec.get("live") or ...` (`live_parity.py:172`) treats numeric action `0` (`CONTINUE`) as missing. This can hide the risky cases. Use explicit `is not None` checks.
+> - **Hashes don't help:** tiny C#/Python float differences change a hash and don't show which feature differs.
+> - **Sample too small:** at one decision per 0.35 s, 100 decisions is about 35 s of play.
+> 
+> **Fix:** log these fields per decision:
+> 
+> | Group | Fields |
+> |---|---|
+> | Identity | `log_version, session, round, map, encounter_id, decision_id, t_mono, game_version` |
+> | Policy | `policy_sha256, feature_schema_version, live_policy_sha256` |
+> | Inputs | `features[44], mask[5], primary_id, second_id, feature_age_ms` |
+> | Outputs | `logits[5], candidate_raw, candidate_masked, live_raw, live_final, veto_reason` |
+> | Health | `latency_us, error, dropped_records` |
+> 
+> Recompute mask, logits and action in Python from each row. Count **encounters**, not decisions.
+> 
+> ## 3. `gate_decision()` can pass a bad candidate
+> - `delivered` is the fraction of episodes with a delivery (`train_rl_sim.py:172`), not delivered **value**.
+> - Scenarios missing from any input are silently skipped, and missing metrics become 0.
+> - There is no sample size or CI check, and the documented survival check against rules is absent.
+> - Parity, shadow and map results are caller-supplied booleans.
+> - 200 episodes can't resolve a 2-point drop: at 90% survival, the standard error of the difference is about 3 points.
+> 
+> **Fix:** require identical scenario sets, raw per-episode rows and these proposed starting thresholds:
+> 
+> | Gate | Pass condition |
+> |---|---|
+> | Sim sample | 5+ held-out maps, 1,000 paired seeds per scenario |
+> | Encounter validity | Policy acts in 80%+ of episodes |
+> | Survival | Lower 95% bound of the paired difference ≥ -2 points vs BC **and** rules, per scenario |
+> | Delivered value | Lower 95% bound of the paired difference > 0 vs both, bootstrapped by map |
+> | C#/Python fixtures | Features within 1e-4; 100% mask and action match |
+> | Shadow | 50+ encounters for the canary enemy, across 10+ rounds and 3+ maps |
+> | Shadow safety | 0 invalid actions; 0 unexplained `CONTINUE` during chase/attack when live defends |
+> 
+> Size the final run from a pilot: 1,000 pairs suits roughly 5% discordant outcomes, and more discordance needs more pairs.
+> 
+> ## 4. The canary has no safe default or testable stop rule
+> "Materially below" and "death rate increases" aren't executable, and 20 rounds is too noisy to show safety.
+> 
+> **Fix:**
+> - **Default off:** require an enable file containing the candidate SHA, enemy and expiry. Missing, unreadable or expired means off.
+> - **Warm fallback:** compute the live action first on every decision. The candidate may only replace it after all checks pass.
+> - **Per-decision checks:** finite values, exact schema/SHA, legal action, feature age ≤ 200 ms, inference ≤ 5 ms, and exactly one perceived threat.
+> - **Latch off:** any exception, NaN or schema error disables the candidate until manually re-enabled. Clear its held action immediately, including on a threat change.
+> - **Outcome stops:** randomize candidate/live by round. Pause for review after 2 candidate-controlled deaths in the first 10 rounds, or if value is 20%+ lower after 20 per arm.
+> - **Widening:** require 100+ rounds per arm and human review. The 20-round rule is only an alarm.
+> 
+> ## 5. Porting 44 features is not enough
+> The report says "no mechanics veto", but `RLPolicy.choose` always applies the `veto()` mask before argmax. Without that mask, C# runs a different policy.
+> 
+> **Port before shadow:**
+> 1. **Loader:** v2 schema, exact ordered feature and option names, matrix shapes, finite weights, `std` floor. Keep the v1 path separate, because features 7 and 27 changed meaning.
+> 2. **Threat selection:** `rank_threats`, `danger_score`, enemy aliases and class tables.
+> 3. **Feature semantics:** units, clipping, heading, `closing` time window, unseen/attack timers, and extraction timer. Feature 5 uses `alerted`, while `t2_chasing` uses `is_chasing()`.
+> 4. **Decision logic:** the exact `veto()` mask, masked argmax and all-masked → 0.
+> 5. **Timing:** the 0.35 s hold and its reset rules.
+> 
+> **Also port before canary:** matching option execution, including cover choice, `FLEE` loot drops and `CONTINUE` loot recovery.
+> 
+> Test both with Python-generated golden fixtures, including multi-tick sequences. Single-state fixtures can't catch timer, `closing` or hold bugs.
+> 
+> ## Next action
+> Reply "patch it" and I'll fix the stale speed, shadow parser and `gate_decision()`, with regression tests. That's about a minute of writing for me, plus test runs; the v6 re-evaluation is separate.
+
+### Status after review
+- Fixed in this run: stale player speed (`speed = displacement/dt` each tick; v7), shadow parser numeric action 0 handling, `gate_decision()` fail-closed scenario sets/metrics/n>=1000/survival vs BC+rules/reward+delivered checks, `INSUFFICIENT` human sample marking, nonzero exit on missing requested policy (with explicit `--allow-fallback` for BC report).
+- Documented in `docs/PROMOTION_GATE.md`: shadow field schema with features/mask/logits/hashes, encounter-based thresholds, enable-file/SHA/expiry, warm fallback, per-decision checks, latch-off, randomized rounds, stop rules, 100+ rounds/arm, exact C# port list incl. veto mask, 0.35s hold, option execution and golden multi-tick fixtures.
+- Not done (live C# side / repo-telemetry not touched): 44-feature adapter, shadow logger, 10 Hz position-track parity replay, held-out maps.

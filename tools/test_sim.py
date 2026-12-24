@@ -85,6 +85,26 @@ def test_dropped_loot_is_recovered_and_delivered():
     assert ok >= 8
 
 
+def test_v7_speed_is_not_stale_while_crouching():
+    class Hold:
+        def choose(self, f, e, state, env, dist):
+            return 1, "hold"
+    found = False
+    for seed in range(25):
+        p = Hold()
+        crouch_speeds = []
+        def snap(d):
+            pl = d.get("player") or {}
+            if pl.get("crouching"):
+                crouch_speeds.append(float(pl.get("speed") or 0.0))
+        S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=30.0, snap_cb=snap)
+        if crouch_speeds:
+            found = True
+            assert max(crouch_speeds) < 1e-6, max(crouch_speeds)
+            break
+    assert found, "no crouching ticks observed to verify speed reset"
+
+
 def test_v6_starts_at_real_valuables_far_from_extraction():
     m, _meta = S.load_latest_real_map()
     starts = getattr(m, "real_loot_starts", [])

@@ -46,6 +46,7 @@ PROTOCOLS = {
     "v4": "Randomized real-NavMesh spawns, per-episode RNG, dropped-loot recovery, held-out test seeds 500000+ (eval_version 4).",
     "v5": "44-feature perception schema v2, view cones, masked PPO + value net + GAE, randomized spawns, held-out test seeds 500000+ (eval_version 5).",
     "v6": "v6 map-traversal task: start at a real valuable location (18-75 m walking route to real extraction), carry that valuable's value, real loot values; masked PPO + GAE, held-out test seeds 500000+ (eval_version 6).",
+    "v7": "v7: v6 map-traversal task (real valuable starts, real loot values) + actual per-tick movement speed in features/enemy context (stale-speed fix); masked PPO + GAE, held-out test seeds 500000+ (eval_version 7).",
 }
 
 ENVIRONMENT = [
@@ -70,7 +71,7 @@ LIMITATIONS = [
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "v6 task starts at one of 13 real valuable locations on the Desert dump (18-75 m walking route to the recorded extraction point) and carries that valuable's real value. Episodes still model a single carried item and no upgrades/inventory; v6 is not comparable with v5 or earlier scores (eval_version changed).",
+    "v6/v7 task starts at one of 13 real valuable locations on the Desert dump (18-75 m walking route to the recorded extraction point) and carries that valuable's real value. v7 fixes stale player-speed state in features/enemy context; v6/v7 scores are not comparable with v5 or earlier versions.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending.",
 ]

@@ -1,0 +1,219 @@
+{
+  "generated_at": "2026-12-24T04:19:21+02:00",
+  "human_episodes_path": "/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json",
+  "policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+  "policy_fallback_used": true,
+  "parity": [
+    {
+      "enemy": "Headman",
+      "scenario": "headman",
+      "human": {
+        "episodes": 29,
+        "sufficient": true,
+        "avg_speed": 0.787,
+        "crouch_frac": 0.856,
+        "sprint_frac": 0.082,
+        "stop_frac": 0.0,
+        "damaged_rate": 0.0,
+        "avg_duration": 3.862,
+        "avg_min_dist": 6.121,
+        "states": {
+          "roaming": 0.607,
+          "investigate": 0.185,
+          "chase": 0.134,
+          "chaseend": 0.031,
+          "chaseslow": 0.024,
+          "lookunder": 0.015
+        }
+      },
+      "sim": {
+        "episodes": 6,
+        "avg_speed": 2.094,
+        "crouch_frac": 0.0,
+        "sprint_frac": 0.0,
+        "stop_frac": 0.0,
+        "damaged_rate": 0.0,
+        "avg_duration": 21.6,
+        "avg_min_dist": 17.05,
+        "avg_first_alert": null,
+        "alerted_frac": 0.0,
+        "states": {
+          "idle": 0.798,
+          "roam": 0.111,
+          "spawn": 0.091
+        }
+      },
+      "flags": [
+        "speed gap 0.79 vs 2.09 m/s",
+        "crouch gap 0.86 vs 0.00",
+        "min-distance gap 6.1 vs 17.1 m"
+      ]
+    },
+    {
+      "enemy": "Robe",
+      "scenario": "robe",
+      "human": {
+        "episodes": 11,
+        "sufficient": false,
+        "avg_speed": 2.06,
+        "crouch_frac": 0.386,
+        "sprint_frac": 0.238,
+        "stop_frac": 0.001,
+        "damaged_rate": 0.091,
+        "avg_duration": 4.609,
+        "avg_min_dist": 6.0,
+        "states": {
+          "roaming": 0.996,
+          "stunned": 0.004
+        }
+      },
+      "sim": null,
+      "flags": [
+        "INSUFFICIENT (<20 human encounters)"
+      ]
+    },
+    {
+      "enemy": "Huntsman",
+      "scenario": "huntsman",
+      "human": {
+        "episodes": 2,
+        "sufficient": false,
+        "avg_speed": 1.525,
+        "crouch_frac": 0.588,
+        "sprint_frac": 0.206,
+        "stop_frac": 0.0,
+        "damaged_rate": 0.0,
+        "avg_duration": 4.3,
+        "avg_min_dist": 7.15,
+        "states": {
+          "roaming": 1.0
+        }
+      },
+      "sim": null,
+      "flags": [
+        "INSUFFICIENT (<20 human encounters)"
+      ]
+    },
+    {
+      "enemy": "Trudge",
+      "scenario": "trudge",
+      "human": {
+        "episodes": 1,
+        "sufficient": false,
+        "avg_speed": 0.0,
+        "crouch_frac": 1.0,
+        "sprint_frac": 0.0,
+        "stop_frac": 0.0,
+        "damaged_rate": 1.0,
+        "avg_duration": 2.3,
+        "avg_min_dist": 1.3,
+        "states": {
+          "roaming": 0.958,
+          "stunned": 0.042
+        }
+      },
+      "sim": null,
+      "flags": [
+        "INSUFFICIENT (<20 human encounters)"
+      ]
+    },
+    {
+      "enemy": "Cleanup Crew",
+      "scenario": "cleanup",
+      "human": {
+        "episodes": 1,
+        "sufficient": false,
+        "avg_speed": 1.85,
+        "crouch_frac": 0.0,
+        "sprint_frac": 0.0,
+        "stop_frac": 0.0,
+        "damaged_rate": 1.0,
+        "avg_duration": 1.2,
+        "avg_min_dist": 1.1,
+        "states": {
+          "roaming": 0.75,
+          "stunned": 0.25
+        }
+      },
+      "sim": null,
+      "flags": [
+        "INSUFFICIENT (<20 human encounters)"
+      ]
+    },
+    {
+      "enemy": "Gnome",
+      "scenario": "gnomes",
+      "human": {
+        "episodes": 6,
+        "sufficient": false,
+        "avg_speed": 1.352,
+        "crouch_frac": 0.366,
+        "sprint_frac": 0.057,
+        "stop_frac": 0.357,
+        "damaged_rate": 0.167,
+        "avg_duration": 5.65,
+        "avg_min_dist": 2.667,
+        "states": {
+          "roaming": 0.919,
+          "stunned": 0.081
+        }
+      },
+      "sim": null,
+      "flags": [
+        "INSUFFICIENT (<20 human encounters)"
+      ]
+    }
+  ],
+  "parity_insufficient": [
+    {
+      "enemy": "Robe",
+      "episodes": 11
+    },
+    {
+      "enemy": "Huntsman",
+      "episodes": 2
+    },
+    {
+      "enemy": "Trudge",
+      "episodes": 1
+    },
+    {
+      "enemy": "Cleanup Crew",
+      "episodes": 1
+    },
+    {
+      "enemy": "Gnome",
+      "episodes": 6
+    }
+  ],
+  "shadow": {
+    "available": false,
+    "reason": "shadow log not found: /Users/zeriax/src/repo-telemetry/data/bot_shadow_decisions.jsonl"
+  },
+  "schema": {
+    "policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+    "policy_loaded": true,
+    "accepted_by_live_cs": true,
+    "reasons": [],
+    "schema": "repo.decision_option_policy.v1",
+    "feature_schema_version": null,
+    "feature_count": 28,
+    "cs_feature_count": 28,
+    "cs_schema_v1_only": true
+  },
+  "gate": {
+    "held_out_maps_available": false,
+    "parity_ok": false,
+    "shadow_reviewed": false,
+    "reasons": [
+      "v6 candidates use 44-feature schema v2; live C# accepts only 28-feature v1 until adapter is ported",
+      "shadow log not yet collected",
+      "no held-out map eval yet (only maps/desert.json)"
+    ]
+  },
+  "method_notes": [
+    "Human episodes are short telemetry snippets (mean ~4 s) from human play; sim episodes run the v6 map-traversal task (13-28+ s). Duration/state occupancy are therefore not directly comparable; speed, posture fractions, damaged rate and min-distance are the calibration signals.",
+    "Simulator parity sample uses deterministic evaluation seeds with the selected policy and no mechanics veto, matching deterministic_eval.",
+    "Thresholds are diagnostic flags only; they do not promote anything."
+  ]
+}
