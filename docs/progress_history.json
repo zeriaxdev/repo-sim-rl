@@ -121,5 +121,22 @@
     "eval_episodes": 20,
     "val_seed_base": null,
     "test_seed_base": null
+  },
+  {
+    "ts": "2026-12-24T02:05:43",
+    "fetched_at": "2026-12-24T04:06:14+02:00",
+    "version": "v6",
+    "label": "server_v6 snapshot",
+    "run": "server_v6",
+    "protocol": "v6 map-traversal task: start at a real valuable location (18-75 m walking route to real extraction), carry that valuable's value, real loot values; masked PPO + GAE, held-out test seeds 500000+ (eval_version 6).",
+    "base": 0.6539,
+    "best": 0.6539,
+    "last": null,
+    "test": null,
+    "episodes": 64,
+    "batches": 1,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]
