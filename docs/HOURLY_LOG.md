@@ -260,3 +260,34 @@
 ### Next action
 - v7 plateaued (~.99 val / ~1.04 test); hard_mix still weakest. Next sim improvement should target hard_mix/robe/cleanup (and human-calibrated crouch/speed behavior), or add a held-out map.
 - Remaining #5 live-side blockers (not touched): port schema v2 per `docs/CSHARP_ADAPTER_SPEC.md` into C# and pass fixtures; add live shadow logger + enable-file canary; exact 10 Hz position/LOS replay; held-out map + 1000-eps/scenario paired gate.
+
+## 2026-12-24 12:15 EET (ninth hourly entry)
+
+### Live metrics at 12:15 EET
+- Status updated `2026-12-24T10:15:01` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **213,120** · batches **3,330** · elapsed 3,452.0s · train reward EMA **+0.8468**
+- Base BC **+0.6983** · **best validation +1.0690** (unchanged) · last validation **+1.0118** · **held-out test +1.0239** (batch 3250)
+- Recent eval trajectory: 3150 1.0257 · 3175 .9114 · 3200 .9692 · 3225 .9912 · 3250 .9753 (test 1.0239) · 3275 .8645 · 3300 .9396 · 3325 1.0118
+- Validation per scenario (batch 3325): trudge .85/.75/1.114; robe .80/.80/1.100; headman .90/.60/.896; huntsman .80/.70/.942; snatcher 1.0/.75/1.413; gnomes 1.0/1.0/1.869; cleanup .75/.65/.667; mixed .85/.60/.770; hard_mix .70/.40/.079; actual_map_roster 1.0/.70/1.268
+- Held-out test per scenario (batch 3250): trudge .95/.80/1.405; robe .80/.80/1.114; headman .95/.75/1.292; huntsman .85/.75/1.094; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.886; cleanup .85/.85/1.268; mixed .80/.75/1.025; hard_mix .45/.25/-.705; actual_map_roster .80/.55/.560
+- Showcase: ep 581 trudge t=12.0s pos (12.5, 52.9) ext_dist 30.2m, hp100, carrying, CONTINUE 3.2; trudge Roaming 27.4m.
+
+### Comparison vs previous hourly entry (11:15 EET)
+- Episodes 186,432 → 213,120; batches 2,913 → 3,330; train EMA +.7880 → **+.8468** (up).
+- Best validation 1.0690 unchanged; last validation .9911 → 1.0118; held-out test 1.0395 → 1.0239 (flat/slightly down). Plateau ~1.0 validation/test.
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added `eval_maps/desert_dump_20261223T160229Z.json` (alternate real Desert session dump: different nav/door snapshot, extraction (5,-12.5), 26 loot starts 21–72.5m) + `load_latest_real_map(map_dir, force)` + `gate_eval.py --map-dir/--out-prefix`.
+- **Critical held-out dump pilot** (50 paired seeds/scenario = 1,500 eps, 46.8s; `docs/gate_eval_heldout_dump_report.md/.json`):
+  - Candidate Δreward **-0.024 vs BC** (only 6/10 scenarios better; headman -0.350, actual_map_roster -0.334), +0.016 vs rules.
+  - Δsurvival +0.040 vs BC (worst scenario -4 pts) / +0.062 vs rules.
+  - **Conclusion: candidate does not beat BC on the alternate dump — overfit to training dump/extraction layout. Gate fails numerically as well as on sample size/held-out level. Multi-dump/map training needed before promotion.**
+- Tests: `test_parity.py` **14/14** (held-out loader test), `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL change; live remains server_v7.
+
+### Deploy
+- Commit `649d04f` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 23).
+
+### Next action
+- Generalization is now the top issue: train/augment across multiple real dumps/maps (v8) or add domain randomization of extraction/loot layout; evaluate on distinct held-out dump/level before canary.
+- Remaining live-side blockers unchanged (C# v2 adapter per spec, live shadow logger/enable file, exact 10Hz parity, 5+ withheld maps, 1000-ep gate).
