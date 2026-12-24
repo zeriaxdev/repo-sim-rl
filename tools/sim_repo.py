@@ -22,6 +22,7 @@ Usage:
 from __future__ import annotations
 import argparse, collections, glob, json, math, os, random
 import repo_enemies as RE
+import repo_enemies_extra as RX
 from pathlib import Path
 import numpy as np
 
@@ -486,14 +487,17 @@ def veto(opt, enemy, state, env, threat_dist):
         return (opt if opt in (0, 3) else 0), "gnome_rule"
     if look and opt != 3: return 3, "veto_lookunder"
     los_now = bool(env.get("los", True))
+    alerted = bool(enemy.get("alerted"))
     if hard_explosive:
         # Cover is the counter-play; never allow freezing in the open.
         if opt == 3: return 3, "net"
         if opt == 2 and cover_avail: return 2, "net_cover"
         if opt == 1 and not los_now: return 1, "net_covered"
         return 3, "veto_explosive"
-    human_crouch = nm in ("headman", "huntsman")
-    crouch_safe = (not look) and (not spec["explosive"]) and (not enemy.get("alerted") or human_crouch or nm not in CLASS_COVER)
+    # EnemyVision: crouching only slows sight; once an enemy is alerted and has
+    # LOS, freezing in the open still gets you shot. Crouch is safe only when
+    # LOS is already broken (behind cover) or before the enemy has noticed you.
+    crouch_safe = (not look) and (not spec["explosive"]) and (not alerted or not los_now)
     if opt in (1, 2) and not crouch_safe:
         # Cover-capable enemies: allow reaching cover, or crouching only when
         # line of sight is already broken (crouch in the open is a death trap).
@@ -506,7 +510,6 @@ def veto(opt, enemy, state, env, threat_dist):
     if opt == 4: return (1 if crouch_safe else 3), "veto_throw_non_gnome"
     # Hard-chase safety veto (mirrors live hardChase): when an alerted cover-class
     # enemy is close, CONTINUE is not allowed; react with cover/crouch/flee.
-    alerted = bool(enemy.get("alerted"))
     snatcher_near = (nm == "snatcher" and threat_dist <= spec["notice"])
     if opt == 0 and ((alerted and nm in CLASS_COVER and threat_dist <= max(4.0, spec["rng"] + 1.5)) or snatcher_near):
         if cover_avail:
@@ -549,11 +552,24 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     enemies = []
 
     def new_enemy(typ, x, z, d):
+        era = random.Random(int(abs(x * 1000 + z * 97)) & 0xffff)
         sm = None
         if typ == "trudge":
-            sm = RE.TrudgeSM(random.Random(int(abs(x * 1000 + z * 97)) & 0xffff))
+            sm = RE.TrudgeSM(era)
         elif typ == "gnome":
-            sm = RE.GnomeSM(random.Random(int(abs(x * 1000 + z * 97)) & 0xffff))
+            sm = RE.GnomeSM(era)
+        elif typ == "robe":
+            sm = RX.RobeSM(era)
+        elif typ == "huntsman":
+            sm = RX.HunterSM(era)
+        elif typ == "cleanup":
+            sm = RX.BombThrowerSM(era)
+        elif typ == "bella":
+            sm = RX.BeamerSM(era)
+        elif typ == "headman":
+            sm = RX.HeadmanSM(era)
+        elif typ == "snatcher":
+            sm = RX.SnatcherSM(era)
         return {"type": typ, "x": x, "z": z, "alerted": False, "aiming": False,
                 "aim_t": 0.0, "cd": 0.0, "closing": 0.0, "last_d": d,
                 "investigating": False, "los_lost": 0.0, "sm": sm, "state": sm.state if sm else ""}
@@ -625,6 +641,9 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     def sm_move(e, tx, tz, sp, step_dt, now_t):
         nx, nz = enemy_follow(e, e["x"], e["z"], tx, tz, sp, step_dt, now_t)
         e["x"], e["z"] = nx, nz
+
+    def sm_away(e, tx, tz, sp, step_dt, now_t):
+        e["x"], e["z"] = m.away_step(e["x"], e["z"], tx, tz, sp * step_dt)
 
     # accumulators for option durations / metrics
     opt_time = collections.Counter()
@@ -749,20 +768,37 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                         gx, gz = px + math.cos(a) * r, pz + math.sin(a) * r
                         if m.walkable(gx, gz): return (gx, gz)
                     return (px, pz)
+                def _rand_far_goal(_px=px, _pz=pz):
+                    for _ in range(24):
+                        a = rng.uniform(0, 6.283); r = rng.uniform(22, 38)
+                        gx, gz = _px + math.cos(a) * r, _pz + math.sin(a) * r
+                        if m.walkable(gx, gz): return (gx, gz)
+                    return _rand_goal_near_player()
+                def _drop_item():
+                    nonlocal carrying, value
+                    carrying = False; value = 0.0
                 ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
                        "player_visible": bool(los), "dist": d, "on_screen": True, "notice": notice,
+                       "carrying": bool(carrying), "player_speed": speed, "player_sprinting": bool(sprint),
                        "move_to": (lambda tx, tz, sp, step_dt, _e=e, _t=t: sm_move(_e, tx, tz, sp, step_dt, _t)),
+                       "move_away": (lambda sp, step_dt, _e=e, _t=t: sm_away(_e, px, pz, sp, step_dt, _t)),
                        "random_goal": _rand_goal,
                        "random_goal_near_player": _rand_goal_near_player,
+                       "far_goal": _rand_far_goal,
+                       "line_clear": (lambda x1, z1, x2, z2: bool(m.los(x1, z1, x2, z2))),
+                       "drop_item": _drop_item,
                        "dist_to": (lambda p, _e=e: math.hypot(_e["x"] - p[0], _e["z"] - p[1]))}
                 dmg_sm = sm.update(dt, ctx)
                 if dmg_sm > 0:
                     hp -= dmg_sm
                     e["cd"] = 1.0
                 e["alerted"] = bool(getattr(sm, "alerted", False))
-                e["aiming"] = sm.state in ("Attack", "Notice", "AttackMove", "LookUnderAttack")
+                e["aiming"] = bool(getattr(sm, "aiming", False))
                 e["state"] = sm.state
-                e["investigating"] = sm.state in ("Notice", "Sneak")
+                e["investigating"] = bool(getattr(sm, "investigating", False))
+                if getattr(sm, "done", False):
+                    try: enemies.remove(e)
+                    except ValueError: pass
                 continue
             hidden = crouch and (not los or (spec["kind"] in ("headman", "huntsman") and opt in (1, 2)))
             # detection

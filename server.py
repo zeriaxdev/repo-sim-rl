@@ -16,7 +16,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v2")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v3")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -190,7 +190,7 @@ pre{background:#0f151d;border:1px solid #1e2b3a;border-radius:10px;padding:8px;f
 <div class="row"><span>HP <b id="hpval">—</b></span><div id="hpbar"><div id="hpfill"></div></div><span id="carry">—</span></div>
 <div class="row"><span>Decision: <span id="opt">—</span></span><span id="pos" class="small"></span></div>
 <div class="legend"><span><i class="dot" style="background:#3d4c5e"></i>walls/shelves (NavMesh)</span><span><i class="dot" style="background:#f0883e"></i>extraction</span><span><i class="dot" style="background:#fff"></i>bot</span><span><i class="dot" style="background:#ff3b30"></i>alerted enemy</span><span><i class="dot" style="background:#7ee787"></i>gnome</span></div>
-<div class="small" id="mapnote">Real Desert map rasterized from the game NavMesh dump (0.5 m cells, doors bridged); enemy state machines: Trudge/Gnome/ExtractionPoint ported, others approximated. Showcase runs the best RL candidate when available (else pure neural).</div>
+<div class="small" id="mapnote">Real Desert map rasterized from the game NavMesh dump (0.5 m cells, doors bridged); enemy state machines: Trudge/Gnome/ExtractionPoint ported, others approximated. Enemy state machines ported from decompiled game (Trudge/Robe/Headman/Huntsman/Snatcher/Cleanup Crew/Clown/Gnome/ExtractionPoint). Showcase runs the best RL candidate when available (else pure neural).</div>
 <h2>RL training on this server (REINFORCE in the 2D lab)</h2>
 <div class="grid">
   <div class="card"><div class="k">episodes</div><div class="v" id="eps">—</div></div>

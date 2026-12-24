@@ -1,0 +1,1238 @@
+#!/usr/bin/env python3
+"""Additional enemy state machines ported from decompiled R.E.P.O. code.
+
+Sources (read /private/tmp/repodecomp_all):
+  EnemyRobe.cs            -> RobeSM
+  EnemyHunter.cs          -> HunterSM (Huntsman)
+  EnemyBombThrower.cs + EnemyBombThrowerHead.cs -> BombThrowerSM (Cleanup Crew)
+  EnemyBeamer.cs          -> BeamerSM (Clown/Beamer)
+  Enemy.cs + EnemyStateChaseBegin/Chase/ChaseSlow/LookUnder/Sneak + EnemyHeadController.cs
+                          -> HeadmanSM (shared Enemy state machine)
+  EnemySnatcher.cs        -> SnatcherSM (core state subset + front punch/back kick/tongue timings)
+  EnemyVision.cs          -> VisionModel (sight ticks, crouch thresholds, close triggers)
+
+Prefab-serialized numbers (speeds, StateTimeMin/Max, vision distances per prefab)
+are NOT in the scripts; values marked APPROX come from docs/ENEMIES.md or the
+live-bot enemy profiles. State names, timers, transition order and attack
+tell/recover timings that ARE code literals are ported 1:1.
+"""
+from __future__ import annotations
+import math
+import random
+
+
+# ---------------------------------------------------------------------------
+# EnemyVision port
+# ---------------------------------------------------------------------------
+class VisionModel:
+    """EnemyVision sighting accumulator (EnemyVision.cs).
+
+    Polls every 0.25 s; standing needs VisionsToTrigger=4 sightings, crouch 10,
+    crawl 20. Close range (3.5 m standing / 2.0 m crouched) triggers instantly.
+    LOS is supplied by the caller (ctx['player_visible']); held loot can be
+    sensed up to 10 m (PhysObjectVision) like the game.
+    """
+    def __init__(self, distance=10.0, close=3.5, close_crouch=2.0,
+                 triggers=4, triggers_crouch=10, check_time=0.25,
+                 phys_object_radius=10.0):
+        self.distance = distance
+        self.close = close
+        self.close_crouch = close_crouch
+        self.triggers = max(1, triggers)
+        self.triggers_crouch = max(1, triggers_crouch)
+        self.check_time = check_time
+        self.phys_object_radius = phys_object_radius
+        self.acc = 0.0
+        self.count = 0
+        self.triggered = False
+
+    def reset(self):
+        self.acc = 0.0
+        self.count = 0
+        self.triggered = False
+
+    def update(self, dt, visible, dist, crouch, carrying=False, force=False):
+        if force:
+            self.count = self.triggers_crouch if crouch else self.triggers
+            self.triggered = True
+            return True
+        self.acc += dt
+        if self.acc < self.check_time:
+            return self.triggered
+        self.acc -= self.check_time
+        if not visible:
+            self.count = 0
+            self.triggered = False
+            return False
+        eff_dist = self.distance * (0.70 if crouch else 1.0)
+        can_sense = dist <= eff_dist or (carrying and dist <= self.phys_object_radius)
+        close = dist <= (self.close_crouch if crouch else self.close)
+        if not (can_sense or close):
+            self.count = 0
+            self.triggered = False
+            return False
+        need = self.triggers_crouch if crouch else self.triggers
+        if close:
+            self.count = need
+            self.triggered = True
+        else:
+            self.count += 1
+            self.triggered = self.count >= need
+        return self.triggered
+
+
+def _dist(ax, az, bx, bz):
+    return math.hypot(ax - bx, az - bz)
+
+
+class _BaseSM:
+    """Shared timing/movement bookkeeping for the ported SMs."""
+    def __init__(self, rng=None):
+        self.rng = rng or random.Random(1)
+        self.state = "Spawn"
+        self.impulse = True
+        self.timer = 0.0
+        self.timer_max = 0.0
+        self.alerted = False
+        self.aiming = False
+        self.investigating = False
+        self.done = False
+        self.last_pos = None
+        self.moving_timer = 0.0
+        self.target_pos = None
+
+    def enter(self, state):
+        self.state = state
+        self.impulse = True
+        self.timer = 0.0
+        self.timer_max = 0.0
+
+    def tick_timers(self, ctx, dt, count_when_static_gt=None):
+        pos = ctx["pos"]
+        if self.last_pos is None:
+            self.last_pos = pos
+        moved = _dist(pos[0], pos[1], self.last_pos[0], self.last_pos[1])
+        self.moving_timer = 0.0 if moved > 0.02 * dt else self.moving_timer + dt
+        self.last_pos = pos
+        return moved
+
+    def tick_simple(self, ctx, dt, seconds, slow_when_not_moving=False):
+        """stateTimer mechanics: --dt; optionally only counts when not moving
+        (used by Roam/Investigate in several decompiled states)."""
+        if slow_when_not_moving and self.moving_timer <= 1.0:
+            return
+        self.timer -= dt
+
+
+# ---------------------------------------------------------------------------
+# Robe (EnemyRobe.cs)
+# ---------------------------------------------------------------------------
+class RobeSM(_BaseSM):
+    SPEED_ROAM = 0.8          # docs/ENEMIES.md: Robe move speed ~0.8
+    SPEED_LOOKSTART = 3.0     # EnemyRobe.StateLookUnderStart OverrideAgent(3f, 10f)
+    SPEED_SEEK = 3.0          # EnemyRobe.StateSeekPlayer OverrideAgent(3f, 3f)
+    ATTACK_RANGE = 2.0        # StateTargetPlayer: dist < 2f -> StateAttack
+    ATTACK_TIME = 2.0         # StateAttack stateTimer = 2f
+    ATTACK_DAMAGE = 35.0      # APPROX (docs/Enemies table)
+    LOOK_START_RANGE = 4.0    # APPROX (EnemyLookUnderCondition trigger)
+    LOOK_UNDER_RANGE = 2.5    # StateLookUnder: dist < 2.5f -> LookUnderAttack
+    LOOK_DAMAGE = 32.0        # APPROX (docs 30-35 bite)
+    ATTACK_RADIUS = 2.3       # APPROX hit box
+    IDLE_BREAK = (45.0, 90.0)
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.idle_break_timer = self.rng.uniform(*self.IDLE_BREAK)
+        self.chase_time = 0.0
+        self.look_pos = None
+        self.attack_hit = False
+        self.seek_dest = None
+
+    def _on_vision(self, ctx):
+        if self.state in ("Idle", "Roam", "Investigate", "SeekPlayer", "Leave"):
+            self.enter("TargetPlayer")
+        elif self.state == "TargetPlayer":
+            self.timer = max(self.timer, 1.0)
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        self.idle_break_timer -= dt
+        if self.idle_break_timer <= 0:
+            self.idle_break_timer = self.rng.uniform(*self.IDLE_BREAK)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        if seen:
+            self._on_vision(ctx)
+        s = self.state
+        self.alerted = s in ("Investigate", "TargetPlayer", "LookUnderStart", "LookUnder",
+                             "LookUnderAttack", "LookUnderStop", "SeekPlayer", "Attack")
+        self.investigating = s == "Investigate"
+        self.aiming = s in ("Attack", "LookUnderAttack")
+
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 3.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(2.0, 5.0)
+                self.chase_time = 0.0
+            self.timer -= dt
+            if self.timer <= 0 or seen:
+                self.enter("Roam" if not seen else "TargetPlayer")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is None:
+                self.enter("Idle")
+            else:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_ROAM, dt)
+                if self.moving_timer > 2.0: self.timer -= dt
+                if self.timer <= 0 or ctx["dist_to"](self.target_pos) < 1.0 or seen:
+                    self.enter("TargetPlayer" if seen else "Idle")
+        elif s == "Investigate":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_ROAM, dt)
+                if self.moving_timer > 2.0 or ctx["dist_to"](self.target_pos) < 2.0:
+                    self.timer -= dt
+                if ctx["dist_to"](self.target_pos) < 2.0 or self.timer <= 0 or seen:
+                    self.enter("TargetPlayer" if seen else "Idle")
+        elif s == "TargetPlayer":
+            if self.impulse:
+                self.impulse = False; self.timer = 2.0; self.chase_time = 0.0
+            self.chase_time += dt
+            ctx["move_to"](px, pz, self.SPEED_ROAM, dt)
+            if dist < self.ATTACK_RANGE:
+                self.enter("Attack"); return dmg
+            self.timer -= dt
+            if self.timer <= 0:
+                self.seek_dest = (px, pz); self.enter("SeekPlayer"); return dmg
+            if self.chase_time >= 10.0 and self.timer <= 1.0:
+                self.enter("Leave"); return dmg
+            if self.moving_timer > 3.0:
+                self.seek_dest = (px, pz); self.enter("SeekPlayer"); return dmg
+            if ctx["player_crouch"] and dist <= self.LOOK_START_RANGE and ctx["player_visible"]:
+                self.look_pos = (px, pz); self.enter("LookUnderStart")
+        elif s == "Attack":
+            if self.impulse:
+                self.impulse = False; self.timer = self.ATTACK_TIME; self.attack_hit = False
+            self.timer -= dt
+            if not self.attack_hit and self.timer <= self.ATTACK_TIME * 0.5:
+                self.attack_hit = True
+                if dist <= self.ATTACK_RADIUS:
+                    dmg += self.ATTACK_DAMAGE
+            if self.timer <= 0:
+                self.seek_dest = (px, pz); self.enter("SeekPlayer")
+        elif s == "LookUnderStart":
+            if self.impulse:
+                self.impulse = False; self.timer = 2.0
+                self.look_pos = (px, pz)
+            lx, lz = self.look_pos or (px, pz)
+            ctx["move_to"](lx, lz, self.SPEED_LOOKSTART, dt)
+            if ctx["dist_to"]((lx, lz)) < 1.0:
+                self.timer -= dt
+                if self.timer <= 0:
+                    self.enter("LookUnder")
+            elif self.moving_timer > 3.0:
+                self.seek_dest = (px, pz); self.enter("SeekPlayer")
+        elif s == "LookUnder":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+            self.timer -= dt
+            if not ctx["player_crouch"]:
+                self.enter("LookUnderStop"); return dmg
+            if dist < self.LOOK_UNDER_RANGE:
+                self.enter("LookUnderAttack")
+            elif self.timer <= 0:
+                self.enter("LookUnderStop")
+        elif s == "LookUnderAttack":
+            if self.impulse:
+                self.impulse = False; self.timer = 2.0; self.attack_hit = False
+            self.timer -= dt
+            if not self.attack_hit and self.timer <= 1.7:
+                self.attack_hit = True
+                if dist <= 2.8 and ctx["player_crouch"]:
+                    dmg += self.LOOK_DAMAGE
+            if self.timer <= 0:
+                self.enter("LookUnder" if ctx["player_crouch"] else "LookUnderStop")
+        elif s == "LookUnderStop":
+            if self.impulse:
+                self.impulse = False; self.timer = 2.0
+            self.timer -= dt
+            if self.timer <= 0:
+                self.seek_dest = (px, pz); self.enter("SeekPlayer")
+        elif s == "SeekPlayer":
+            if self.impulse:
+                self.impulse = False; self.timer = 20.0
+                if self.seek_dest is None or ctx["dist_to"](self.seek_dest) < 2.0:
+                    self.seek_dest = ctx["random_goal_near_player"]()
+            if self.seek_dest is not None:
+                ctx["move_to"](self.seek_dest[0], self.seek_dest[1], self.SPEED_SEEK, dt)
+                if ctx["dist_to"](self.seek_dest) < 1.0:
+                    self.seek_dest = ctx["random_goal_near_player"]()
+            self.timer -= dt
+            if self.moving_timer > 3.0 or self.timer <= 0:
+                self.enter("Roam")
+        elif s == "Leave":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["far_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], 2.5, dt)
+                if self.moving_timer > 2.0: self.timer -= dt
+                if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        return dmg
+
+
+# ---------------------------------------------------------------------------
+# Huntsman (EnemyHunter.cs)
+# ---------------------------------------------------------------------------
+class HunterSM(_BaseSM):
+    SPEED = 1.8                 # APPROX patrol speed
+    MAX_SHOTS = 4               # shotsFiredMax = 4
+    SHOT_RANGE = 50.0           # SphereCastAll(..., 50f)
+    SHOT_DAMAGE = 60.0          # APPROX docs/ENEMIES (Huntsman shotgun)
+    SHOT_RADIUS = 1.0
+    SHOT_RADIUS_FAST = 1.5
+    AIM_FAST = 0.5              # StateAim: shootFast -> 0.5f
+    AIM_MIN, AIM_MAX = 0.25, 1.0
+    THINK_RANGE = 12.0          # StateInvestigate: direction.magnitude < 12f
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(14.0, 3.5, 2.0, 4, 10)  # APPROX vision 14m
+        self.shoot_fast = False
+        self.investigate_point = None
+        self.shots_fired = 0
+        self.shoot_hit_done = False
+        self.hit_radius = 1.0
+
+    def _on_vision(self, ctx):
+        px, pz = ctx["px"], ctx["pz"]
+        self.shoot_fast = ctx["dist"] < 4.0
+        self.investigate_point = (px, pz)
+        if self.state in ("Idle", "Roam", "InvestigateWalk", "ShootEnd", "LeaveStart", "Leave"):
+            self.enter("Investigate")
+        elif self.state == "Aim":
+            self.investigate_point = (px, pz)
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        if seen:
+            self._on_vision(ctx)
+        s = self.state
+        self.alerted = s in ("Investigate", "InvestigateWalk", "Aim", "Shoot", "ShootEnd",
+                             "LeaveStart", "Leave")
+        self.aiming = s in ("Aim", "Shoot")
+        self.investigating = s in ("Investigate", "InvestigateWalk")
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 1.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(2.0, 8.0)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Roam")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is None:
+                self.enter("Idle")
+            else:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+                if self.moving_timer > 1.0: self.timer -= dt
+                if self.timer <= 0 or ctx["dist_to"](self.target_pos) < 1.0:
+                    self.enter("Idle")
+        elif s == "Investigate":
+            # StateInvestigate: if point within 12m and LOS clear -> Aim, else walk.
+            if self.impulse:
+                self.impulse = False
+                ip = self.investigate_point or (px, pz)
+                in_range = ctx["dist_to"](ip) < self.THINK_RANGE
+                clear = ctx["line_clear"](ctx["pos"][0], ctx["pos"][1], ip[0], ip[1])
+                if in_range and clear:
+                    self.enter("Aim")
+                else:
+                    self.enter("InvestigateWalk")
+        elif s == "InvestigateWalk":
+            if self.impulse:
+                self.impulse = False; self.timer = 1.0
+            ip = self.investigate_point or (px, pz)
+            ctx["move_to"](ip[0], ip[1], self.SPEED, dt)
+            if self.moving_timer > 1.0: self.timer -= dt
+            if self.timer <= 0 or ctx["dist_to"](ip) < 1.0:
+                self.enter("Idle")
+        elif s == "Aim":
+            if self.impulse:
+                self.impulse = False
+                self.timer = self.AIM_FAST if self.shoot_fast else self.rng.uniform(self.AIM_MIN, self.AIM_MAX)
+                if ctx["player_visible"]:
+                    self.investigate_point = (px, pz)
+            if ctx["player_visible"]:
+                self.investigate_point = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Shoot")
+        elif s == "Shoot":
+            if self.impulse:
+                self.impulse = False
+                self.timer = 2.0
+                self.shoot_hit_done = False
+                self.hit_radius = (self.SHOT_RADIUS_FAST if self.shoot_fast
+                                   else (0.5 if ctx["dist_to"](self.investigate_point or (px, pz)) > 10 else 1.0))
+            if not self.shoot_hit_done:
+                self.shoot_hit_done = True
+                # Ray/sphere shot up to 50 m; blocked by walls (player_visible == LOS)
+                if ctx["player_visible"] and dist <= self.SHOT_RANGE:
+                    dmg += self.SHOT_DAMAGE
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("ShootEnd")
+        elif s == "ShootEnd":
+            if self.impulse:
+                self.impulse = False; self.timer = 2.0
+                self.shots_fired += 1
+            self.timer -= dt
+            if self.timer <= 0:
+                if self.shots_fired >= self.MAX_SHOTS:
+                    self.enter("LeaveStart")
+                else:
+                    self.enter("Idle")
+        elif s == "LeaveStart":
+            if self.impulse:
+                self.impulse = False; self.timer = 3.0
+                self.shots_fired += 1
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Leave")
+        elif s == "Leave":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["far_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], 2.0, dt)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.done = True
+        return dmg
+
+
+# ---------------------------------------------------------------------------
+# Cleanup Crew (EnemyBombThrower.cs + EnemyBombThrowerHead.cs)
+# ---------------------------------------------------------------------------
+class BombThrowerSM(_BaseSM):
+    SPEED = 3.2                 # APPROX docs/ENEMIES
+    SPEED_FAST = 4.2            # AgentMoveFast APPROX
+    NOTICE_TIME = 2.0           # StateNotice stateTimer = 2f
+    GOTO_TIMEOUT = 5.0          # StateGotoPlayer stateTimer = 5f (ticks when vision blocked)
+    BACKAWAY_TIME = 1.0         # StateBackAwayPlayer stateTimer = 1f
+    BACKAWAY_HEAD_TIME = 3.0    # StateBackAwayHead stateTimer = 3f
+    ATTACK_TIME = 2.0           # StateAttack stateTimer = 2f
+    MELEE_TIME = 2.0            # StateMelee stateTimer = 2f
+    LEAVE_TIME = 5.0
+    ATTACK_RANGE_MIN, ATTACK_RANGE_MAX = 4.0, 6.0
+    MELEE_RANGE = 2.5
+    MELEE_CHARGE = 1.0
+    MELEE_COOLDOWN = 2.0
+    MELEE_DAMAGE = 45.0         # APPROX
+    HEAD_SPAWN_TIME = 2.0       # EnemyBombThrowerHead.StateSpawn stateTimer = 2f
+    HEAD_ACTIVE_TIME = 5.0      # StateActive stateTimer = 5f
+    HEAD_EXPLODE_TIME = 1.0     # StateExplode stateTimer = 1f
+    HEAD_SPEED = 2.5            # APPROX (head hops toward player)
+    EXPLOSION_RADIUS = 5.0      # APPROX (docs: 4-6 m throw / explosion)
+    EXPLOSION_DAMAGE = 80.0     # APPROX docs/ENEMIES
+    HEAD_COOLDOWN = 0.5         # headAttackCooldown = 0.5f
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(11.0, 3.5, 2.0, 4, 10)  # APPROX notice 11m
+        self.melee_timer = 0.0
+        self.melee_cooldown = 0.0
+        self.melee_hit_done = False
+        self.head_cooldown = 0.0
+        self.head_grown = True
+        self.head = None       # dict(pos, state, timer, active)
+        self.throw_done = False
+
+    def _spawn_head(self, ctx):
+        self.head = {"x": ctx["pos"][0], "z": ctx["pos"][1], "state": "Spawn",
+                     "timer": self.HEAD_SPAWN_TIME, "impulse": True}
+
+    def _update_head(self, ctx, dt, dmg):
+        h = self.head
+        if h is None:
+            return dmg
+        px, pz = ctx["px"], ctx["pz"]
+        if h["state"] == "Spawn":
+            if h["impulse"]:
+                h["impulse"] = False; h["timer"] = self.HEAD_SPAWN_TIME
+            h["timer"] -= dt
+            if h["timer"] <= 0:
+                h["state"] = "Active"; h["impulse"] = True
+        elif h["state"] == "Active":
+            if h["impulse"]:
+                h["impulse"] = False; h["timer"] = self.HEAD_ACTIVE_TIME
+            h["timer"] -= dt
+            dx, dz = px - h["x"], pz - h["z"]
+            dd = math.hypot(dx, dz)
+            if dd > 0.4:
+                step = min(dd, self.HEAD_SPEED * dt)
+                h["x"] += dx / dd * step; h["z"] += dz / dd * step
+                dd -= step
+            if dd <= 1.5 or h["timer"] <= 0:
+                h["state"] = "Explode"; h["impulse"] = True
+        elif h["state"] == "Explode":
+            if h["impulse"]:
+                h["impulse"] = False; h["timer"] = self.HEAD_EXPLODE_TIME
+                if _dist(h["x"], h["z"], px, pz) <= self.EXPLOSION_RADIUS:
+                    dmg += self.EXPLOSION_DAMAGE
+            h["timer"] -= dt
+            if h["timer"] <= 0:
+                self.head = None
+                self.head_cooldown = 2.0
+        return dmg
+
+    def _try_melee_or_attack(self, ctx, dt):
+        """AttackSetLogic + MeleeSetLogic from EnemyBombThrower.cs."""
+        px, pz = ctx["px"], ctx["pz"]; dist = ctx["dist"]
+        if self.head_cooldown <= 0 and self.head_grown and ctx["player_visible"] and (
+                self.moving_timer > 3.0 or (self.ATTACK_RANGE_MIN <= dist <= self.ATTACK_RANGE_MAX)):
+            self.enter("Attack"); return True
+        if self.melee_cooldown <= 0 and ctx["player_visible"] and dist <= self.MELEE_RANGE:
+            self.melee_timer += dt
+            if self.melee_timer >= self.MELEE_CHARGE:
+                self.melee_timer = 0.0
+                self.melee_cooldown = self.MELEE_COOLDOWN
+                self.enter("Melee"); return True
+        else:
+            self.melee_timer = 0.0
+        return False
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        if self.melee_cooldown > 0: self.melee_cooldown = max(0.0, self.melee_cooldown - dt)
+        if self.head_cooldown > 0: self.head_cooldown = max(0.0, self.head_cooldown - dt)
+        dmg = self._update_head(ctx, dt, dmg)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        s = self.state
+        if seen and s in ("Idle", "Roam", "Investigate"):
+            self.enter("Notice")
+        s = self.state
+        self.alerted = s in ("Notice", "GotoPlayer", "BackAwayPlayer", "BackAwayHead",
+                             "Attack", "Melee")
+        self.aiming = s in ("Notice", "Attack")
+        self.investigating = s == "Investigate"
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 2.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(2.0, 8.0)
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Roam")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+                if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "Investigate":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+                if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "Notice":
+            if self.impulse:
+                self.impulse = False; self.timer = self.NOTICE_TIME
+            self.timer -= dt
+            if self.timer <= 0: self.enter("GotoPlayer")
+        elif s == "GotoPlayer":
+            if self.impulse:
+                self.impulse = False; self.timer = self.GOTO_TIMEOUT
+            if not ctx["player_visible"]:
+                self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Idle"); return dmg
+            if self._try_melee_or_attack(ctx, dt):
+                return dmg
+            if not ctx["player_visible"] or dist > self.ATTACK_RANGE_MAX:
+                ctx["move_to"](px, pz, self.SPEED_FAST, dt)
+            elif ctx["player_visible"] and dist < 4.0:
+                self.enter("BackAwayPlayer")
+        elif s == "BackAwayPlayer":
+            if self.impulse:
+                self.impulse = False; self.timer = self.BACKAWAY_TIME
+            if not ctx["player_visible"]:
+                self.timer -= dt
+                if self.timer <= 0:
+                    self.enter("GotoPlayer"); return dmg
+            if ctx["player_visible"] and dist >= 5.0:
+                self.enter("GotoPlayer"); return dmg
+            if self._try_melee_or_attack(ctx, dt):
+                return dmg
+            ctx["move_away"](self.SPEED, dt)
+        elif s == "Attack":
+            if self.impulse:
+                self.impulse = False; self.timer = self.ATTACK_TIME; self.throw_done = False
+                self.head_cooldown = 0.5
+            self.timer -= dt
+            if not self.throw_done and self.timer <= self.ATTACK_TIME * 0.5:
+                self.throw_done = True
+                self._spawn_head(ctx)
+            if self.timer <= 0:
+                self.enter("BackAwayHead")
+        elif s == "Melee":
+            if self.impulse:
+                self.impulse = False; self.timer = self.MELEE_TIME; self.melee_hit_done = False
+            self.timer -= dt
+            if not self.melee_hit_done and self.timer <= self.MELEE_TIME * 0.5:
+                self.melee_hit_done = True
+                if dist <= self.MELEE_RANGE + 0.2:
+                    dmg += self.MELEE_DAMAGE
+            if self.timer <= 0:
+                self.enter("BackAwayHead")
+        elif s == "BackAwayHead":
+            if self.impulse:
+                self.impulse = False; self.timer = self.BACKAWAY_HEAD_TIME
+            self.timer -= dt
+            ctx["move_away"](self.SPEED, dt)
+            if self.timer <= 0:
+                self.enter("GotoPlayer")
+        elif s == "Leave":
+            if self.impulse:
+                self.impulse = False; self.timer = self.LEAVE_TIME
+                self.target_pos = ctx["far_goal"]()
+            self.timer -= dt
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_FAST, dt)
+            if self.timer <= 0:
+                self.done = True
+        return dmg
+
+
+# ---------------------------------------------------------------------------
+# Clown / Beamer (EnemyBeamer.cs)
+# ---------------------------------------------------------------------------
+class BeamerSM(_BaseSM):
+    SPEED = 2.4                 # APPROX patrol
+    LASER_RANGE = 10.0          # laserRange = 10f
+    LASER_COOLDOWN = 3.0        # LaserLogic: laserCooldown = 3f while Attack
+    ATTACK_START = 1.5          # StateAttackStart stateTimer = 1.5f
+    ATTACK_HOLD = 0.5           # StateAttack stateTimer = 0.5f after sweep
+    ATTACK_SWEEP = 1.0          # APPROX aimHorizontalSpeed
+    ATTACK_END = 2.0            # StateAttackEnd stateTimer = 2f
+    MELEE_START = 0.5           # StateMeleeStart stateTimer = 0.5f
+    MELEE_TIME = 3.0            # StateMelee stateTimer = 3f
+    SEEK_TIME = 20.0            # StateSeek stateTimer = 20f
+    LASER_DAMAGE = 35.0         # APPROX docs/ENEMIES (Clown profile)
+    MELEE_RANGE = 2.5           # OnVision distance < 2.5f -> MeleeStart
+    MELEE_DAMAGE = 35.0         # APPROX
+    LEAVE_TIME = 5.0
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.laser_cd = 0.0
+        self.seek_dest = (0.0, 0.0)
+        self.laser_hit_done = False
+        self.melee_hit_done = False
+        self.move_fast = False
+
+    def _on_vision(self, ctx):
+        px, pz = ctx["px"], ctx["pz"]
+        if self.state in ("Roam", "Idle", "Seek", "Leave", "Investigate"):
+            if ctx["dist"] < self.MELEE_RANGE:
+                self.enter("MeleeStart")
+            elif self.laser_cd <= 0:
+                self.enter("AttackStart")
+            else:
+                self.seek_dest = (px, pz); self.enter("Seek")
+        elif self.state in ("AttackStart", "Attack", "AttackEnd"):
+            self.seek_dest = (px, pz)
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        if self.state not in ("Attack", "AttackStart", "AttackEnd"):
+            self.laser_cd -= dt
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        if seen:
+            self._on_vision(ctx)
+        s = self.state
+        self.alerted = s in ("AttackStart", "Attack", "AttackEnd", "MeleeStart", "Melee",
+                             "Seek", "Investigate", "Leave")
+        self.aiming = s in ("AttackStart", "Attack")
+        self.investigating = s == "Investigate"
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 2.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(4.0, 8.0)
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Roam")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+                if self.moving_timer > 3.0 or ctx["dist_to"](self.target_pos) < 1.0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "Investigate":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+                if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "AttackStart":
+            if self.impulse:
+                self.impulse = False; self.timer = self.ATTACK_START
+                self.seek_dest = (px, pz)
+            if ctx["player_visible"]:
+                self.seek_dest = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Attack")
+        elif s == "Attack":
+            if self.impulse:
+                self.impulse = False; self.laser_cd = self.LASER_COOLDOWN
+                self.timer = self.ATTACK_SWEEP + self.ATTACK_HOLD
+                self.laser_hit_done = False
+            self.timer -= dt
+            if not self.laser_hit_done and self.timer <= self.ATTACK_HOLD:
+                self.laser_hit_done = True
+                # Laser raycast blocked by Default walls (player_visible == LOS)
+                if ctx["player_visible"] and dist <= self.LASER_RANGE:
+                    dmg += self.LASER_DAMAGE
+            if self.timer <= 0:
+                self.enter("AttackEnd")
+        elif s == "AttackEnd":
+            if self.impulse:
+                self.impulse = False; self.timer = self.ATTACK_END
+                self.laser_cd = self.LASER_COOLDOWN
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Seek")
+        elif s == "MeleeStart":
+            if self.impulse:
+                self.impulse = False; self.timer = self.MELEE_START
+                self.seek_dest = (px, pz)
+            if ctx["player_visible"]:
+                self.seek_dest = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Melee")
+        elif s == "Melee":
+            if self.impulse:
+                self.impulse = False; self.timer = self.MELEE_TIME; self.melee_hit_done = False
+            self.timer -= dt
+            if not self.melee_hit_done and self.timer <= self.MELEE_TIME * 0.5:
+                self.melee_hit_done = True
+                if dist <= self.MELEE_RANGE + 0.2:
+                    dmg += self.MELEE_DAMAGE
+            if self.timer <= 0:
+                self.enter("Seek")
+        elif s == "Seek":
+            if self.impulse:
+                self.impulse = False; self.timer = self.SEEK_TIME
+                self.move_fast = ctx["dist_to"](self.seek_dest) >= 3.0
+            sp = self.SPEED * (2.0 if self.move_fast else 1.0)
+            sx, sz = self.seek_dest
+            ctx["move_to"](sx, sz, sp, dt)
+            if ctx["dist_to"](self.seek_dest) < 1.0:
+                # level point ahead -> move toward player
+                self.seek_dest = (px, pz)
+                self.move_fast = False
+            self.timer -= dt
+            if self.moving_timer > 3.0 or self.timer <= 0:
+                self.enter("Idle")
+        elif s == "Leave":
+            if self.impulse:
+                self.impulse = False; self.timer = self.LEAVE_TIME
+                self.target_pos = ctx["far_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.done = True
+        return dmg
+
+
+# ---------------------------------------------------------------------------
+# Headman (shared Enemy state machine: ChaseBegin / Chase / ChaseSlow / Sneak / LookUnder)
+# ---------------------------------------------------------------------------
+class HeadmanSM(_BaseSM):
+    SPEED_ROAM = 1.8            # APPROX
+    SPEED_CHASE = 3.0           # APPROX docs/ENEMIES
+    SPEED_CHASESLOW = 2.0       # APPROX
+    SPEED_SNEAK = 1.5           # APPROX
+    SPEED_LOOKUNDER = 1.5       # APPROX (EnemyStateLookUnder Speed)
+    CHASE_BEGIN_MIN, CHASE_BEGIN_MAX = 0.6, 1.4   # APPROX StateTimeMin/Max
+    CHASE_TIME_MIN, CHASE_TIME_MAX = 10.0, 15.0   # APPROX StateTimeMin/Max
+    CHASE_VISION_TIME = 2.0     # APPROX VisionTime
+    CHASESLOW_MIN, CHASESLOW_MAX = 3.0, 6.0       # APPROX StateTimeMin/Max
+    SNEAK_MIN, SNEAK_MAX = 2.0, 4.0               # APPROX StateTimeMin/Max
+    ATTACK_RANGE = 2.2          # ENEMIES rng 2.2
+    ATTACK_DAMAGE = 50.0        # docs ~50 dmg bite
+    ATTACK_COOLDOWN = 2.5       # ENEMIES cd 2.5
+    LOOKUNDER_WAIT = 1.5        # APPROX WaitTimerMin/Max
+    LOOKUNDER_TIME = 3.0        # APPROX LookTimerMin/Max
+    LOOKUNDER_RANGE = 3.0       # APPROX
+    LOOKUNDER_DAMAGE = 50.0     # APPROX
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(8.0, 3.5, 2.0, 4, 10)  # APPROX notice 8m
+        self.chase_position = (0.0, 0.0)
+        self.chase_timer = 0.0
+        self.chase_vision_timer = 0.0
+        self.chaseslow_timer = 0.0
+        self.attack_cd = 0.0
+        self.attack_hit_done = False
+        self.look_wait_done = False
+        self.look_timer = 0.0
+
+    def _on_vision(self, ctx):
+        px, pz = ctx["px"], ctx["pz"]
+        if self.state in ("Chase", "ChaseSlow", "ChaseBegin", "LookUnder"):
+            if self.state == "ChaseSlow":
+                self.enter("Chase")
+            return
+        # EnemyHeadController.VisionTriggered: far >= 7 -> Chase, else ChaseBegin
+        if ctx["dist"] >= 7.0:
+            self.enter("Chase")
+        else:
+            self.enter("ChaseBegin")
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        if self.attack_cd > 0: self.attack_cd = max(0.0, self.attack_cd - dt)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        if seen:
+            self._on_vision(ctx)
+        s = self.state
+        self.alerted = s in ("ChaseBegin", "Chase", "ChaseSlow", "Sneak", "LookUnder")
+        self.investigating = s == "Sneak"
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 2.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(2.0, 8.0)
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Roam")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 5.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_ROAM, dt)
+                if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0 or self.moving_timer > 3.0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "ChaseBegin":
+            if self.impulse:
+                self.impulse = False
+                self.timer = self.rng.uniform(self.CHASE_BEGIN_MIN, self.CHASE_BEGIN_MAX)
+                self.chase_position = (px, pz)
+            if ctx["player_visible"]:
+                self.chase_position = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "Sneak":
+            if self.impulse:
+                self.impulse = False
+                self.timer = self.rng.uniform(self.SNEAK_MIN, self.SNEAK_MAX)
+            ctx["move_to"](px, pz, self.SPEED_SNEAK, dt)
+            if seen:
+                self.timer = self.rng.uniform(self.SNEAK_MIN, self.SNEAK_MAX)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Roam")
+        elif s == "Chase":
+            if self.impulse:
+                self.impulse = False
+                self.chase_timer = self.rng.uniform(self.CHASE_TIME_MIN, self.CHASE_TIME_MAX)
+                self.chase_vision_timer = self.CHASE_VISION_TIME
+                self.attack_hit_done = False
+            if ctx["player_visible"]:
+                self.chase_vision_timer = self.CHASE_VISION_TIME
+                self.chase_position = (px, pz)
+            else:
+                self.chase_vision_timer -= dt
+            if self.chase_vision_timer > 0:
+                ctx["move_to"](px if ctx["player_visible"] else self.chase_position[0],
+                               pz if ctx["player_visible"] else self.chase_position[1],
+                               self.SPEED_CHASE, dt)
+            else:
+                ctx["move_to"](self.chase_position[0], self.chase_position[1],
+                               self.SPEED_CHASE, dt)
+            if dist <= self.ATTACK_RANGE and ctx["player_visible"] and self.attack_cd <= 0:
+                dmg += self.ATTACK_DAMAGE
+                self.attack_cd = self.ATTACK_COOLDOWN
+                self.chase_timer = max(self.chase_timer, 1.0)
+            # EnemyStateLookUnder trigger for crawling/crouched player that cannot be reached
+            if ctx["player_crouch"] and dist <= self.LOOKUNDER_RANGE and not ctx["player_visible"]:
+                self.enter("LookUnder"); return dmg
+            self.chase_timer -= dt
+            if self.chase_timer <= 0 or self.chase_vision_timer <= -2.0:
+                self.enter("ChaseSlow")
+        elif s == "ChaseSlow":
+            if self.impulse:
+                self.impulse = False
+                self.chaseslow_timer = self.rng.uniform(self.CHASESLOW_MIN, self.CHASESLOW_MAX)
+            ctx["move_to"](self.chase_position[0], self.chase_position[1],
+                           self.SPEED_CHASESLOW, dt)
+            if ctx["dist_to"](self.chase_position) < 1.0:
+                self.chase_position = ctx["random_goal_near_player"]()
+            self.chaseslow_timer -= dt
+            if self.chaseslow_timer <= 0:
+                self.enter("Roam")
+        elif s == "LookUnder":
+            if self.impulse:
+                self.impulse = False
+                self.look_wait_done = False
+                self.timer = self.LOOKUNDER_WAIT
+                self.look_timer = self.LOOKUNDER_TIME
+                self.target_pos = self.chase_position
+            ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_LOOKUNDER, dt)
+            if not ctx["player_crouch"] and ctx["player_visible"]:
+                self.enter("Chase"); return dmg
+            if ctx["dist_to"](self.target_pos) < 0.6:
+                if not self.look_wait_done:
+                    self.timer -= dt
+                    if self.timer <= 0:
+                        self.look_wait_done = True
+                else:
+                    self.look_timer -= dt
+                    if self.look_timer <= 0:
+                        self.enter("ChaseSlow")
+                    elif dist <= self.LOOKUNDER_RANGE and ctx["player_crouch"] and self.attack_cd <= 0:
+                        dmg += self.LOOKUNDER_DAMAGE
+                        self.attack_cd = self.ATTACK_COOLDOWN
+            if seen and ctx["player_visible"] and not ctx["player_crouch"]:
+                self.enter("Chase")
+        return dmg
+
+
+# ---------------------------------------------------------------------------
+# Snatcher / Pony (EnemySnatcher.cs core state subset)
+# ---------------------------------------------------------------------------
+class SnatcherSM(_BaseSM):
+    SPEED_CHASE = 4.7           # APPROX docs/ENEMIES (chaseSpeed literal 15.6 is prefab-scaled)
+    SPEED_SEARCH = 4.0          # APPROX
+    SPEED_ROAM = 2.0            # APPROX
+    NOTICE_TIME = 1.0           # StateNotice stateTimerMax = 1f
+    CHASE_TIME = 10.0           # StateChase stateTimerMax = 10f
+    VISION_MEMORY = 1.0         # chaseVisionMemoryTime = 1f
+    SEARCH_TIME = 8.0           # searchTime = 8f
+    LOOKUNDER_START_RANGE = 3.0 # lookUnderStartRange = 3f
+    LOOKUNDER_TIME = 1.5        # APPROX (WaitTimer/LookTimer)
+    LOOKUNDER_DAMAGE = 45.0     # APPROX
+    FRONT_PUNCH_RANGE = 5.0     # frontPunchRange = 5f
+    FRONT_PUNCH_TELL = 0.3      # frontPunchTellTime = 0.3f
+    FRONT_PUNCH_TIME = 0.8      # frontPunchTime = 0.8f
+    FRONT_PUNCH_RECOVER = 0.4   # frontPunchRecoverTime = 0.4f
+    FRONT_PUNCH_COOLDOWN = 3.0  # frontPunchCooldown = 3f
+    FRONT_PUNCH_DAMAGE = 15.0   # frontPunchDamage = 15
+    FRONT_PUNCH_SPEED = 7.0     # frontPunchSpeed = 7f
+    BACK_KICK_APPROACH = 1.6    # backKickApproachDistance = 1.6f
+    BACK_KICK_CHARGE = 0.65     # backKickChargeTime = 0.65f
+    BACK_KICK_TIME = 0.3        # backKickTime = 0.3f
+    BACK_KICK_RECOVER = 0.6     # backKickRecoverTime = 0.6f
+    BACK_KICK_COOLDOWN = 4.0    # backKickCooldown = 4f
+    BACK_KICK_DAMAGE = 30.0     # backKickDamage = 30
+    BACK_KICK_RANGE = 2.8       # APPROX
+    TONGUE_RANGE = 5.0          # tongueAttackRange = 5f
+    TONGUE_TELL = 1.0           # tongueAttackTellTime = 1f
+    TONGUE_RECOVERY = 1.5       # tongueAttackRecoveryTime = 1.5f
+    TONGUE_COOLDOWN = 12.0      # mainAttackCooldown = 12f
+    TONGUE_DAMAGE = 55.0        # playerReleaseImpactDamage = 55
+    ATTACK_PAUSE_MIN, ATTACK_PAUSE_MAX = 3.0, 6.0  # attackPauseTimeMin/Max
+    LEAVE_TIME = 5.0
+
+    def __init__(self, rng=None):
+        super().__init__(rng)
+        self.vision = VisionModel(9.0, 3.5, 2.0, 4, 10)  # APPROX notice 9m
+        self.front_cd = 0.0
+        self.back_cd = 0.0
+        self.tongue_cd = 0.0
+        self.attack_pause = 0.0
+        self.attack_hit = False
+        self.chase_last_seen = (0.0, 0.0)
+        self.chase_vision_timer = 0.0
+        self.search_timer = 0.0
+        self.leave_timer = 0.0
+
+    def _on_vision(self, ctx):
+        px, pz = ctx["px"], ctx["pz"]
+        self.chase_last_seen = (px, pz)
+        if self.state in ("Idle", "Roam", "Search", "LookUnder", "Frustrated", "Leave"):
+            self.enter("Notice")
+        elif self.state == "Notice":
+            pass
+        elif self.state == "Chase":
+            self.chase_vision_timer = self.VISION_MEMORY
+
+    def update(self, dt, ctx):
+        dmg = 0.0
+        px, pz = ctx["px"], ctx["pz"]
+        dist = ctx["dist"]
+        self.tick_timers(ctx, dt)
+        if self.front_cd > 0: self.front_cd = max(0.0, self.front_cd - dt)
+        if self.back_cd > 0: self.back_cd = max(0.0, self.back_cd - dt)
+        if self.tongue_cd > 0: self.tongue_cd = max(0.0, self.tongue_cd - dt)
+        if self.attack_pause > 0: self.attack_pause = max(0.0, self.attack_pause - dt)
+        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
+                                  ctx.get("carrying", False))
+        if seen:
+            self._on_vision(ctx)
+        s = self.state
+        self.alerted = s in ("Notice", "Chase", "LookUnder", "Search", "TongueAttackTell",
+                             "TongueDud", "FrontPunchTell", "FrontPunch", "FrontPunchRecover",
+                             "BackKickApproach", "BackKickTurn", "BackKickCharge", "BackKick",
+                             "BackKickRecover", "Leave")
+        self.aiming = s in ("TongueAttackTell", "FrontPunchTell", "FrontPunch", "BackKickCharge")
+        self.investigating = s in ("Search", "LookUnder")
+        if s == "Spawn":
+            if self.impulse: self.impulse = False; self.timer = 2.0
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Idle")
+        elif s == "Idle":
+            if self.impulse:
+                self.impulse = False; self.timer = self.rng.uniform(10.0, 45.0)
+            self.timer -= dt
+            if self.timer <= 0: self.enter("Roam")
+        elif s == "Roam":
+            if self.impulse:
+                self.impulse = False; self.timer = 8.0
+                self.target_pos = ctx["random_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_ROAM, dt)
+                if self.moving_timer > 2.0 or ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
+                    self.enter("Idle")
+            else:
+                self.enter("Idle")
+        elif s == "Notice":
+            if self.impulse:
+                self.impulse = False; self.timer = self.NOTICE_TIME
+            if ctx["player_visible"]:
+                self.chase_last_seen = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "Chase":
+            if self.impulse:
+                self.impulse = False
+                self.chase_vision_timer = self.VISION_MEMORY
+                self.timer = self.CHASE_TIME
+                self.attack_hit = False
+            if ctx["player_visible"]:
+                self.chase_vision_timer = self.VISION_MEMORY
+                self.chase_last_seen = (px, pz)
+            else:
+                self.chase_vision_timer -= dt
+            if self.chase_vision_timer <= 0:
+                self.enter("Search"); return dmg
+            # player under furniture/crouched at close range -> LookUnder
+            if ctx["player_crouch"] and dist <= self.LOOKUNDER_START_RANGE and ctx["player_visible"]:
+                self.enter("LookUnder"); return dmg
+            if self.attack_pause > 0:
+                if dist > 3.0:
+                    ctx["move_to"](px, pz, self.SPEED_CHASE, dt)
+                return dmg
+            # Back kick sense (only certain states, behind player in game; simplified by proximity+chance)
+            if (self.back_cd <= 0 and dist <= self.BACK_KICK_RANGE and ctx["player_visible"]
+                    and self.rng.random() < 0.25):
+                self.back_cd = self.BACK_KICK_COOLDOWN
+                self.enter("BackKickApproach")
+                return dmg
+            # Tongue grab (main attack)
+            if (self.tongue_cd <= 0 and dist <= self.TONGUE_RANGE and ctx["player_visible"]):
+                self.tongue_cd = self.TONGUE_COOLDOWN
+                self.enter("TongueAttackTell")
+                return dmg
+            # Front punch
+            if (self.front_cd <= 0 and dist <= self.FRONT_PUNCH_RANGE and ctx["player_visible"]):
+                self.front_cd = self.FRONT_PUNCH_COOLDOWN
+                self.enter("FrontPunchTell")
+                return dmg
+            ctx["move_to"](px, pz, self.SPEED_CHASE, dt)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Search")
+        elif s == "Search":
+            if self.impulse:
+                self.impulse = False; self.timer = self.SEARCH_TIME
+                self.target_pos = self.chase_last_seen
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_SEARCH, dt)
+                if ctx["dist_to"](self.target_pos) < 1.0:
+                    self.target_pos = ctx["random_goal_near_player"]()
+            self.timer -= dt
+            if self.timer <= 0 or self.moving_timer > 3.0:
+                self.enter("Roam")
+        elif s == "LookUnder":
+            if self.impulse:
+                self.impulse = False; self.timer = self.LOOKUNDER_TIME; self.attack_hit = False
+            self.target_pos = (px, pz)
+            ctx["move_to"](px, pz, 1.5, dt)
+            if not ctx["player_crouch"] and ctx["player_visible"]:
+                self.enter("Chase"); return dmg
+            self.timer -= dt
+            if not self.attack_hit and self.timer <= self.LOOKUNDER_TIME * 0.5:
+                self.attack_hit = True
+                if dist <= self.LOOKUNDER_START_RANGE + 0.5 and ctx["player_crouch"]:
+                    dmg += self.LOOKUNDER_DAMAGE
+            if self.timer <= 0:
+                self.enter("Search")
+        elif s == "TongueAttackTell":
+            if self.impulse:
+                self.impulse = False; self.timer = self.TONGUE_TELL
+            self.timer -= dt
+            if not ctx["player_visible"] or dist > self.TONGUE_RANGE + 1.0:
+                self.enter("TongueDud"); return dmg
+            if self.timer <= 0:
+                self.attack_hit = True
+                if ctx["player_visible"] and dist <= self.TONGUE_RANGE + 0.5:
+                    dmg += self.TONGUE_DAMAGE
+                    # grab/throw forces release of held item
+                    if ctx.get("carrying", False):
+                        ctx["drop_item"]()
+                self.attack_pause = self.rng.uniform(self.ATTACK_PAUSE_MIN, self.ATTACK_PAUSE_MAX)
+                self.enter("TongueRecover")
+        elif s == "TongueDud":
+            if self.impulse:
+                self.impulse = False; self.timer = 0.5
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "TongueRecover":
+            if self.impulse:
+                self.impulse = False; self.timer = self.TONGUE_RECOVERY
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "FrontPunchTell":
+            if self.impulse:
+                self.impulse = False; self.timer = self.FRONT_PUNCH_TELL; self.attack_hit = False
+            if ctx["player_visible"]:
+                self.chase_last_seen = (px, pz)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("FrontPunch")
+        elif s == "FrontPunch":
+            if self.impulse:
+                self.impulse = False; self.timer = self.FRONT_PUNCH_TIME; self.attack_hit = False
+            ctx["move_to"](px, pz, self.FRONT_PUNCH_SPEED, dt)
+            self.timer -= dt
+            if not self.attack_hit and dist <= 2.8:
+                self.attack_hit = True
+                dmg += self.FRONT_PUNCH_DAMAGE
+            if self.timer <= 0:
+                self.enter("FrontPunchRecover")
+        elif s == "FrontPunchRecover":
+            if self.impulse:
+                self.impulse = False; self.timer = self.FRONT_PUNCH_RECOVER
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "BackKickApproach":
+            if self.impulse:
+                self.impulse = False; self.timer = 1.5
+            # Enemy moves to a point backKickApproachDistance behind player; simplified:
+            # approach until within ~2.2m then turn/charge.
+            d_back = _dist(ctx["pos"][0], ctx["pos"][1], px, pz)
+            if d_back > 2.2 and ctx["player_visible"]:
+                ctx["move_to"](px, pz, self.SPEED_CHASE, dt)
+            self.timer -= dt
+            if d_back <= 2.4 or self.timer <= 0:
+                self.enter("BackKickCharge")
+        elif s == "BackKickCharge":
+            if self.impulse:
+                self.impulse = False; self.timer = self.BACK_KICK_CHARGE; self.attack_hit = False
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("BackKick")
+        elif s == "BackKick":
+            if self.impulse:
+                self.impulse = False; self.timer = self.BACK_KICK_TIME; self.attack_hit = False
+            self.timer -= dt
+            if not self.attack_hit and dist <= self.BACK_KICK_RANGE:
+                self.attack_hit = True
+                dmg += self.BACK_KICK_DAMAGE
+            if self.timer <= 0:
+                self.enter("BackKickRecover")
+        elif s == "BackKickRecover":
+            if self.impulse:
+                self.impulse = False; self.timer = self.BACK_KICK_RECOVER
+            self.timer -= dt
+            if self.timer <= 0:
+                self.enter("Chase")
+        elif s == "Leave":
+            if self.impulse:
+                self.impulse = False; self.timer = self.LEAVE_TIME
+                self.target_pos = ctx["far_goal"]()
+            if self.target_pos is not None:
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_CHASE, dt)
+            self.timer -= dt
+            if self.timer <= 0:
+                self.done = True
+        return dmg
+
+
+if __name__ == "__main__":
+    for cls in (RobeSM, HunterSM, BombThrowerSM, BeamerSM, HeadmanSM, SnatcherSM):
+        sm = cls()
+        print(cls.__name__, "state", sm.state, "vision triggers", sm.vision.triggers)

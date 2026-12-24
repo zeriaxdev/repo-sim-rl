@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 2
+EVAL_VERSION = 3  # v3: all remaining enemies ported from decompiled SMs/vision
 
 
 def scenario_weights():
@@ -267,9 +267,11 @@ def main():
     last_eval = None
     train_reward_ema = 0.0
     best_params = None
+    best_eval_obj = None
     init_eval_mean, init_eval = policy.deterministic_eval(args.eval_episodes)
     if best_eval < -1e8 and init_eval_mean > best_eval:
         best_eval = init_eval_mean
+        best_eval_obj = init_eval
         best_params = (policy.W1.copy(), policy.b1.copy(), policy.W2.copy(), policy.b2.copy())
         (run / "best_policy.json").write_text(json.dumps(policy.to_doc({
             "episodes": episodes_done, "eval_mean": round(init_eval_mean, 4),
@@ -277,8 +279,10 @@ def main():
             "eval_episodes": args.eval_episodes, "eval": init_eval})))
     elif best_eval > -1e8:
         try:
-            bz = json.loads((run / "best_policy.json").read_text())["weights"]
+            bdoc = json.loads((run / "best_policy.json").read_text())
+            bz = bdoc["weights"]
             best_params = (np.array(bz["W1"]), np.array(bz["b1"]), np.array(bz["W2"]), np.array(bz["b2"]))
+            best_eval_obj = bdoc.get("metrics", {}).get("eval")
         except Exception:
             best_params = None
 
@@ -364,6 +368,7 @@ def main():
             last_eval_mean, last_eval = ev_mean, ev
             if ev_mean > best_eval:
                 best_eval = ev_mean
+                best_eval_obj = ev
                 best_params = (policy.W1.copy(), policy.b1.copy(), policy.W2.copy(), policy.b2.copy())
                 doc = policy.to_doc({"episodes": episodes_done, "eval_mean": round(ev_mean, 4),
                                      "base_eval_mean": round(base_mean, 4), "eval_version": EVAL_VERSION,
@@ -375,6 +380,10 @@ def main():
                 policy.W1[:] = best_params[0]; policy.b1[:] = best_params[1]
                 policy.W2[:] = best_params[2]; policy.b2[:] = best_params[3]
                 opt_state.clear()
+                # Current policy is now the best checkpoint again; keep status accurate.
+                last_eval_mean = best_eval
+                if best_eval_obj is not None:
+                    last_eval = best_eval_obj
                 print(f"ROLLBACK batch {batch_idx} eval={ev_mean:+.3f} < best {best_eval:+.3f} - {args.rollback_delta:.2f}; reverted to best", flush=True)
             print(f"EVAL batch {batch_idx} mean={ev_mean:+.3f} (base {base_mean:+.3f}, best {best_eval:+.3f}) eps={episodes_done}", flush=True)
             save()

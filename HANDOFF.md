@@ -1,5 +1,18 @@
 # repo-sim-rl — handoff / Claude continuation notes (2026-12-23)
 
+## Update 2026-12-24 — remaining enemies ported (eval_version 3, run server_v3)
+- Added `tools/repo_enemies_extra.py` with ported state machines + `VisionModel`:
+  - `RobeSM` from `EnemyRobe.cs` (Spawn/Idle/Roam/Investigate/TargetPlayer/Attack/SeekPlayer/LookUnder*/Leave; timers 2-5, 5, 2+2+5+2+2, 20; idle-break 45-90 s)
+  - `HunterSM` (Huntsman) from `EnemyHunter.cs` (Spawn 1/Idle 2-8/Roam/Investigate/InvestigateWalk/Aim 0.5 fast or 0.25-1 s/Shoot 2 s 50 m ray/ShootEnd 2 s/shots max 4/LeaveStart 3 s/Leave 5 s; damage 60)
+  - `BombThrowerSM` (Cleanup Crew) from `EnemyBombThrower.cs` + `EnemyBombThrowerHead.cs` (Spawn 2/Idle/Roam/Investigate/Notice 2/GotoPlayer 5/BackAwayPlayer 1/BackAwayHead 3/Attack 2/Melee/Leave; thrown head Spawn 2 s -> Active 5 s chase -> Explode 1 s, radius 5, dmg 80; melee dmg 45)
+  - `BeamerSM` (Clown) from `EnemyBeamer.cs` (AttackStart 1.5 s -> Attack sweep 1.0 + 0.5 s laser 10 m dmg 35 -> AttackEnd 2 s; laser cooldown 3 s; MeleeStart 0.5/Melee 3 s; Seek 20 s at 2x speed)
+  - `HeadmanSM` from shared `EnemyStateChaseBegin/Chase/ChaseSlow/Sneak/LookUnder` + `EnemyHeadController` (far>=7 m -> Chase else ChaseBegin; vision memory/lost -> ChaseSlow -> Roam; melee 50 dmg, cd 2.5)
+  - `SnatcherSM` from `EnemySnatcher.cs` core states (Notice 1 s, Chase vision memory 1 s, Search 8 s, LookUnder, FrontPunch tell 0.3 / punch 0.8 / recover 0.4 / cd 3 / dmg 15, BackKick charge 0.65 / kick 0.3 / recover 0.6 / cd 4 / dmg 30, TongueAttackTell 1 s -> grab/throw dmg 55 + drops held item, cooldown 12 s)
+  - `VisionModel` from `EnemyVision.cs`: 0.25 s sight ticks; 4 standing / 10 crouch sightings; close-range instant (3.5 standing / 2 m crouch); held-loot vision 10 m; crouch reduces effective vision distance.
+- `sim_repo.py` now creates the ported SM for every scenario enemy; old simplified block remains fallback only.
+- Safety mask updated for ported vision: crouching only hides when LOS is broken (not once alerted in the open).
+- `EVAL_VERSION=3`, fresh `server_v3` (old `server_v2` preserved). Base eval on new ported sim: **−0.072**; local seed-7 test reached **+0.425 by batch 20** (huntsman 40% survival, snatcher/cleanup/most 100%, remaining hard_mix/actual_map_roster/cleanup details still hard). Rollback now restores best-eval status after reverting.
+
 ## What this is
 2D real-map (Desert NavMesh) RL lab for RepoBot's 5-option threat policy.
 Deployed as DollarDeploy app `https://reposim.s8u5a990.dollardeploy.app/` (app id `cmy06q1cr0629eq0wwryjyr0g`, repo `zeriaxdev/repo-sim-rl` branch `master`).
@@ -48,4 +61,4 @@ cd ~/src/repo-sim-rl
 Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), `/api/map_info`.
 
 ## Paste-ready prompt for another Claude session
-> Read `~/src/repo-sim-rl/HANDOFF.md`, `server.py`, `tools/sim_repo.py`, `tools/train_rl_sim.py`, `tools/sim_live.py` and `docs/HANDOFF_2026-12-23.md` (in `~/src/repo-telemetry`). The 2D real-map RL lab is deployed on DollarDeploy (`https://reposim.s8u5a990.dollardeploy.app/`, repo `zeriaxdev/repo-sim-rl`) and should keep training overnight with the new `server_v2` run (eval_version 2, epsilon exploration, robust 20-episode eval, rollback to best checkpoint). Continue improving the simulation and training so the RL candidate substantially improves on hard scenarios (hard_mix, actual_map_roster, cleanup, snatcher) without breaking the live RepoBot policy; test locally first, push to master only when `/api/status` shows a real gain over base eval, and never auto-promote the candidate into `data/decision_policy.json` of the live game repo.
+> Read `~/src/repo-sim-rl/HANDOFF.md`, `server.py`, `tools/sim_repo.py`, `tools/train_rl_sim.py`, `tools/sim_live.py` and `docs/HANDOFF_2026-12-23.md` (in `~/src/repo-telemetry`). The 2D real-map RL lab is deployed on DollarDeploy (`https://reposim.s8u5a990.dollardeploy.app/`, repo `zeriaxdev/repo-sim-rl`) and should keep training overnight with the new `server_v3` run (eval_version 3, ported enemy SMs, epsilon exploration, robust 20-episode eval, rollback to best checkpoint). Continue improving the simulation and training so the RL candidate substantially improves on hard scenarios (hard_mix, actual_map_roster, cleanup, snatcher) without breaking the live RepoBot policy; test locally first, push to master only when `/api/status` shows a real gain over base eval, and never auto-promote the candidate into `data/decision_policy.json` of the live game repo.
