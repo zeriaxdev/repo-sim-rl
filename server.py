@@ -185,7 +185,7 @@ pre{background:#0f151d;border:1px solid #1e2b3a;border-radius:10px;padding:8px;f
 .good{color:#7ee787}.bad{color:#f85149}.warn{color:#ffd33d}.small{font-size:11px;color:#7f93a8;margin-top:4px;line-height:1.35}
 .legend{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:#9fb3c8;margin-top:4px}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px}
 </style></head><body><div class="wrap">
-<h1>REPOBOT 2D SIM · REAL MAP + RL SERVER <span id="w" class="warn" style="font-size:11px"></span></h1>
+<h1>REPOBOT 2D SIM · REAL MAP + RL SERVER <span id="w" class="warn" style="font-size:11px"></span> <a href="/progress" style="float:right;font-size:12px;color:#58a6ff;text-decoration:none">progress showcase →</a></h1>
 <div class="head"><span>Map: <b id="maplabel">loading…</b></span><span>Showcase: <b id="shw">—</b></span><span>Scenario: <b id="scen">—</b></span><span>Episode: <b id="ep">—</b></span><span>t=<b id="time">0</b>s</span></div>
 <canvas id="c" width="840" height="620"></canvas>
 <div class="row"><span>HP <b id="hpval">—</b></span><div id="hpbar"><div id="hpfill"></div></div><span id="carry">—</span></div>
@@ -285,6 +285,12 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps(MAP_INFO))
         elif path in ("/api/sim", "/sim_state"):
             self._send(200, json.dumps(sim_live_doc()))
+        elif path in ("/progress", "/showcase", "/progress.html"):
+            p = ROOT / "docs" / "showcase.html"
+            if p.exists():
+                self._send(200, p.read_bytes(), "text/html; charset=utf-8")
+            else:
+                self._send(404, json.dumps({"error": "showcase not built"}))
         else:
             self._send(404, json.dumps({"error": "not found"}))
 
