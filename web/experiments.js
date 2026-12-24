@@ -65,10 +65,10 @@ function rateCell(v, n) {
 
 function renderError(err) {
   $("dataMeta").textContent = "Experiment data unavailable";
-  $("dataAsOf").textContent = "data unavailable";
+  $("dataAsOf").textContent = "Desert";
   const dot = $("dataStatusDot");
   dot.className = "dot off";
-  $("dataStatusText").textContent = "unavailable";
+  $("dataStatusText").textContent = "Offline";
   const box = $("dataError");
   box.style.display = "block";
   box.innerHTML = `<b>Experiment data could not be loaded.</b> ${esc(err.message)}<br>` +
@@ -391,8 +391,9 @@ function render(data) {
   const statusOk = !!data.status_ok && !!st;
   const dot = $("dataStatusDot");
   dot.className = "dot " + (statusOk ? "on" : (st ? "warn" : "off"));
-  $("dataStatusText").textContent = statusOk ? "live status" : (st ? "cached status" : "status unavailable");
-  $("dataAsOf").textContent = `data generated ${formatTs(data.generated_at)}`;
+  $("dataStatusText").textContent = statusOk ? "Online" : (st ? "Cached" : "Offline");
+  $("dataAsOf").textContent = "Desert";
+  $("dataAsOf").title = `data generated ${formatTs(data.generated_at)}`;
   $("dataMeta").textContent =
     `Data generated ${formatTs(data.generated_at)}` +
     (data.status_fetched_at ? ` · live status fetched ${formatTs(data.status_fetched_at)}` : " · live status never fetched") +

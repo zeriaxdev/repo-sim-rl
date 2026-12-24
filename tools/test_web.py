@@ -88,7 +88,7 @@ def test_http_endpoints_and_control():
                 "/experiments": ("text/html", "experiments.js"),
                 "/evaluation": ("text/html", "experiments.js"),
                 "/progress": ("text/html", "experiments.js"),
-                "/styles.css": ("text/css", "--bg:#101214"),
+                "/styles.css": ("text/css", "--bg:#101112"),
                 "/api.js": ("javascript", "fetchSim"),
                 "/map-renderer.js": ("javascript", "computeUniformTransform"),
                 "/simulation.js": ("javascript", "MapRenderer"),
@@ -112,6 +112,7 @@ def test_http_endpoints_and_control():
             assert html.count("<a href=") >= 3
             assert "Evaluation</a>" not in html
             assert "inspectorPop" in html and "telemetryRow" in html and "tglGrid" in html
+            assert "map-legend" in html and "agent-strip" in html and "policyDisplay" in html
             # 404 explicit json, no silent empty page
             try:
                 urllib.request.urlopen(base + "/missing-file.js", timeout=5)

@@ -104,5 +104,22 @@
     "eval_episodes": 20,
     "val_seed_base": null,
     "test_seed_base": null
+  },
+  {
+    "ts": "2026-12-24T02:01:30",
+    "fetched_at": "2026-12-24T04:01:35+02:00",
+    "version": "v5",
+    "label": "server_v5 snapshot",
+    "run": "server_v5",
+    "protocol": "44-feature perception schema v2, view cones, masked PPO + value net + GAE, randomized spawns, held-out test seeds 500000+ (eval_version 5).",
+    "base": 1.5271,
+    "best": 1.7795,
+    "last": 1.7619,
+    "test": 1.8612,
+    "episodes": 60288,
+    "batches": 942,
+    "eval_episodes": 20,
+    "val_seed_base": null,
+    "test_seed_base": null
   }
 ]

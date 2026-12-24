@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RepoSim</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23191d1f'/%3E%3Cpath d='M3 3h10v10H3z' fill='none' stroke='%238aa7bb' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231a1c1e'/%3E%3Cpath d='M3 3h10v10H3z' fill='none' stroke='%238aa7bb' stroke-width='1.5'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
   <header class="topbar">
     <a class="brand" href="/">RepoSim</a>
     <span class="sep"></span>
-    <span class="mapname" id="mapName">loading map…</span>
+    <span class="mapname" id="mapName">loading…</span>
     <nav class="nav">
       <a href="/" class="active">Simulation</a>
       <a href="/experiments">Experiments</a>
@@ -37,17 +37,32 @@
         </div>
       </details>
       <div class="view-tools">
-        <button class="iconbtn" id="btnFollow" aria-pressed="false" title="Follow agent camera">Follow</button>
-        <button class="iconbtn" id="btnRotate" aria-pressed="false" title="Rotate camera 90° (world coordinates are preserved)">Rotate</button>
-        <button class="iconbtn icon-only" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
-        <button class="iconbtn icon-only" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
-        <button class="iconbtn" id="btnFit" title="Fit navigable bounds">Fit</button>
+        <button class="iconbtn icon-only" id="btnFollow" aria-pressed="false" title="Follow agent camera" aria-label="Follow agent camera">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+        <button class="iconbtn icon-only" id="btnRotate" aria-pressed="false" title="Rotate camera 90° (world coordinates preserved)" aria-label="Rotate camera 90 degrees">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.2a5 5 0 1 0 .3 3.7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M13 2.2v4h-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+        <span class="tool-divider"></span>
+        <span class="seg-group" role="group" aria-label="Map zoom and framing">
+          <button class="iconbtn icon-only" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+          <button class="iconbtn icon-only" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+          <button class="iconbtn" id="btnFit" title="Fit navigable bounds">Fit</button>
+        </span>
       </div>
     </div>
     <div class="canvas-wrap" id="canvasWrap">
       <canvas id="map" aria-label="Simulation map"></canvas>
       <div class="coord mono" id="coord"></div>
       <div class="overlay-msg" id="overlayMsg"><b>Loading simulation feed…</b></div>
+      <div class="map-legend" aria-label="Map legend">
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="3" fill="#6fd396" stroke="#dfe3e6" stroke-width="1.2"/></svg>Agent</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5L10.5 6 6 10.5 1.5 6Z" fill="rgba(232,161,93,0.35)" stroke="#e8a15d" stroke-width="1.2"/></svg>Extraction</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5L10.8 9.5H1.2Z" fill="#1a1c1e" stroke="#b9c2c9" stroke-width="1.2"/></svg>Enemy</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.5L10.8 9.5H1.2Z" fill="#e06666" stroke="#e06666" stroke-width="1"/></svg>Alerted</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6L10.4 1.7A8 8 0 0 1 10.4 10.3Z" fill="rgba(154,165,173,0.2)" stroke="#9aa5ad" stroke-width="1"/></svg>Vision cone</span>
+        <span><svg viewBox="0 0 12 12" aria-hidden="true"><line x1="1" y1="9" x2="11" y2="3" stroke="#8aa7bb" stroke-width="1.5" stroke-dasharray="3 2.5"/></svg>Trail</span>
+      </div>
       <div class="inspector-pop hidden" id="inspectorPop" role="dialog" aria-label="Selected entity inspector">
         <div class="insp-head">
           <h2>Inspector</h2>
@@ -68,42 +83,33 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.5 2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 2v4h4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
       </button>
       <span class="sep"></span>
-      <label class="ctl-group"><span class="ctl-label">Speed</span>
-        <select class="ctl mono" id="selSpeed">
-          <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
-          <option value="1">1×</option><option value="2">2×</option>
-          <option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
-        </select>
-      </label>
-      <label class="ctl-group"><span class="ctl-label">Scenario</span>
-        <select class="ctl" id="selScenario"><option value="">Loading…</option></select>
-      </label>
-      <label class="ctl-group"><span class="ctl-label">Policy</span>
-        <select class="ctl" id="selPolicy">
-          <option value="rl_best">RL candidate · best val</option>
-          <option value="bc_neural">BC neural + mask</option>
-          <option value="rules">Rules baseline</option>
+      <select class="ctl mono" id="selSpeed" aria-label="Simulation speed" title="Simulation speed">
+        <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+        <option value="1">1×</option><option value="2">2×</option>
+        <option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+      </select>
+      <select class="ctl" id="selScenario" aria-label="Scenario" title="Scenario"><option value="">Loading…</option></select>
+      <label class="select-wrap" title="Policy">
+        <span class="select-display" id="policyDisplay">RL candidate</span>
+        <select class="select-native" id="selPolicy" aria-label="Policy">
+          <option value="rl_best">RL candidate — best validation</option>
+          <option value="bc_neural">BC neural — zero-padded + mechanics mask</option>
+          <option value="rules">Rules — hand-coded baseline</option>
         </select>
       </label>
       <span class="playback-spacer"></span>
       <span class="ep-status" id="epStatus">—</span>
       <span class="control-error" id="controlError"></span>
     </div>
-    <div class="telemetry" id="telemetryRow" title="Click to inspect agent">
-      <div class="tele-item"><span class="k">Decision</span><span class="v mono decision" id="tDecision">—</span></div>
-      <div class="tele-item"><span class="k">Health</span><span class="tele-health"><span class="meter hp" id="tHealthMeter"><div id="tHealthBar"></div></span><span class="v mono" id="tHealth">—</span></span></div>
-      <div class="tele-item"><span class="k">Stamina</span><span class="v mono" id="tStamina">—</span></div>
-      <div class="tele-item"><span class="k">Speed</span><span class="v mono" id="tSpeed">—</span></div>
-      <div class="tele-item"><span class="k">Posture</span><span class="v" id="tPosture">—</span></div>
-      <div class="tele-item"><span class="k">Carrying</span><span class="v" id="tCarrying">—</span></div>
-      <div class="tele-item"><span class="k">Extraction</span><span class="v mono" id="tExtDist">—</span></div>
-      <div class="tele-item"><span class="k">Position</span><span class="v mono" id="tPos">—</span></div>
-      <div class="tele-right">
-        <span class="run mono" id="tRun">—</span>
-        <span>val <span class="val" id="tVal">—</span></span>
-        <span>test <span class="val" id="tTest">—</span></span>
-        <a href="/experiments">Experiments →</a>
-      </div>
+    <div class="agent-strip" id="telemetryRow" title="Click to inspect agent">
+      <div class="metric-block"><span class="m-label">Decision</span><span class="m-value decision" id="tDecision">—</span></div>
+      <div class="metric-block"><span class="m-label">Health</span><span class="m-value health" id="tHealth">—</span><span class="meter hp" id="tHealthMeter"><div id="tHealthBar"></div></span></div>
+      <div class="metric-block"><span class="m-label">Speed</span><span class="m-value" id="tSpeed">—</span></div>
+      <div class="metric-block"><span class="m-label">Extraction</span><span class="m-value" id="tExtDist">—</span></div>
+    </div>
+    <div class="telemetry-footer">
+      <div class="run-summary"><span class="mono" id="tRun">—</span><span class="sep-dot">·</span><span>Val <span class="val" id="tVal">—</span></span><span class="sep-dot">·</span><span>Test <span class="val" id="tTest">—</span></span></div>
+      <a href="/experiments">Experiments →</a>
     </div>
   </main>
 </div>

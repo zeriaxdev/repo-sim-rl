@@ -88,7 +88,11 @@ function applyControlUI() {
   const sp = Number(state.controlDoc.speed);
   const ss = $("selSpeed");
   if ([...ss.options].some((o) => Number(o.value) === sp)) ss.value = String(sp);
-  if (state.controlDoc.policy) $("selPolicy").value = state.controlDoc.policy;
+  if (state.controlDoc.policy) {
+    $("selPolicy").value = state.controlDoc.policy;
+  }
+  const policyNames = { rl_best: "RL candidate", bc_neural: "BC neural", rules: "Rules baseline" };
+  $("policyDisplay").textContent = policyNames[state.controlDoc.policy || "rl_best"] || "RL candidate";
   const sc = $("selScenario");
   const want = state.controlDoc.scenario || "";
   if ([...sc.options].some((o) => o.value === want)) sc.value = want;
@@ -297,14 +301,14 @@ function updateConnection() {
   if (state.statusDoc && !state.statusError) {
     const on = !!state.statusDoc.worker_running;
     dot.className = "dot " + (on ? "on" : "off");
-    txt.textContent = on ? "Worker online" : "Worker offline";
+    txt.textContent = on ? "Online" : "Offline";
   } else if (state.statusDoc && state.statusError) {
     dot.className = "dot warn";
-    txt.textContent = "Status unavailable";
+    txt.textContent = "Cached";
   } else {
     const feedOk = state.lastSimOk && ageSeconds(state.lastSimOk) < 4;
     dot.className = "dot " + (feedOk ? "warn" : "off");
-    txt.textContent = feedOk ? "Feed online" : "Disconnected";
+    txt.textContent = feedOk ? "Online" : "Offline";
   }
   if (simStale || state.simError) dot.className = "dot warn";
   dot.closest(".conn").title = errors.length ? errors.join("\n") : "Connection status";
@@ -315,38 +319,34 @@ function updateTelemetry() {
   const sim = state.sim;
   const p = sim && sim.player;
   if (!p) {
-    for (const id of ["tDecision", "tHealth", "tStamina", "tSpeed", "tPosture", "tCarrying", "tExtDist", "tPos"]) $(id).textContent = "—";
+    for (const id of ["tDecision", "tHealth", "tSpeed", "tExtDist"]) $(id).textContent = "—";
     $("tHealthBar").style.width = "0%";
     return;
   }
   const hp = Number(p.hp ?? 0);
-  const sta = Number(p.stamina ?? 0);
   const ext = sim.extraction;
   const distExt = ext ? Math.hypot(p.x - ext[0], p.z - ext[1]) : null;
   $("tDecision").textContent = p.option || "—";
-  $("tHealth").textContent = hp.toFixed(1);
+  $("tHealth").textContent = `${hp >= 99.95 ? Math.round(hp) : hp.toFixed(1)} / 100`;
   $("tHealthBar").style.width = Math.max(0, Math.min(100, hp)) + "%";
   $("tHealthMeter").classList.toggle("low", hp < 40);
-  $("tStamina").textContent = sta.toFixed(2);
   $("tSpeed").textContent = Number(p.speed || 0).toFixed(2) + " m/s";
-  $("tPosture").textContent = p.crouching ? "Crouching" : (p.sprinting ? "Sprinting" : "Standing");
-  $("tCarrying").textContent = p.carrying ? "Yes" : "No";
   $("tExtDist").textContent = distExt === null ? "—" : distExt.toFixed(1) + " m";
-  $("tPos").textContent = `${Number(p.x).toFixed(2)}, ${Number(p.z).toFixed(2)} m`;
 }
-
 
 function updateTrainingInline() {
   const doc = state.statusDoc;
   if (!doc) {
     $("tRun").textContent = "unavailable";
+    $("tRun").title = state.statusError || "";
     $("tVal").textContent = "—";
     $("tTest").textContent = "—";
     return;
   }
   const st = doc.status || {};
   const runName = (doc.run_dir || "").split("/").pop() || "—";
-  $("tRun").textContent = runName + (state.statusError ? " (cached)" : "");
+  $("tRun").textContent = runName;
+  $("tRun").title = state.statusError ? `cached status: ${state.statusError}` : (doc.run_dir || "");
   $("tVal").textContent = fmt(st.best_eval_mean);
   const hasTest = st.test_eval_mean !== null && st.test_eval_mean !== undefined && Number.isFinite(Number(st.test_eval_mean));
   $("tTest").textContent = hasTest ? fmt(st.test_eval_mean) : "pending";
@@ -359,9 +359,9 @@ function updateEpisodeStatus() {
   const stale = ageSeconds(state.lastSimOk) > 4 ? " · stale" : "";
   if (sim.episode_done && sim.result) {
     const r = sim.result;
-    st.innerHTML = `Ep ${mono(sim.episode)} · <b>${r.alive ? "survived" : "died"}</b> · reward ${mono(fmt(r.reward))} · ${mono(Number(r.t || 0).toFixed(1) + "s")}${stale}`;
+    st.innerHTML = `Episode ${mono(sim.episode)} · <b>${r.alive ? "survived" : "died"}</b> · reward ${mono(fmt(r.reward))} · ${mono(Number(r.t || 0).toFixed(1) + "s")}${stale}`;
   } else {
-    st.innerHTML = `Ep ${mono(sim.episode)} · ${mono(Number(sim.t || 0).toFixed(1) + "s")} · ${esc(labelScenario(sim.scenario))} · ${mono(sim.player.option || "")}${stale}`;
+    st.innerHTML = `Episode ${mono(sim.episode)} · ${mono(Number(sim.t || 0).toFixed(1) + "s")} · ${esc(labelScenario(sim.scenario))}${stale}`;
   }
 }
 
@@ -448,7 +448,7 @@ async function init() {
   try {
     state.mapInfo = await fetchMapInfo();
     const fullLabel = state.mapInfo.map_label || (state.mapInfo.real_map ? "Real map" : "Synthetic map");
-    const shortLabel = fullLabel.split(" / ")[0];
+    const shortLabel = fullLabel.split(" / ")[0].replace(/^Level\s*-\s*/i, "");
     $("mapName").textContent = shortLabel;
     $("mapName").title = fullLabel;
   } catch (err) {
@@ -460,7 +460,7 @@ async function init() {
     const r = await fetchScenarios();
     state.scenarios = Array.isArray(r.scenarios) ? r.scenarios : [];
     const sel = $("selScenario");
-    sel.innerHTML = '<option value="">Auto (cycle)</option>' +
+    sel.innerHTML = '<option value="">Auto</option>' +
       state.scenarios.map((s) => `<option value="${esc(s)}">${esc(labelScenario(s))}</option>`).join("");
   } catch (err) {
     state.scenariosError = err.message;

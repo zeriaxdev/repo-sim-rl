@@ -4,10 +4,10 @@
 // footprint. Camera can rotate 90 degrees while preserving world coordinates.
 
 export const COLORS = {
-  bg: "#101214",
-  panel: "#1b1e20",
-  floor: "#313c43",
-  obstacle: "#1a2023",
+  bg: "#0f1113",
+  panel: "#1a1c1e",
+  floor: "#36434a",
+  obstacle: "#191d20",
   wall: "#33393e",
   text: "#dfe3e6",
   muted: "#8a949c",
@@ -89,7 +89,7 @@ export function computeWalkableGeometry(walls, size, cell) {
   }
   if (!freeCount) {
     return {
-      n, cell: c, freeCount: 0, wallRuns: [],
+      n, cell: c, freeCount: 0, wallRuns: [], boundarySegments: [],
       bounds: { xmin: 0, zmin: 0, xmax: n * c, zmax: n * c },
       runs: [[0, 0, n * c, n * c]], blocked,
     };
@@ -116,8 +116,20 @@ export function computeWalkableGeometry(walls, size, cell) {
       wallRuns.push([start * c, z * c, x * c, (z + 1) * c]);
     }
   }
+  // Boundary edges between free and blocked/outside cells (world coordinates).
+  const boundarySegments = [];
+  for (let z = 0; z < n; z++) {
+    for (let x = 0; x < n; x++) {
+      if (blocked[z * n + x]) continue;
+      const x0 = x * c, x1 = (x + 1) * c, z0 = z * c, z1 = (z + 1) * c;
+      if (!freeAt(x, z - 1)) boundarySegments.push([x0, z0, x1, z0]);
+      if (!freeAt(x, z + 1)) boundarySegments.push([x0, z1, x1, z1]);
+      if (!freeAt(x - 1, z)) boundarySegments.push([x0, z0, x0, z1]);
+      if (!freeAt(x + 1, z)) boundarySegments.push([x1, z0, x1, z1]);
+    }
+  }
   return {
-    n, cell: c, freeCount, blocked, runs, wallRuns,
+    n, cell: c, freeCount, blocked, runs, wallRuns, boundarySegments,
     bounds: { xmin: minx * c, zmin: minz * c, xmax: (maxx + 1) * c, zmax: (maxz + 1) * c },
   };
 }
@@ -268,6 +280,16 @@ export class MapRenderer {
     };
   }
 
+  snapPx(v) {
+    return Math.round(v * this.dpr) / this.dpr;
+  }
+
+  fillRectSnapped(x, y, w, h) {
+    const x0 = this.snapPx(x), y0 = this.snapPx(y);
+    const x1 = this.snapPx(x + w), y1 = this.snapPx(y + h);
+    if (x1 > x0 && y1 > y0) this.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+  }
+
   fit() {
     this.zoom = 1;
     this.panX = 0;
@@ -339,6 +361,7 @@ export class MapRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, cw, ch);
 
@@ -352,7 +375,7 @@ export class MapRenderer {
       ctx.fillStyle = COLORS.floor;
       for (const r of geom.runs) {
         const sr = this.screenRect(r[0], r[1], r[2], r[3]);
-        ctx.fillRect(sr.x, sr.y, Math.max(0.6, sr.w), Math.max(0.6, sr.h + 0.5));
+        this.fillRectSnapped(sr.x, sr.y, sr.w, sr.h);
       }
       if (opts.navmesh && geom.n) {
         const vb = this.viewBounds(geom.bounds);
@@ -360,7 +383,9 @@ export class MapRenderer {
         ctx.beginPath();
         for (const r of geom.runs) {
           const sr = this.screenRect(r[0], r[1], r[2], r[3]);
-          ctx.rect(sr.x, sr.y, Math.max(0.6, sr.w), Math.max(0.6, sr.h + 0.5));
+          const x0 = this.snapPx(sr.x), y0 = this.snapPx(sr.y);
+          const x1 = this.snapPx(sr.x + sr.w), y1 = this.snapPx(sr.y + sr.h);
+          if (x1 > x0 && y1 > y0) ctx.rect(x0, y0, x1 - x0, y1 - y0);
         }
         ctx.clip();
         ctx.strokeStyle = "rgba(200,215,225,0.18)";
@@ -386,8 +411,21 @@ export class MapRenderer {
         ctx.fillStyle = COLORS.obstacle;
         for (const w of geom.wallRuns) {
           const sr = this.screenRect(w[0], w[1], w[2], w[3]);
-          ctx.fillRect(sr.x, sr.y, Math.max(0.8, sr.w), Math.max(0.8, sr.h));
+          this.fillRectSnapped(sr.x, sr.y, sr.w, sr.h);
         }
+      }
+      // Thin navigable-boundary outline (actual free-cell edges).
+      if (geom.boundarySegments && geom.boundarySegments.length) {
+        ctx.strokeStyle = "rgba(198,216,226,0.34)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const seg of geom.boundarySegments) {
+          const [x1, y1] = this.toScreen(seg[0], seg[1]);
+          const [x2, y2] = this.toScreen(seg[2], seg[3]);
+          ctx.moveTo(this.snapPx(x1), this.snapPx(y1));
+          ctx.lineTo(this.snapPx(x2), this.snapPx(y2));
+        }
+        ctx.stroke();
       }
     }
 
@@ -411,7 +449,8 @@ export class MapRenderer {
     }
 
     const enemies = (sim && Array.isArray(sim.enemies)) ? sim.enemies : [];
-    const placed = [];
+    const markers = [];
+    let extLabel = null;
 
     // Vision cones: EnemyVision distance ~10 m, facing dot 0.4 / 0.6 crouch.
     if (opts.cones && sim && sim.player) {
@@ -432,13 +471,11 @@ export class MapRenderer {
         ctx.moveTo(ex, ey);
         ctx.arc(ex, ey, radius, center - half, center + half);
         ctx.closePath();
-        ctx.fillStyle = `rgba(${rgb},${isSel ? 0.14 : 0.045})`;
+        ctx.fillStyle = `rgba(${rgb},${isSel ? 0.15 : 0.055})`;
         ctx.fill();
-        if (isSel) {
-          ctx.strokeStyle = `rgba(${rgb},0.55)`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        }
+        ctx.strokeStyle = `rgba(${rgb},${isSel ? 0.6 : 0.26})`;
+        ctx.lineWidth = 1;
+        ctx.stroke();
       }
     }
 
@@ -472,10 +509,14 @@ export class MapRenderer {
       ctx.fillRect(-s / 2, -s / 2, s, s);
       ctx.strokeRect(-s / 2, -s / 2, s, s);
       ctx.restore();
-      const label = active
-        ? `Extraction · ${sim.extraction_state} ${Number(sim.extraction_t || 0).toFixed(1)}s`
-        : "Extraction";
-      this.placeLabel(ctx, label, x, y, 13, placed, true, "#f0be8c", sel);
+      extLabel = {
+        x, y,
+        text: active
+          ? `Extraction · ${sim.extraction_state} ${Number(sim.extraction_t || 0).toFixed(1)}s`
+          : "Extraction",
+        selected: sel,
+      };
+      markers.push({ x0: x - 12, x1: x + 12, y0: y - 12, y1: y + 12 });
     }
 
     const selectedIdx = selected && selected.kind === "enemy" ? selected.idx : -1;
@@ -522,6 +563,7 @@ export class MapRenderer {
         ctx.lineWidth = 1.25;
         ctx.stroke();
       }
+      markers.push({ x0: x - rad - 4, x1: x + rad + 4, y0: y - rad - 4, y1: y + rad + 4 });
     }
 
     // Agent
@@ -551,9 +593,14 @@ export class MapRenderer {
         ctx.lineWidth = 1;
         ctx.stroke();
       }
+      markers.push({ x0: x - rad - 4, x1: x + rad + 4, y0: y - rad - 4, y1: y + rad + 4 });
     }
 
-    // Labels: extraction/agent always; enemies for selection or labels layer.
+    // Labels avoid all entity markers first, then each other.
+    const placed = markers.slice();
+    if (opts.extraction && extLabel) {
+      this.placeLabel(ctx, extLabel.text, extLabel.x, extLabel.y, 13, placed, true, "#f0be8c", extLabel.selected);
+    }
     if (opts.labels || selected || (sim && sim.player)) {
       const order = [];
       if (selectedIdx >= 0 && enemies[selectedIdx]) order.push(selectedIdx);
@@ -564,14 +611,14 @@ export class MapRenderer {
         const [x, y] = this.toScreen(e.x, e.z);
         const rad = clamp(0.55 * scale, 7, 13);
         const isSel = i === selectedIdx;
-        this.placeLabel(ctx, TYPE_LABELS[e.type] || e.type, x, y, rad + 8, placed, isSel, enemyColor(e.type, e.alerted), isSel);
+        this.placeLabel(ctx, TYPE_LABELS[e.type] || e.type, x, y, rad + 9, placed, isSel, enemyColor(e.type, e.alerted), isSel);
       }
       if (sim && sim.player) {
         const p = sim.player;
         const [x, y] = this.toScreen(p.x, p.z);
         const sel = selected && selected.kind === "agent";
         const rad = clamp(0.45 * scale, 7, 10);
-        this.placeLabel(ctx, "Agent", x, y, rad + 8, placed, sel, "#8fe0b0", sel);
+        this.placeLabel(ctx, "Agent", x, y, rad + 9, placed, true, "#8fe0b0", sel);
       }
     }
 
@@ -606,14 +653,16 @@ export class MapRenderer {
     ctx.textAlign = "left";
     const tw = ctx.measureText(text).width;
     const candidates = [
-      [anchorX - tw / 2, anchorY - offset - 4],
-      [anchorX - tw / 2, anchorY + offset + 11],
-      [anchorX + offset + 4, anchorY + 3],
-      [anchorX - offset - tw - 4, anchorY + 3],
+      [anchorX - tw / 2, anchorY - offset - 6],
+      [anchorX - tw / 2, anchorY + offset + 12],
+      [anchorX + offset + 6, anchorY + 4],
+      [anchorX - offset - tw - 6, anchorY + 4],
+      [anchorX + offset * 0.6, anchorY - offset - 18],
+      [anchorX - offset * 0.6 - tw, anchorY - offset - 18],
     ];
     let fallback = null;
     for (const [x, y] of candidates) {
-      const box = { x0: x - 4, x1: x + tw + 4, y0: y - 11, y1: y + 4 };
+      const box = { x0: x - 6, x1: x + tw + 6, y0: y - 12, y1: y + 5 };
       const overlaps = placed.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
       if (overlaps) {
         if (!fallback) fallback = { x, y, box };
