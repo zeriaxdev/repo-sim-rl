@@ -1,318 +1,318 @@
 {
   "schema": "repo.gate_eval_report.v1",
-  "generated_at": "2026-12-24T09:15:44+02:00",
+  "generated_at": "2026-12-24T11:16:17+02:00",
   "candidate": "data/candidates/server_v7_best_b993e594.json",
   "candidate_sha256": "b993e594e6ad17f1f67dfd9b06efc8b83a1dda890ce07d20e7e1526ecda3fbc5",
   "bc": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
   "bc_sha256": "610b55ff1f4b6fdc53116a89040abd055e84af0c97faac16cd6bb668e036905a",
   "rules": "RulesPolicy",
   "seed_base": 500000,
-  "episodes_per_scenario": 50,
-  "episodes_total": 1500,
-  "elapsed_s": 22.05,
+  "episodes_per_scenario": 100,
+  "episodes_total": 3000,
+  "elapsed_s": 44.16,
   "per_scenario": {
     "trudge": {
       "candidate": {
-        "n": 50,
-        "survival": 0.92,
-        "delivered": 0.8,
-        "delivered_value": 1652.0,
-        "reward": 1.3538,
-        "avg_hp": 92.0,
-        "avg_t": 30.74
+        "n": 100,
+        "survival": 0.88,
+        "delivered": 0.76,
+        "delivered_value": 1289.0,
+        "reward": 1.1945,
+        "avg_hp": 88.0,
+        "avg_t": 30.49
       },
       "bc": {
-        "n": 50,
-        "survival": 0.84,
-        "delivered": 0.78,
-        "delivered_value": 1606.0,
-        "reward": 1.1556,
-        "avg_hp": 84.0,
-        "avg_t": 29.14
-      },
-      "rules": {
-        "n": 50,
+        "n": 100,
         "survival": 0.86,
         "delivered": 0.76,
-        "delivered_value": 1596.0,
-        "reward": 1.1521,
+        "delivered_value": 1272.0,
+        "reward": 1.1545,
         "avg_hp": 86.0,
-        "avg_t": 30.96
+        "avg_t": 30.16
+      },
+      "rules": {
+        "n": 100,
+        "survival": 0.85,
+        "delivered": 0.72,
+        "delivered_value": 1251.0,
+        "reward": 1.0478,
+        "avg_hp": 85.0,
+        "avg_t": 32.91
       },
       "cand_minus_bc_reward": {
-        "mean": 0.1982,
-        "lo": -0.003,
-        "hi": 0.4039
+        "mean": 0.04,
+        "lo": -0.0808,
+        "hi": 0.1647
       },
       "cand_minus_rules_reward": {
-        "mean": 0.2017,
-        "lo": 0.0018,
-        "hi": 0.4826
+        "mean": 0.1468,
+        "lo": 0.004,
+        "hi": 0.3227
       },
       "cand_minus_bc_survival": {
-        "mean": 0.08,
-        "lo": 0.02,
-        "hi": 0.16
+        "mean": 0.02,
+        "lo": -0.03,
+        "hi": 0.07
       },
       "cand_minus_rules_survival": {
-        "mean": 0.06,
-        "lo": 0.0,
-        "hi": 0.14
+        "mean": 0.03,
+        "lo": -0.02,
+        "hi": 0.08
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.02,
+        "mean": 0.0,
         "lo": -0.04,
-        "hi": 0.1
+        "hi": 0.04
       }
     },
     "robe": {
       "candidate": {
-        "n": 50,
-        "survival": 0.9,
-        "delivered": 0.88,
-        "delivered_value": 1142.0,
-        "reward": 1.4823,
-        "avg_hp": 90.0,
-        "avg_t": 26.22
+        "n": 100,
+        "survival": 0.84,
+        "delivered": 0.81,
+        "delivered_value": 1187.0,
+        "reward": 1.218,
+        "avg_hp": 84.0,
+        "avg_t": 27.83
       },
       "bc": {
-        "n": 50,
-        "survival": 0.8,
-        "delivered": 0.8,
-        "delivered_value": 1022.0,
-        "reward": 1.1112,
-        "avg_hp": 78.02,
-        "avg_t": 26.29
+        "n": 100,
+        "survival": 0.75,
+        "delivered": 0.75,
+        "delivered_value": 1116.0,
+        "reward": 0.9169,
+        "avg_hp": 74.01,
+        "avg_t": 26.05
       },
       "rules": {
-        "n": 50,
-        "survival": 0.86,
-        "delivered": 0.7,
-        "delivered_value": 964.0,
-        "reward": 1.0211,
-        "avg_hp": 86.0,
-        "avg_t": 35.62
+        "n": 100,
+        "survival": 0.83,
+        "delivered": 0.68,
+        "delivered_value": 1073.0,
+        "reward": 0.9202,
+        "avg_hp": 83.0,
+        "avg_t": 35.76
       },
       "cand_minus_bc_reward": {
-        "mean": 0.3711,
-        "lo": 0.0995,
-        "hi": 0.7181
+        "mean": 0.3011,
+        "lo": 0.1248,
+        "hi": 0.5094
       },
       "cand_minus_rules_reward": {
-        "mean": 0.4612,
-        "lo": 0.103,
-        "hi": 0.8317
+        "mean": 0.2978,
+        "lo": 0.0744,
+        "hi": 0.5255
       },
       "cand_minus_bc_survival": {
-        "mean": 0.1,
-        "lo": 0.02,
-        "hi": 0.18
+        "mean": 0.09,
+        "lo": 0.04,
+        "hi": 0.15
       },
       "cand_minus_rules_survival": {
-        "mean": 0.04,
+        "mean": 0.01,
         "lo": -0.06,
-        "hi": 0.14
+        "hi": 0.08
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.08,
+        "mean": 0.06,
         "lo": 0.02,
-        "hi": 0.16
+        "hi": 0.11
       }
     },
     "headman": {
       "candidate": {
-        "n": 50,
+        "n": 100,
         "survival": 0.94,
-        "delivered": 0.76,
-        "delivered_value": 1338.0,
-        "reward": 1.3088,
+        "delivered": 0.72,
+        "delivered_value": 1116.0,
+        "reward": 1.2228,
         "avg_hp": 94.0,
-        "avg_t": 33.41
+        "avg_t": 36.07
       },
       "bc": {
-        "n": 50,
-        "survival": 0.7,
-        "delivered": 0.7,
-        "delivered_value": 1272.0,
-        "reward": 0.7511,
-        "avg_hp": 70.0,
-        "avg_t": 18.95
+        "n": 100,
+        "survival": 0.69,
+        "delivered": 0.69,
+        "delivered_value": 1083.0,
+        "reward": 0.7071,
+        "avg_hp": 69.0,
+        "avg_t": 18.97
       },
       "rules": {
-        "n": 50,
+        "n": 100,
         "survival": 0.68,
         "delivered": 0.68,
-        "delivered_value": 1260.0,
-        "reward": 0.6744,
+        "delivered_value": 1077.0,
+        "reward": 0.6703,
         "avg_hp": 68.0,
-        "avg_t": 17.88
+        "avg_t": 17.91
       },
       "cand_minus_bc_reward": {
-        "mean": 0.5576,
-        "lo": 0.2147,
-        "hi": 0.9224
+        "mean": 0.5157,
+        "lo": 0.3072,
+        "hi": 0.7347
       },
       "cand_minus_rules_reward": {
-        "mean": 0.6344,
-        "lo": 0.2785,
-        "hi": 1.0182
+        "mean": 0.5525,
+        "lo": 0.3221,
+        "hi": 0.7874
       },
       "cand_minus_bc_survival": {
-        "mean": 0.24,
-        "lo": 0.12,
-        "hi": 0.36
+        "mean": 0.25,
+        "lo": 0.17,
+        "hi": 0.34
       },
       "cand_minus_rules_survival": {
         "mean": 0.26,
-        "lo": 0.14,
-        "hi": 0.38
+        "lo": 0.18,
+        "hi": 0.35
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.06,
+        "mean": 0.03,
         "lo": -0.02,
-        "hi": 0.16
+        "hi": 0.08
       }
     },
     "huntsman": {
       "candidate": {
-        "n": 50,
-        "survival": 0.88,
-        "delivered": 0.74,
-        "delivered_value": 892.0,
-        "reward": 1.1235,
-        "avg_hp": 83.2,
-        "avg_t": 33.18
+        "n": 100,
+        "survival": 0.89,
+        "delivered": 0.73,
+        "delivered_value": 986.0,
+        "reward": 1.1227,
+        "avg_hp": 84.2,
+        "avg_t": 33.76
       },
       "bc": {
-        "n": 50,
-        "survival": 0.66,
-        "delivered": 0.6,
-        "delivered_value": 712.0,
-        "reward": 0.4405,
-        "avg_hp": 61.2,
-        "avg_t": 22.16
+        "n": 100,
+        "survival": 0.65,
+        "delivered": 0.62,
+        "delivered_value": 863.0,
+        "reward": 0.4759,
+        "avg_hp": 62.6,
+        "avg_t": 20.53
       },
       "rules": {
-        "n": 50,
+        "n": 100,
         "survival": 0.64,
-        "delivered": 0.6,
-        "delivered_value": 678.0,
-        "reward": 0.4009,
-        "avg_hp": 60.4,
-        "avg_t": 21.02
+        "delivered": 0.62,
+        "delivered_value": 846.0,
+        "reward": 0.4554,
+        "avg_hp": 62.2,
+        "avg_t": 20.21
       },
       "cand_minus_bc_reward": {
-        "mean": 0.6829,
-        "lo": 0.3027,
-        "hi": 1.1086
+        "mean": 0.6468,
+        "lo": 0.3829,
+        "hi": 0.9179
       },
       "cand_minus_rules_reward": {
-        "mean": 0.7225,
-        "lo": 0.3323,
-        "hi": 1.1612
+        "mean": 0.6674,
+        "lo": 0.3868,
+        "hi": 0.9517
       },
       "cand_minus_bc_survival": {
-        "mean": 0.22,
-        "lo": 0.08,
-        "hi": 0.36
+        "mean": 0.24,
+        "lo": 0.15,
+        "hi": 0.34
       },
       "cand_minus_rules_survival": {
-        "mean": 0.24,
-        "lo": 0.12,
-        "hi": 0.38
+        "mean": 0.25,
+        "lo": 0.16,
+        "hi": 0.34
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.14,
-        "lo": 0.06,
-        "hi": 0.24
+        "mean": 0.11,
+        "lo": 0.04,
+        "hi": 0.18
       }
     },
     "snatcher": {
       "candidate": {
-        "n": 50,
+        "n": 100,
         "survival": 1.0,
-        "delivered": 0.68,
-        "delivered_value": 1418.0,
-        "reward": 1.2565,
+        "delivered": 0.67,
+        "delivered_value": 1070.0,
+        "reward": 1.2356,
         "avg_hp": 100.0,
-        "avg_t": 39.83
+        "avg_t": 40.31
       },
       "bc": {
-        "n": 50,
-        "survival": 0.96,
-        "delivered": 0.7,
-        "delivered_value": 1464.0,
-        "reward": 1.2231,
-        "avg_hp": 96.0,
-        "avg_t": 36.64
+        "n": 100,
+        "survival": 0.95,
+        "delivered": 0.67,
+        "delivered_value": 1098.0,
+        "reward": 1.141,
+        "avg_hp": 95.0,
+        "avg_t": 37.66
       },
       "rules": {
-        "n": 50,
-        "survival": 0.82,
-        "delivered": 0.7,
-        "delivered_value": 1464.0,
-        "reward": 0.9248,
-        "avg_hp": 74.6,
-        "avg_t": 28.08
+        "n": 100,
+        "survival": 0.81,
+        "delivered": 0.74,
+        "delivered_value": 1141.0,
+        "reward": 1.0076,
+        "avg_hp": 76.85,
+        "avg_t": 25.05
       },
       "cand_minus_bc_reward": {
-        "mean": 0.0334,
-        "lo": -0.0893,
-        "hi": 0.1853
+        "mean": 0.0945,
+        "lo": -0.0258,
+        "hi": 0.2198
       },
       "cand_minus_rules_reward": {
-        "mean": 0.3317,
-        "lo": 0.1075,
-        "hi": 0.5561
+        "mean": 0.2279,
+        "lo": 0.0482,
+        "hi": 0.4211
       },
       "cand_minus_bc_survival": {
-        "mean": 0.04,
-        "lo": 0.0,
+        "mean": 0.05,
+        "lo": 0.01,
         "hi": 0.1
       },
       "cand_minus_rules_survival": {
-        "mean": 0.18,
-        "lo": 0.08,
-        "hi": 0.3
+        "mean": 0.19,
+        "lo": 0.11,
+        "hi": 0.27
       },
       "cand_minus_bc_delivered": {
-        "mean": -0.02,
-        "lo": -0.06,
-        "hi": 0.0
+        "mean": 0.0,
+        "lo": -0.04,
+        "hi": 0.04
       }
     },
     "gnomes": {
       "candidate": {
-        "n": 50,
+        "n": 100,
         "survival": 1.0,
         "delivered": 1.0,
-        "delivered_value": 1494.0,
-        "reward": 1.9028,
-        "avg_hp": 94.0,
-        "avg_t": 22.39
+        "delivered_value": 1533.0,
+        "reward": 1.9024,
+        "avg_hp": 93.4,
+        "avg_t": 21.52
       },
       "bc": {
-        "n": 50,
+        "n": 100,
         "survival": 1.0,
         "delivered": 1.0,
-        "delivered_value": 1494.0,
-        "reward": 1.9018,
-        "avg_hp": 93.8,
-        "avg_t": 22.39
+        "delivered_value": 1533.0,
+        "reward": 1.8967,
+        "avg_hp": 92.3,
+        "avg_t": 21.6
       },
       "rules": {
-        "n": 50,
+        "n": 100,
         "survival": 1.0,
         "delivered": 1.0,
-        "delivered_value": 1494.0,
-        "reward": 1.9028,
-        "avg_hp": 94.0,
-        "avg_t": 22.39
+        "delivered_value": 1533.0,
+        "reward": 1.9024,
+        "avg_hp": 93.4,
+        "avg_t": 21.52
       },
       "cand_minus_bc_reward": {
-        "mean": 0.001,
-        "lo": 0.0,
-        "hi": 0.003
+        "mean": 0.0058,
+        "lo": 0.001,
+        "hi": 0.0121
       },
       "cand_minus_rules_reward": {
         "mean": 0.0,
@@ -337,236 +337,236 @@
     },
     "cleanup": {
       "candidate": {
-        "n": 50,
-        "survival": 0.74,
-        "delivered": 0.72,
-        "delivered_value": 988.0,
-        "reward": 0.8002,
-        "avg_hp": 66.0,
-        "avg_t": 26.93
+        "n": 100,
+        "survival": 0.7,
+        "delivered": 0.66,
+        "delivered_value": 1037.0,
+        "reward": 0.6101,
+        "avg_hp": 64.4,
+        "avg_t": 29.79
       },
       "bc": {
-        "n": 50,
-        "survival": 0.6,
-        "delivered": 0.56,
-        "delivered_value": 830.0,
-        "reward": 0.2256,
-        "avg_hp": 58.4,
-        "avg_t": 29.45
+        "n": 100,
+        "survival": 0.57,
+        "delivered": 0.51,
+        "delivered_value": 896.0,
+        "reward": 0.0604,
+        "avg_hp": 55.4,
+        "avg_t": 31.52
       },
       "rules": {
-        "n": 50,
-        "survival": 0.62,
-        "delivered": 0.62,
-        "delivered_value": 934.0,
-        "reward": 0.4106,
-        "avg_hp": 62.0,
-        "avg_t": 23.14
+        "n": 100,
+        "survival": 0.55,
+        "delivered": 0.55,
+        "delivered_value": 975.0,
+        "reward": 0.1264,
+        "avg_hp": 55.0,
+        "avg_t": 24.52
       },
       "cand_minus_bc_reward": {
-        "mean": 0.5746,
-        "lo": 0.1411,
-        "hi": 1.0043
+        "mean": 0.5497,
+        "lo": 0.271,
+        "hi": 0.8684
       },
       "cand_minus_rules_reward": {
-        "mean": 0.3896,
-        "lo": 0.0304,
-        "hi": 0.7998
+        "mean": 0.4837,
+        "lo": 0.2331,
+        "hi": 0.7616
       },
       "cand_minus_bc_survival": {
-        "mean": 0.14,
-        "lo": 0.04,
-        "hi": 0.26
+        "mean": 0.13,
+        "lo": 0.05,
+        "hi": 0.21
       },
       "cand_minus_rules_survival": {
-        "mean": 0.12,
-        "lo": 0.02,
-        "hi": 0.22
+        "mean": 0.15,
+        "lo": 0.08,
+        "hi": 0.23
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.16,
-        "lo": 0.04,
-        "hi": 0.28
+        "mean": 0.15,
+        "lo": 0.08,
+        "hi": 0.23
       }
     },
     "mixed": {
       "candidate": {
-        "n": 50,
-        "survival": 0.86,
-        "delivered": 0.76,
-        "delivered_value": 1286.0,
-        "reward": 1.1434,
-        "avg_hp": 83.0,
-        "avg_t": 28.87
+        "n": 100,
+        "survival": 0.9,
+        "delivered": 0.8,
+        "delivered_value": 1218.0,
+        "reward": 1.2949,
+        "avg_hp": 85.3,
+        "avg_t": 28.88
       },
       "bc": {
-        "n": 50,
-        "survival": 0.68,
-        "delivered": 0.68,
-        "delivered_value": 1244.0,
-        "reward": 0.6477,
-        "avg_hp": 63.8,
-        "avg_t": 19.76
+        "n": 100,
+        "survival": 0.75,
+        "delivered": 0.75,
+        "delivered_value": 1183.0,
+        "reward": 0.9235,
+        "avg_hp": 70.8,
+        "avg_t": 19.84
       },
       "rules": {
-        "n": 50,
-        "survival": 0.64,
-        "delivered": 0.64,
-        "delivered_value": 1222.0,
-        "reward": 0.5044,
-        "avg_hp": 62.2,
-        "avg_t": 18.19
+        "n": 100,
+        "survival": 0.72,
+        "delivered": 0.72,
+        "delivered_value": 1167.0,
+        "reward": 0.8155,
+        "avg_hp": 69.6,
+        "avg_t": 18.84
       },
       "cand_minus_bc_reward": {
-        "mean": 0.4957,
-        "lo": 0.1972,
-        "hi": 0.8323
+        "mean": 0.3714,
+        "lo": 0.1577,
+        "hi": 0.591
       },
       "cand_minus_rules_reward": {
-        "mean": 0.6389,
-        "lo": 0.3093,
-        "hi": 1.0267
+        "mean": 0.4794,
+        "lo": 0.2516,
+        "hi": 0.7589
       },
       "cand_minus_bc_survival": {
-        "mean": 0.18,
+        "mean": 0.15,
         "lo": 0.08,
-        "hi": 0.3
+        "hi": 0.23
       },
       "cand_minus_rules_survival": {
-        "mean": 0.22,
-        "lo": 0.12,
-        "hi": 0.34
+        "mean": 0.18,
+        "lo": 0.11,
+        "hi": 0.26
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.08,
-        "lo": 0.02,
-        "hi": 0.16
-      }
-    },
-    "hard_mix": {
-      "candidate": {
-        "n": 50,
-        "survival": 0.56,
-        "delivered": 0.32,
-        "delivered_value": 388.0,
-        "reward": -0.3617,
-        "avg_hp": 50.9,
-        "avg_t": 36.08
-      },
-      "bc": {
-        "n": 50,
-        "survival": 0.46,
-        "delivered": 0.28,
-        "delivered_value": 352.0,
-        "reward": -0.6281,
-        "avg_hp": 42.1,
-        "avg_t": 32.55
-      },
-      "rules": {
-        "n": 50,
-        "survival": 0.36,
-        "delivered": 0.28,
-        "delivered_value": 358.0,
-        "reward": -0.8081,
-        "avg_hp": 30.1,
-        "avg_t": 23.53
-      },
-      "cand_minus_bc_reward": {
-        "mean": 0.2664,
-        "lo": 0.059,
-        "hi": 0.5264
-      },
-      "cand_minus_rules_reward": {
-        "mean": 0.4464,
-        "lo": 0.2087,
-        "hi": 0.7104
-      },
-      "cand_minus_bc_survival": {
-        "mean": 0.1,
-        "lo": 0.0,
-        "hi": 0.2
-      },
-      "cand_minus_rules_survival": {
-        "mean": 0.2,
-        "lo": 0.1,
-        "hi": 0.32
-      },
-      "cand_minus_bc_delivered": {
-        "mean": 0.04,
+        "mean": 0.05,
         "lo": 0.0,
         "hi": 0.1
       }
     },
-    "actual_map_roster": {
+    "hard_mix": {
       "candidate": {
-        "n": 50,
-        "survival": 0.84,
-        "delivered": 0.54,
-        "delivered_value": 976.0,
-        "reward": 0.6432,
-        "avg_hp": 83.3,
-        "avg_t": 42.77
+        "n": 100,
+        "survival": 0.6,
+        "delivered": 0.37,
+        "delivered_value": 555.0,
+        "reward": -0.1735,
+        "avg_hp": 55.15,
+        "avg_t": 34.92
       },
       "bc": {
-        "n": 50,
-        "survival": 0.48,
-        "delivered": 0.48,
-        "delivered_value": 934.0,
-        "reward": -0.1497,
-        "avg_hp": 47.0,
-        "avg_t": 21.57
+        "n": 100,
+        "survival": 0.52,
+        "delivered": 0.36,
+        "delivered_value": 542.0,
+        "reward": -0.3486,
+        "avg_hp": 47.5,
+        "avg_t": 31.37
       },
       "rules": {
-        "n": 50,
-        "survival": 0.48,
-        "delivered": 0.48,
-        "delivered_value": 934.0,
-        "reward": -0.1336,
-        "avg_hp": 48.0,
-        "avg_t": 17.87
+        "n": 100,
+        "survival": 0.45,
+        "delivered": 0.35,
+        "delivered_value": 536.0,
+        "reward": -0.5001,
+        "avg_hp": 37.85,
+        "avg_t": 24.46
       },
       "cand_minus_bc_reward": {
-        "mean": 0.7929,
-        "lo": 0.4095,
-        "hi": 1.1731
+        "mean": 0.1751,
+        "lo": 0.0214,
+        "hi": 0.3456
       },
       "cand_minus_rules_reward": {
-        "mean": 0.7768,
-        "lo": 0.3412,
-        "hi": 1.2032
+        "mean": 0.3266,
+        "lo": 0.1549,
+        "hi": 0.5094
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.08,
+        "lo": 0.01,
+        "hi": 0.15
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.15,
+        "lo": 0.07,
+        "hi": 0.23
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.01,
+        "lo": -0.02,
+        "hi": 0.05
+      }
+    },
+    "actual_map_roster": {
+      "candidate": {
+        "n": 100,
+        "survival": 0.87,
+        "delivered": 0.54,
+        "delivered_value": 847.0,
+        "reward": 0.6951,
+        "avg_hp": 85.1,
+        "avg_t": 43.98
+      },
+      "bc": {
+        "n": 100,
+        "survival": 0.51,
+        "delivered": 0.51,
+        "delivered_value": 826.0,
+        "reward": -0.0265,
+        "avg_hp": 50.5,
+        "avg_t": 21.33
+      },
+      "rules": {
+        "n": 100,
+        "survival": 0.54,
+        "delivered": 0.54,
+        "delivered_value": 844.0,
+        "reward": 0.1034,
+        "avg_hp": 54.0,
+        "avg_t": 18.88
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.7216,
+        "lo": 0.4755,
+        "hi": 0.9684
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.5917,
+        "lo": 0.3285,
+        "hi": 0.8705
       },
       "cand_minus_bc_survival": {
         "mean": 0.36,
-        "lo": 0.22,
-        "hi": 0.5
+        "lo": 0.26,
+        "hi": 0.45
       },
       "cand_minus_rules_survival": {
-        "mean": 0.36,
-        "lo": 0.22,
-        "hi": 0.5
+        "mean": 0.33,
+        "lo": 0.24,
+        "hi": 0.43
       },
       "cand_minus_bc_delivered": {
-        "mean": 0.06,
+        "mean": 0.03,
         "lo": -0.02,
-        "hi": 0.14
+        "hi": 0.09
       }
     }
   },
   "aggregate": {
     "cand_minus_bc_reward": {
-      "mean": 0.3974,
+      "mean": 0.3422,
       "scenarios_candidate_better": 10
     },
     "cand_minus_bc_survival": {
-      "mean": 0.146,
+      "mean": 0.137,
       "worst_scenario": 0.0
     },
     "cand_minus_rules_reward": {
-      "mean": 0.4603,
+      "mean": 0.3774,
       "scenarios_candidate_better": 9
     },
     "cand_minus_rules_survival": {
-      "mean": 0.168,
+      "mean": 0.155,
       "worst_scenario": 0.0
     }
   },
@@ -581,186 +581,186 @@
       {
         "name": "candidate.actual_map_roster.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.cleanup.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.gnomes.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.hard_mix.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.headman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.huntsman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.mixed.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.robe.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.snatcher.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "candidate.trudge.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.actual_map_roster.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.cleanup.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.gnomes.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.hard_mix.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.headman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.huntsman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.mixed.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.robe.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.snatcher.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "bc.trudge.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.actual_map_roster.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.cleanup.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.gnomes.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.hard_mix.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.headman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.huntsman.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.mixed.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.robe.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.snatcher.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       },
       {
         "name": "rules.trudge.sample_size",
         "pass": false,
-        "detail": "n=50 < required 1000"
+        "detail": "n=100 < required 1000"
       }
     ],
     "reasons": [
       "scenario_sets_match: 10 scenarios",
-      "candidate.actual_map_roster.sample_size: n=50 < required 1000",
-      "candidate.cleanup.sample_size: n=50 < required 1000",
-      "candidate.gnomes.sample_size: n=50 < required 1000",
-      "candidate.hard_mix.sample_size: n=50 < required 1000",
-      "candidate.headman.sample_size: n=50 < required 1000",
-      "candidate.huntsman.sample_size: n=50 < required 1000",
-      "candidate.mixed.sample_size: n=50 < required 1000",
-      "candidate.robe.sample_size: n=50 < required 1000",
-      "candidate.snatcher.sample_size: n=50 < required 1000",
-      "candidate.trudge.sample_size: n=50 < required 1000",
-      "bc.actual_map_roster.sample_size: n=50 < required 1000",
-      "bc.cleanup.sample_size: n=50 < required 1000",
-      "bc.gnomes.sample_size: n=50 < required 1000",
-      "bc.hard_mix.sample_size: n=50 < required 1000",
-      "bc.headman.sample_size: n=50 < required 1000",
-      "bc.huntsman.sample_size: n=50 < required 1000",
-      "bc.mixed.sample_size: n=50 < required 1000",
-      "bc.robe.sample_size: n=50 < required 1000",
-      "bc.snatcher.sample_size: n=50 < required 1000",
-      "bc.trudge.sample_size: n=50 < required 1000",
-      "rules.actual_map_roster.sample_size: n=50 < required 1000",
-      "rules.cleanup.sample_size: n=50 < required 1000",
-      "rules.gnomes.sample_size: n=50 < required 1000",
-      "rules.hard_mix.sample_size: n=50 < required 1000",
-      "rules.headman.sample_size: n=50 < required 1000",
-      "rules.huntsman.sample_size: n=50 < required 1000",
-      "rules.mixed.sample_size: n=50 < required 1000",
-      "rules.robe.sample_size: n=50 < required 1000",
-      "rules.snatcher.sample_size: n=50 < required 1000",
-      "rules.trudge.sample_size: n=50 < required 1000"
+      "candidate.actual_map_roster.sample_size: n=100 < required 1000",
+      "candidate.cleanup.sample_size: n=100 < required 1000",
+      "candidate.gnomes.sample_size: n=100 < required 1000",
+      "candidate.hard_mix.sample_size: n=100 < required 1000",
+      "candidate.headman.sample_size: n=100 < required 1000",
+      "candidate.huntsman.sample_size: n=100 < required 1000",
+      "candidate.mixed.sample_size: n=100 < required 1000",
+      "candidate.robe.sample_size: n=100 < required 1000",
+      "candidate.snatcher.sample_size: n=100 < required 1000",
+      "candidate.trudge.sample_size: n=100 < required 1000",
+      "bc.actual_map_roster.sample_size: n=100 < required 1000",
+      "bc.cleanup.sample_size: n=100 < required 1000",
+      "bc.gnomes.sample_size: n=100 < required 1000",
+      "bc.hard_mix.sample_size: n=100 < required 1000",
+      "bc.headman.sample_size: n=100 < required 1000",
+      "bc.huntsman.sample_size: n=100 < required 1000",
+      "bc.mixed.sample_size: n=100 < required 1000",
+      "bc.robe.sample_size: n=100 < required 1000",
+      "bc.snatcher.sample_size: n=100 < required 1000",
+      "bc.trudge.sample_size: n=100 < required 1000",
+      "rules.actual_map_roster.sample_size: n=100 < required 1000",
+      "rules.cleanup.sample_size: n=100 < required 1000",
+      "rules.gnomes.sample_size: n=100 < required 1000",
+      "rules.hard_mix.sample_size: n=100 < required 1000",
+      "rules.headman.sample_size: n=100 < required 1000",
+      "rules.huntsman.sample_size: n=100 < required 1000",
+      "rules.mixed.sample_size: n=100 < required 1000",
+      "rules.robe.sample_size: n=100 < required 1000",
+      "rules.snatcher.sample_size: n=100 < required 1000",
+      "rules.trudge.sample_size: n=100 < required 1000"
     ]
   },
   "notes": [

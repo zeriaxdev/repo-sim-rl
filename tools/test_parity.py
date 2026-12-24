@@ -270,6 +270,18 @@ def test_shadow_sim_pipeline_end_to_end():
         assert doc["candidate_sha256"]
 
 
+def test_csharp_adapter_spec_covers_all_features_and_gates():
+    spec = ROOT / "docs" / "CSHARP_ADAPTER_SPEC.md"
+    assert spec.exists()
+    txt = spec.read_text()
+    for name in S.FEATURE_NAMES:
+        assert f"`{name}`" in txt, f"missing feature in C# adapter spec: {name}"
+    for opt in S.OPTIONS:
+        assert opt in txt, f"missing option in spec: {opt}"
+    for phrase in ("CLASS_COVER", "CLASS_LOOKUNDER", "CROUCH_FREEZE", "0.35 s", "feature_parity_fixtures.json"):
+        assert phrase in txt, f"missing spec detail: {phrase}"
+
+
 def test_report_generation_sections():
     with tempfile.TemporaryDirectory() as td:
         args = Namespace(episodes=str(LP.DEFAULT_HUMAN), policy=str(Path(td) / "missing.json"),

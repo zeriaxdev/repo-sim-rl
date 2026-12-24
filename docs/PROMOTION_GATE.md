@@ -11,7 +11,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
 | Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
 | Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
-| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha b993e594 (eval_mean 1.069 @129,600 eps) vs BC vs Rules, 50 paired held-out seeds/scenario (1500 eps, 22.1s). Better than BC on **10/10** scenarios and rules on 9/10 (gnomes ties); Δreward +0.397 vs BC / +0.460 vs rules; Δsurvival +0.146 / +0.168; worst-scenario survival drop 0.0; hard_mix still negative (-.362) but above BC (-.628)/rules (-.808). Gate still fails closed on n=50<1000, held-out maps, parity, shadow. |
+| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha b993e594 (eval_mean 1.069 @129,600 eps) vs BC vs Rules, **100 paired held-out seeds/scenario** (3000 eps, 44.2s). Better than BC on **10/10** scenarios and rules on 9/10 (gnomes tie); Δreward +0.342 vs BC / +0.377 vs rules; Δsurvival +0.137 / +0.155; worst-scenario survival drop 0.0; hard_mix still negative (-.173) but above BC (-.349)/rules (-.500); trudge vs BC CI crosses 0. Gate still fails closed on n=100<1000, held-out maps, parity, shadow. |
 
 ## Promotion stages
 
@@ -26,7 +26,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
    - loot dropped/dist and extraction active/timer
 2. Bump the live C# accepted schema/feature count only after parity tests pass. The C# loader must reject unknown `feature_schema_version` / `feature_count`.
 3. Port `rank_threats`/`danger_score` + enemy alias/class tables, feature semantics (units, clipping, heading, `closing` time window, unseen/attack timers, extraction timer; feature 5 uses `alerted` while `t2_chasing` uses `is_chasing()`), exact `veto()` mask, masked argmax/all-masked→0, 0.35 s hold and reset rules, and option execution (cover choice, FLEE loot drops, CONTINUE loot recovery).
-4. Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 single-state cases across all 8 enemy types + 4 multi-decision sequences of up to 20 steps each from hard_mix/mixed/cleanup/huntsman, with `t`/`dt`, raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick sequences include consecutive decision inputs to exercise timers/`closing`/0.35 s hold on the live adapter; the adapter must apply its own per-tick state updates between logged rows.
+4. Follow `docs/CSHARP_ADAPTER_SPEC.md` (exact policy loading, threat ranking, 44 feature formulas, veto mask order, 0.35 s hold and option execution). Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 single-state cases across all 8 enemy types + 4 multi-decision sequences of up to 20 steps each from hard_mix/mixed/cleanup/huntsman, with `t`/`dt`, raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick sequences include consecutive decision inputs to exercise timers/`closing`/0.35 s hold on the live adapter; the adapter must apply its own per-tick state updates between logged rows.
 4. Run `python tools/live_parity.py --write` and review parity gaps. Required before shadow: schema gate accepted + no unexplained parity outlier.
 
 ### 1. Held-out simulator evaluation gate
@@ -94,7 +94,7 @@ python tools/human_track_parity.py --max-mb 200 --write
 
 # Paired held-out gate evaluation (candidate vs BC vs RulesPolicy, bootstrap CIs):
 curl -s https://reposim.s8u5a990.dollardeploy.app/api/best_policy -o /tmp/candidate.json
-python tools/gate_eval.py --candidate /tmp/candidate.json --episodes 20 --seed-base 500000 --write
+python tools/gate_eval.py --candidate /tmp/candidate.json --episodes 100 --seed-base 500000 --write
 # Note: pilot runs below 1000 paired episodes/scenario fail closed by design.
 ```
 
