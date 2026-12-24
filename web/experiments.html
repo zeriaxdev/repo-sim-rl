@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RepoSim · Experiments</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%231c2023'/%3E%3Cpath d='M3 3h10v10H3z' fill='none' stroke='%238aa7bb' stroke-width='1.5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+<header class="topbar">
+  <a class="brand" href="/">RepoSim</a>
+  <span class="sep"></span>
+  <span class="mapname" id="dataAsOf">Desert</span>
+  <nav class="nav">
+    <a href="/">Simulation</a>
+    <a href="/experiments" class="active">Experiments</a>
+    <a href="/experiments#environment">Environment</a>
+  </nav>
+  <span class="conn"><i class="dot" id="dataStatusDot"></i><span class="txt" id="dataStatusText">loading</span></span>
+</header>
+
+<main class="page">
+  <h1>Experiments</h1>
+  <div class="submeta" id="dataMeta">Loading experiment data…</div>
+  <div class="notice error" id="dataError" style="display:none"></div>
+  <div class="notice warn" id="staleNotice" style="display:none"></div>
+
+  <section class="section" id="current-run">
+    <h2>Current run</h2>
+    <div class="summary-grid" id="summaryGrid">
+      <div class="summary-cell"><div class="k">data</div><div class="v muted">loading</div></div>
+    </div>
+    <p class="small" id="summaryNote" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="section" id="policy-evaluation">
+    <h2>Policy evaluation</h2>
+    <div class="notice" id="protocolNote"></div>
+    <h3>Validation and held-out test — current run</h3>
+    <div class="chart-panel" id="evalChartPanel">
+      <div id="evalChart"><div class="empty">Loading…</div></div>
+      <div class="chart-legend" id="evalChartLegend"></div>
+    </div>
+    <p class="small" id="evalChartNote" style="margin:6px 0 0"></p>
+    <h3>Experiment history</h3>
+    <div class="notice" id="historyNote"></div>
+    <div class="table-wrap" id="historyTable" style="margin-top:8px"></div>
+  </section>
+
+  <section class="section" id="scenario-evaluation">
+    <h2>Scenario evaluation</h2>
+    <div class="small" id="scenarioMeta" style="margin-bottom:8px"></div>
+    <div id="scenarioTables"></div>
+  </section>
+
+  <section class="section" id="live-trials">
+    <h2>Live game trials</h2>
+    <div id="liveContent"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="section" id="methodology">
+    <h2>Methodology</h2>
+    <div id="methodologyContent"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="section" id="environment">
+    <h2>Environment</h2>
+    <div id="environmentContent"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="section" id="limitations">
+    <h2>Limitations</h2>
+    <ul class="limits" id="limitationsList"><li>Loading…</li></ul>
+  </section>
+
+  <section class="section" id="diagnostics">
+    <h2>Worker diagnostics</h2>
+    <details class="diag-details">
+      <summary>Worker and showcase log tails</summary>
+      <div class="diag-body" id="diagContent">Loading…</div>
+    </details>
+  </section>
+
+  <section class="section" id="development-log">
+    <h2>Development log</h2>
+    <div id="devLog"><div class="empty">Loading…</div></div>
+  </section>
+
+  <div class="page-footer" id="pageFooter"></div>
+</main>
+</div>
+
+<script type="module" src="/experiments.js"></script>
+</body>
+</html>

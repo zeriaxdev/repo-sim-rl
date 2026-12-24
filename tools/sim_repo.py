@@ -1033,6 +1033,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                            "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint),
                            "stamina": round(stamina, 2), "option": OPTIONS[opt], "speed": round(speed, 2)},
                 "enemies": [{"type": e["type"], "x": round(e["x"], 2), "z": round(e["z"], 2),
+                             "heading": round(float(e.get("heading", 0.0)), 3),
                              "alerted": bool(e["alerted"]), "aiming": bool(e["aiming"]),
                              "state": e.get("state", ""),
                              "dist": round(math.hypot(e["x"] - px, e["z"] - pz), 1)} for e in enemies],
