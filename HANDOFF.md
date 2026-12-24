@@ -1,5 +1,15 @@
 # repo-sim-rl — handoff / Claude continuation notes (2026-12-23)
 
+## Update 2026-12-24 (v4) — Claude consultation #1 fixes
+- See `CLAUDE_CONSULTATIONS.md` for full prompt/response history (Claude Opus 5.6).
+- Fixed undefined `ez` NameError in random spawn fallback.
+- Per-episode enemy RNG now seeded from episode RNG (not spawn position) so enemy gains/roam/attacks vary per seed.
+- Real-map enemy placement now shuffles real NavMesh candidate spawn points (6-20 m from player, >3 m from extraction) instead of always `spawn_pts[i % n]`.
+- Dropped loot is recoverable: FLEE/Snatcher drop creates `{x,z,value}` world object; CONTINUE/GRAB_THROW walks back and re-grabs it; extraction clears it.
+- `veto` look-under FLEE only when alerted or within `max(4.0, rng+2.0)` — lets Trudge/Robe deliveries happen after hiding/fleeing.
+- Held-out test eval seeds (`500000+`, reported `test_eval_mean/test_eval` every 5 evals, never used for best selection); validation remains `9100+`.
+- EVAL_VERSION=4, fresh `server_v4` run; base eval dropped sharply as expected (older eval was too deterministic). Local quick run: base −0.896, still learning slowly; next work is #4 perception schema + #3 PPO/GAE + #5 live-log parity/shadow/canary.
+
 ## Update 2026-12-24 — remaining enemies ported (eval_version 3, run server_v3)
 - Added `tools/repo_enemies_extra.py` with ported state machines + `VisionModel`:
   - `RobeSM` from `EnemyRobe.cs` (Spawn/Idle/Roam/Investigate/TargetPlayer/Attack/SeekPlayer/LookUnder*/Leave; timers 2-5, 5, 2+2+5+2+2, 20; idle-break 45-90 s)

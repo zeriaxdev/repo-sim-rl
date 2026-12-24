@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 3  # v3: all remaining enemies ported from decompiled SMs/vision
+EVAL_VERSION = 4  # v4: randomized real-map enemy spawns/episode RNG + loot recovery
 
 
 def scenario_weights():
@@ -156,7 +156,7 @@ class RLPolicy:
         np.clip(self.W1, -8, 8, out=self.W1); np.clip(self.W2, -8, 8, out=self.W2)
         np.clip(self.b1, -8, 8, out=self.b1); np.clip(self.b2, -8, 8, out=self.b2)
 
-    def deterministic_eval(self, episodes=20):
+    def deterministic_eval(self, episodes=20, seed_base=9100):
         """Robust held-out deterministic eval (fixed seeds, same for base/RL)."""
         self.sample_mode = False
         out = {}
@@ -164,7 +164,7 @@ class RLPolicy:
             for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
                 rs = []
                 for i in range(max(1, episodes)):
-                    r = S.run_episode(9100 + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=60.0)
+                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=60.0)
                     rs.append(r)
                 out[name] = {
                     "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
@@ -216,6 +216,7 @@ def main():
     ap.add_argument("--rollback-delta", type=float, default=0.12)
     ap.add_argument("--eval-every", type=int, default=40)
     ap.add_argument("--eval-episodes", type=int, default=20)
+    ap.add_argument("--test-every", type=int, default=5, help="run held-out test eval every N eval rounds (0=off)")
     ap.add_argument("--save-every", type=int, default=10)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--resume", action="store_true")
@@ -265,6 +266,8 @@ def main():
     last_status = 0.0
     last_eval_mean = None
     last_eval = None
+    last_test_eval_mean = None
+    last_test_eval = None
     train_reward_ema = 0.0
     best_params = None
     best_eval_obj = None
@@ -291,6 +294,7 @@ def main():
         doc = policy.to_doc({"episodes": episodes_done,
                              "eval_mean": round(last_eval_mean if last_eval_mean is not None else init_eval_mean, 4),
                              "base_eval_mean": round(base_mean, 4), "best_eval_mean": round(best_eval, 4),
+                             "test_eval_mean": round(last_test_eval_mean, 4) if last_test_eval_mean is not None else None,
                              "eval_version": EVAL_VERSION, "eval_episodes": args.eval_episodes})
         (run / "latest_policy.json").write_text(json.dumps(doc))
         (run / "latest_policy.md").write_text(
@@ -323,6 +327,8 @@ def main():
                   "best_eval_mean": round(best_eval, 4),
                   "last_eval_mean": round(last_eval_mean, 4) if last_eval_mean is not None else None,
                   "eval": last_eval,
+                  "test_eval_mean": round(last_test_eval_mean, 4) if last_test_eval_mean is not None else None,
+                  "test_eval": last_test_eval,
                   "train_reward_ema": round(train_reward_ema, 4),
                   "scenario_weights": weights,
                   "base_eval": base_eval,
@@ -386,6 +392,10 @@ def main():
                     last_eval = best_eval_obj
                 print(f"ROLLBACK batch {batch_idx} eval={ev_mean:+.3f} < best {best_eval:+.3f} - {args.rollback_delta:.2f}; reverted to best", flush=True)
             print(f"EVAL batch {batch_idx} mean={ev_mean:+.3f} (base {base_mean:+.3f}, best {best_eval:+.3f}) eps={episodes_done}", flush=True)
+            if args.test_every > 0 and (batch_idx // max(1, args.eval_every)) % args.test_every == 0:
+                tmean, tev = policy.deterministic_eval(args.eval_episodes, seed_base=500000)
+                last_test_eval_mean, last_test_eval = tmean, tev
+                print(f"TEST batch {batch_idx} mean={tmean:+.3f} (held-out seeds; not used for selection)", flush=True)
             save()
         elif batch_idx % args.save_every == 0:
             save()

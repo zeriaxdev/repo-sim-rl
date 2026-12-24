@@ -478,6 +478,8 @@ def veto(opt, enemy, state, env, threat_dist):
     look = nm in CLASS_LOOKUNDER
     cover_avail = bool(env.get("cover_available", False))
     hard_explosive = spec["explosive"] and threat_dist <= 7.5
+    alerted = bool(enemy.get("alerted"))
+    los_now = bool(env.get("los", True))
     if nm == "gnome":
         # In range while empty-handed: grab & throw (option 4). Otherwise allow
         # CONTINUE or FLEE (even while carrying: FLEE doesn't drop the item for
@@ -485,9 +487,11 @@ def veto(opt, enemy, state, env, threat_dist):
         if (not carrying) and threat_dist <= 2.35:
             return (4 if opt == 4 else 0), "gnome_rule"
         return (opt if opt in (0, 3) else 0), "gnome_rule"
-    if look and opt != 3: return 3, "veto_lookunder"
-    los_now = bool(env.get("los", True))
-    alerted = bool(enemy.get("alerted"))
+    # Look-under enemies (Trudge/Robe): only force FLEE when alerted or close
+    # enough to swing; otherwise allow CONTINUE so the bot can carry loot past
+    # an unaware enemy instead of permanently abandoning it.
+    if look and opt != 3 and (alerted or threat_dist <= max(4.0, spec["rng"] + 2.0)):
+        return 3, "veto_lookunder"
     if hard_explosive:
         # Cover is the counter-play; never allow freezing in the open.
         if opt == 3: return 3, "net"
@@ -547,12 +551,14 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     ex_x, ex_z = m.extract[0] * CELL, m.extract[1] * CELL
     heading = math.atan2(ex_x - px, ex_z - pz)
     hp = 100.0; stamina = 1.0; carrying = True; value = 1000.0
+    dropped = None  # {"x","z","value"} when FLEE/Snatcher forces release
     crouch = False; sprint = False; speed = 0.0
     state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
     enemies = []
 
     def new_enemy(typ, x, z, d):
-        era = random.Random(int(abs(x * 1000 + z * 97)) & 0xffff)
+        # Per-episode deterministic RNG (was position-seeded => identical every episode).
+        era = random.Random(rng.randrange(1 << 30))
         sm = None
         if typ == "trudge":
             sm = RE.TrudgeSM(era)
@@ -576,23 +582,30 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
 
     spawn_pts = list(getattr(m, "enemy_spawns", []) or [])
     if getattr(m, "real", False) and spawn_pts:
-        near_pts = [p for p in spawn_pts if 7.0 <= math.hypot(p[0] - px, p[1] - pz) <= 16.0
+        # Real navmesh spawn candidates, but shuffle/choose per episode instead
+        # of always using spawn_pts[0], [1], ...
+        near_pts = [p for p in spawn_pts if 6.0 <= math.hypot(p[0] - px, p[1] - pz) <= 20.0
                     and math.hypot(p[0] - ex_x, p[1] - ex_z) > 3.0]
         if near_pts:
             spawn_pts = near_pts
+    used_spawn = []
     for i, typ in enumerate(scenario):
         placed = False
         if getattr(m, "real", False) and spawn_pts:
-            x, z = spawn_pts[i % len(spawn_pts)]
-            if m.walkable(x, z) and math.hypot(x - px, z - pz) > 3.0:
-                enemies.append(new_enemy(typ, x, z, math.hypot(x - px, z - pz)))
-                placed = True
+            cands = [q for q in spawn_pts if all(math.hypot(q[0] - u[0], q[1] - u[1]) > 2.5 for u in used_spawn)]
+            rng.shuffle(cands)
+            for (x, z) in cands:
+                if m.walkable(x, z) and math.hypot(x - px, z - pz) > 3.0:
+                    enemies.append(new_enemy(typ, x, z, math.hypot(x - px, z - pz)))
+                    used_spawn.append((x, z))
+                    placed = True
+                    break
         if placed:
             continue
         for _ in range(40):
             ang = rng.uniform(0, 2 * math.pi); r = rng.uniform(7, 16)
             x = px + math.cos(ang) * r; z = pz + math.sin(ang) * r
-            if m.walkable(x, z) and math.hypot(x - ex_x, z - ez) > 5:
+            if m.walkable(x, z) and math.hypot(x - ex_x, z - ex_z) > 5:
                 enemies.append(new_enemy(typ, x, z, r))
                 break
     if not enemies: return {"alive": False, "delivered": 0.0, "reward": -1.0, "t": 0.0}
@@ -603,6 +616,14 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     extraction_sm = RE.ExtractionPointSM()
     extraction_active = False
     dropped_value = 0.0
+
+    def drop_current_loot():
+        nonlocal carrying, value, dropped
+        if not carrying:
+            return
+        dropped = {"x": px, "z": pz, "value": value}
+        carrying = False
+        value = 0.0
 
     def follow_path(key, x, z, tx, tz, speed, step_dt):
         ent = path_cache.get(key)
@@ -700,8 +721,8 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             else:
                 moving_target = cover_spot
         if opt == 3:
-            if carrying and ENEMIES[nearest["type"]]["drop"]:
-                carrying = False; value = 0.0
+            if carrying and nearest is not None and ENEMIES[nearest["type"]]["drop"]:
+                drop_current_loot()
             sprint = stamina > 0.05
         # damage / movement for threats handled below; if moving target:
         if moving_target:
@@ -716,8 +737,16 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             if sprint: stamina = max(0.0, stamina - dt / 5.0)
             heading = math.atan2(px - nearest["x"], pz - nearest["z"])
         elif opt in (0, 4):
+            if (not carrying) and dropped is not None and not extraction_active:
+                # Recover loot dropped to escape: walk back and re-grab it.
+                dd = math.hypot(dropped["x"] - px, dropped["z"] - pz)
+                if dd <= 1.0:
+                    carrying = True; value = dropped["value"]; dropped = None
+                else:
+                    px, pz = follow_path("loot_recover", px, pz, dropped["x"], dropped["z"], 4.0, dt)
+                    heading = math.atan2(dropped["x"] - px, dropped["z"] - pz)
             # keep objective: walk to extraction (also when no enemy is currently nearby)
-            if math.hypot(ex_x - px, ex_z - pz) > 1.2:
+            elif math.hypot(ex_x - px, ex_z - pz) > 1.2:
                 speed = 3.2 if carrying else 4.0
                 target_c = path_cache.get("extract")
                 if target_c is not None and (abs(target_c[0][0] - ex_x) > 0.6 or abs(target_c[0][1] - ex_z) > 0.6):
@@ -730,6 +759,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
         if not extraction_active and carrying and math.hypot(ex_x - px, ex_z - pz) <= 1.3:
             carrying = False
             dropped_value = value
+            dropped = None
             extraction_active = True
             extraction_sm.activate()
         if extraction_active:
@@ -775,8 +805,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                         if m.walkable(gx, gz): return (gx, gz)
                     return _rand_goal_near_player()
                 def _drop_item():
-                    nonlocal carrying, value
-                    carrying = False; value = 0.0
+                    drop_current_loot()
                 ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
                        "player_visible": bool(los), "dist": d, "on_screen": True, "notice": notice,
                        "carrying": bool(carrying), "player_speed": speed, "player_sprinting": bool(sprint),
