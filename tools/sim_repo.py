@@ -143,17 +143,29 @@ def _nearest_walkable(walls, cx, cz, max_r=10):
     return cx, cz
 
 
-def load_latest_real_map():
-    """Load the newest real map dump written by RepoBot MapDump.cs, if any."""
+def load_latest_real_map(map_dir=None, force=False):
+    """Load the newest real map dump written by RepoBot MapDump.cs, if any.
+
+    map_dir overrides the map source (used by held-out-dump evaluation); force
+    clears the module cache so a different dump can be loaded in-process.
+    """
     global REAL_MAP, REAL_META, REAL_MAP_LOADED
+    if force:
+        REAL_MAP_LOADED = False
     if REAL_MAP_LOADED:
         return REAL_MAP, REAL_META
     REAL_MAP_LOADED = True
     try:
-        # Map dumps: env override, repo-local maps/ (server deployment), then local home maps/.
+        # Map dumps: explicit map_dir, env override, repo-local maps/ (server
+        # deployment), then local home maps/.
         files = []
+        dirs = []
+        if map_dir:
+            dirs.append(str(map_dir))
         for d in (os.environ.get("REPO_SIM_MAP_DIR"), str(ROOT_DIR / "maps"), str(REAL_MAP_DIR)):
-            if not d: continue
+            if d and d not in dirs:
+                dirs.append(d)
+        for d in dirs:
             files = glob.glob(os.path.join(d, "*.json"))
             if files: break  # never pool dirs: a new game dump would silently change eval
         if not files:

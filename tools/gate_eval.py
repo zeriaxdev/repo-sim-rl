@@ -109,7 +109,10 @@ def summarize(rows_by_scenario):
     return summary
 
 
-def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_base=500000):
+def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_base=500000, map_dir=None):
+    if map_dir:
+        S.load_latest_real_map(map_dir=map_dir, force=True)
+    _m, meta = S.load_latest_real_map()
     scenarios = list(S.SCENARIOS.items())
     t0 = time.time()
     raw = {
@@ -159,6 +162,10 @@ def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_b
         "bc_sha256": sha(bc),
         "rules": "RulesPolicy",
         "seed_base": seed_base,
+        "map_source": str(meta.get("source") or ""),
+        "map_level": str(meta.get("level") or ""),
+        "map_dir": str(map_dir) if map_dir else None,
+        "map_loot_starts": len(getattr(S.load_latest_real_map()[0], "real_loot_starts", []) or []),
         "episodes_per_scenario": episodes,
         "episodes_total": episodes * len(scenarios) * 3,
         "elapsed_s": round(time.time() - t0, 2),
@@ -179,6 +186,7 @@ def report_markdown(rep):
         f"Generated: {rep['generated_at']}", "",
         f"- Candidate: `{rep['candidate']}` (sha256 `{(rep.get('candidate_sha256') or '')[:16]}…`)",
         f"- BC baseline: `{rep['bc']}` · Rules baseline: RulesPolicy",
+        f"- Map dump: `{rep.get('map_source') or 'default'}` · level `{rep.get('map_level') or '?'}` · loot starts {rep.get('map_loot_starts', '?')}",
         f"- Held-out seed base: **{rep['seed_base']}+** · **{rep['episodes_per_scenario']}** episodes/scenario · {rep['episodes_total']} total episodes · {rep['elapsed_s']}s", "",
         "| Scenario | Cand S/D/R | BC S/D/R | Rules S/D/R | ΔReward vs BC [95% CI] | ΔReward vs Rules [95% CI] | ΔSurv vs BC [95% CI] |",
         "|---|---|---|---|---|---|---|",
@@ -210,6 +218,8 @@ def main():
     ap.add_argument("--bc", default=str(DEFAULT_BC))
     ap.add_argument("--episodes", type=int, default=20)
     ap.add_argument("--seed-base", type=int, default=500000)
+    ap.add_argument("--map-dir", default=None, help="optional map-dump directory for held-out dump evaluation")
+    ap.add_argument("--out-prefix", default="gate_eval", help="output prefix under docs/ when --write")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
@@ -217,13 +227,15 @@ def main():
     if not cand.exists():
         print(f"error: candidate not found: {cand}", file=sys.stderr)
         sys.exit(2)
-    rep = run_paired_eval(cand, args.bc, "rules", args.episodes, args.seed_base)
+    rep = run_paired_eval(cand, args.bc, "rules", args.episodes, args.seed_base, map_dir=args.map_dir)
     md = report_markdown(rep)
     if args.write:
         docs = ROOT / "docs"
-        (docs / "gate_eval_report.md").write_text(md)
-        (docs / "gate_eval_report.json").write_text(json.dumps(rep, indent=2))
-        print(f"wrote {docs / 'gate_eval_report.md'} and .json")
+        md_path = docs / f"{args.out_prefix}_report.md"
+        js_path = docs / f"{args.out_prefix}_report.json"
+        md_path.write_text(md)
+        js_path.write_text(json.dumps(rep, indent=2))
+        print(f"wrote {md_path} and {js_path}")
     print(json.dumps(rep, indent=2) if args.json else md)
 
 

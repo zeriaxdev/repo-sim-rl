@@ -10,7 +10,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 | Live-log parity replay | **Tooling added** — `tools/live_parity.py` (human_enemy_episodes summaries; only Headman ≥20 encounters, others `INSUFFICIENT`) and **`tools/human_track_parity.py`** (`docs/human_track_parity.md/.json`): aligns real metalport actions + 2 Hz entity snapshots over the last 200 MB window. Near-enemy frames: gnome 379, robe 130, huntsman 97, snatcher 89, cleanup 22 (insufficient); calibration gaps: human speed lower (1.14–2.06 vs sim 1.72–3.20 m/s) and human crouch much higher (0.37–0.92 vs sim ~0.0–0.26). Levels differ from Desert, so calibration only; full engine parity still needs exact 10 Hz position/LOS tracks. |
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
 | Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
-| Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
+| Held-out map evaluation | **Partial / FAILED numeric check** — added `eval_maps/desert_dump_20261223T160229Z.json` (alternate real Desert session dump: different nav/door snapshot, extraction (5,-12.5), 26 loot starts) and `gate_eval.py --map-dir`. 50 paired seeds/scenario (1500 eps, 46.8s) in `docs/gate_eval_heldout_dump_report.md`: candidate aggregate Δreward **-0.024 vs BC** (6/10 scenarios better), +0.016 vs rules; Δsurvival +0.040 vs BC (worst scenario -4 pts) / +0.062 vs rules. Candidate does **not** beat BC on the alternate dump; needs multi-dump/map training before promotion. Still same Desert level — no distinct held-out level yet. |
 | Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate sha b993e594 (eval_mean 1.069 @129,600 eps) vs BC vs Rules, **100 paired held-out seeds/scenario** (3000 eps, 44.2s). Better than BC on **10/10** scenarios and rules on 9/10 (gnomes tie); Δreward +0.342 vs BC / +0.377 vs rules; Δsurvival +0.137 / +0.155; worst-scenario survival drop 0.0; hard_mix still negative (-.173) but above BC (-.349)/rules (-.500); trudge vs BC CI crosses 0. Gate still fails closed on n=100<1000, held-out maps, parity, shadow. |
 
 ## Promotion stages
@@ -95,6 +95,7 @@ python tools/human_track_parity.py --max-mb 200 --write
 # Paired held-out gate evaluation (candidate vs BC vs RulesPolicy, bootstrap CIs):
 curl -s https://reposim.s8u5a990.dollardeploy.app/api/best_policy -o /tmp/candidate.json
 python tools/gate_eval.py --candidate /tmp/candidate.json --episodes 100 --seed-base 500000 --write
+python tools/gate_eval.py --candidate /tmp/candidate.json --episodes 50 --seed-base 500000 --map-dir eval_maps --out-prefix gate_eval_heldout_dump --write
 # Note: pilot runs below 1000 paired episodes/scenario fail closed by design.
 ```
 

@@ -282,6 +282,17 @@ def test_csharp_adapter_spec_covers_all_features_and_gates():
         assert phrase in txt, f"missing spec detail: {phrase}"
 
 
+def test_heldout_dump_loader_option():
+    m, meta = S.load_latest_real_map(map_dir=ROOT / "eval_maps", force=True)
+    try:
+        assert m is not None and meta.get("level") == "Level - Desert"
+        starts = getattr(m, "real_loot_starts", []) or []
+        assert len(starts) >= 10
+        assert str(meta.get("source", "")).startswith(str(ROOT / "eval_maps"))
+    finally:
+        S.load_latest_real_map(map_dir=ROOT / "maps", force=True)
+
+
 def test_report_generation_sections():
     with tempfile.TemporaryDirectory() as td:
         args = Namespace(episodes=str(LP.DEFAULT_HUMAN), policy=str(Path(td) / "missing.json"),

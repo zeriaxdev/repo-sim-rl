@@ -1,0 +1,775 @@
+{
+  "schema": "repo.gate_eval_report.v1",
+  "generated_at": "2026-12-24T12:16:33+02:00",
+  "candidate": "data/candidates/server_v7_best_b993e594.json",
+  "candidate_sha256": "b993e594e6ad17f1f67dfd9b06efc8b83a1dda890ce07d20e7e1526ecda3fbc5",
+  "bc": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+  "bc_sha256": "610b55ff1f4b6fdc53116a89040abd055e84af0c97faac16cd6bb668e036905a",
+  "rules": "RulesPolicy",
+  "seed_base": 500000,
+  "map_source": "eval_maps/desert_dump_20261223T160229Z.json",
+  "map_level": "Level - Desert",
+  "map_dir": "eval_maps",
+  "map_loot_starts": 26,
+  "episodes_per_scenario": 50,
+  "episodes_total": 1500,
+  "elapsed_s": 46.83,
+  "per_scenario": {
+    "trudge": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.84,
+        "delivered": 0.74,
+        "delivered_value": 784.0,
+        "reward": 1.0715,
+        "avg_hp": 84.0,
+        "avg_t": 31.18
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.84,
+        "delivered": 0.74,
+        "delivered_value": 790.0,
+        "reward": 1.0649,
+        "avg_hp": 84.0,
+        "avg_t": 33.38
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.82,
+        "delivered": 0.7,
+        "delivered_value": 762.0,
+        "reward": 0.9391,
+        "avg_hp": 82.0,
+        "avg_t": 35.64
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0066,
+        "lo": -0.2294,
+        "hi": 0.2059
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.1324,
+        "lo": 0.007,
+        "hi": 0.3349
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.0,
+        "lo": -0.08,
+        "hi": 0.08
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.02,
+        "lo": 0.0,
+        "hi": 0.06
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.0,
+        "lo": -0.06,
+        "hi": 0.06
+      }
+    },
+    "robe": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.78,
+        "delivered": 0.74,
+        "delivered_value": 932.0,
+        "reward": 0.9554,
+        "avg_hp": 77.3,
+        "avg_t": 27.69
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.76,
+        "delivered": 0.76,
+        "delivered_value": 962.0,
+        "reward": 0.9699,
+        "avg_hp": 76.0,
+        "avg_t": 23.37
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.74,
+        "delivered": 0.66,
+        "delivered_value": 822.0,
+        "reward": 0.7213,
+        "avg_hp": 73.3,
+        "avg_t": 30.07
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.0145,
+        "lo": -0.3786,
+        "hi": 0.3352
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.2341,
+        "lo": 0.0292,
+        "hi": 0.515
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.02,
+        "lo": -0.08,
+        "hi": 0.12
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.04,
+        "lo": 0.0,
+        "hi": 0.1
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.02,
+        "lo": -0.1,
+        "hi": 0.06
+      }
+    },
+    "headman": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.74,
+        "delivered": 0.6,
+        "delivered_value": 796.0,
+        "reward": 0.5831,
+        "avg_hp": 74.0,
+        "avg_t": 34.63
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.78,
+        "delivered": 0.72,
+        "delivered_value": 932.0,
+        "reward": 0.9335,
+        "avg_hp": 78.0,
+        "avg_t": 23.17
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.74,
+        "delivered": 0.68,
+        "delivered_value": 886.0,
+        "reward": 0.7781,
+        "avg_hp": 74.0,
+        "avg_t": 21.62
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.3504,
+        "lo": -0.8187,
+        "hi": 0.0905
+      },
+      "cand_minus_rules_reward": {
+        "mean": -0.195,
+        "lo": -0.6156,
+        "hi": 0.2044
+      },
+      "cand_minus_bc_survival": {
+        "mean": -0.04,
+        "lo": -0.16,
+        "hi": 0.08
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.0,
+        "lo": -0.12,
+        "hi": 0.12
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.12,
+        "lo": -0.24,
+        "hi": -0.02
+      }
+    },
+    "huntsman": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.84,
+        "delivered": 0.76,
+        "delivered_value": 936.0,
+        "reward": 1.1134,
+        "avg_hp": 82.8,
+        "avg_t": 28.21
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.82,
+        "delivered": 0.78,
+        "delivered_value": 952.0,
+        "reward": 1.1007,
+        "avg_hp": 76.0,
+        "avg_t": 23.78
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.8,
+        "delivered": 0.72,
+        "delivered_value": 912.0,
+        "reward": 0.962,
+        "avg_hp": 78.8,
+        "avg_t": 25.34
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0127,
+        "lo": -0.2938,
+        "hi": 0.3512
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.1514,
+        "lo": -0.179,
+        "hi": 0.5026
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.02,
+        "lo": -0.04,
+        "hi": 0.1
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.04,
+        "lo": -0.04,
+        "hi": 0.12
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.02,
+        "lo": -0.12,
+        "hi": 0.08
+      }
+    },
+    "snatcher": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.9,
+        "delivered": 0.56,
+        "delivered_value": 616.0,
+        "reward": 0.8122,
+        "avg_hp": 90.0,
+        "avg_t": 41.59
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.86,
+        "delivered": 0.54,
+        "delivered_value": 604.0,
+        "reward": 0.6916,
+        "avg_hp": 84.9,
+        "avg_t": 39.65
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.82,
+        "delivered": 0.72,
+        "delivered_value": 868.0,
+        "reward": 0.9936,
+        "avg_hp": 79.6,
+        "avg_t": 26.46
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.1207,
+        "lo": -0.0052,
+        "hi": 0.2765
+      },
+      "cand_minus_rules_reward": {
+        "mean": -0.1814,
+        "lo": -0.4584,
+        "hi": 0.091
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.04,
+        "lo": 0.0,
+        "hi": 0.1
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.08,
+        "lo": 0.02,
+        "hi": 0.16
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.02,
+        "lo": 0.0,
+        "hi": 0.06
+      }
+    },
+    "gnomes": {
+      "candidate": {
+        "n": 50,
+        "survival": 1.0,
+        "delivered": 1.0,
+        "delivered_value": 1104.0,
+        "reward": 1.9204,
+        "avg_hp": 98.2,
+        "avg_t": 23.54
+      },
+      "bc": {
+        "n": 50,
+        "survival": 1.0,
+        "delivered": 1.0,
+        "delivered_value": 1104.0,
+        "reward": 1.9204,
+        "avg_hp": 98.2,
+        "avg_t": 23.54
+      },
+      "rules": {
+        "n": 50,
+        "survival": 1.0,
+        "delivered": 1.0,
+        "delivered_value": 1104.0,
+        "reward": 1.9204,
+        "avg_hp": 98.2,
+        "avg_t": 23.54
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    "cleanup": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.74,
+        "delivered": 0.66,
+        "delivered_value": 846.0,
+        "reward": 0.7174,
+        "avg_hp": 74.0,
+        "avg_t": 28.86
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.72,
+        "delivered": 0.62,
+        "delivered_value": 760.0,
+        "reward": 0.5909,
+        "avg_hp": 72.0,
+        "avg_t": 31.36
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.7,
+        "delivered": 0.62,
+        "delivered_value": 774.0,
+        "reward": 0.5611,
+        "avg_hp": 70.0,
+        "avg_t": 27.64
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.1265,
+        "lo": -0.2653,
+        "hi": 0.561
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.1563,
+        "lo": -0.1596,
+        "hi": 0.475
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.02,
+        "lo": -0.08,
+        "hi": 0.12
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.04,
+        "lo": -0.04,
+        "hi": 0.12
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.04,
+        "lo": -0.06,
+        "hi": 0.14
+      }
+    },
+    "mixed": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.88,
+        "delivered": 0.68,
+        "delivered_value": 836.0,
+        "reward": 1.0225,
+        "avg_hp": 85.2,
+        "avg_t": 34.83
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.78,
+        "delivered": 0.76,
+        "delivered_value": 1012.0,
+        "reward": 1.004,
+        "avg_hp": 75.4,
+        "avg_t": 21.35
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.78,
+        "delivered": 0.76,
+        "delivered_value": 1012.0,
+        "reward": 1.0097,
+        "avg_hp": 76.2,
+        "avg_t": 20.76
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0186,
+        "lo": -0.3017,
+        "hi": 0.3482
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.0128,
+        "lo": -0.3065,
+        "hi": 0.331
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.1,
+        "lo": 0.0,
+        "hi": 0.2
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.1,
+        "lo": 0.0,
+        "hi": 0.2
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.08,
+        "lo": -0.18,
+        "hi": 0.0
+      }
+    },
+    "hard_mix": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.58,
+        "delivered": 0.28,
+        "delivered_value": 286.0,
+        "reward": -0.3999,
+        "avg_hp": 55.9,
+        "avg_t": 41.46
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.44,
+        "delivered": 0.32,
+        "delivered_value": 304.0,
+        "reward": -0.5703,
+        "avg_hp": 42.3,
+        "avg_t": 29.28
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.46,
+        "delivered": 0.42,
+        "delivered_value": 440.0,
+        "reward": -0.313,
+        "avg_hp": 44.7,
+        "avg_t": 22.83
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.1705,
+        "lo": -0.2726,
+        "hi": 0.5895
+      },
+      "cand_minus_rules_reward": {
+        "mean": -0.0869,
+        "lo": -0.6057,
+        "hi": 0.3897
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.14,
+        "lo": -0.02,
+        "hi": 0.3
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.12,
+        "lo": -0.04,
+        "hi": 0.28
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.04,
+        "lo": -0.14,
+        "hi": 0.06
+      }
+    },
+    "actual_map_roster": {
+      "candidate": {
+        "n": 50,
+        "survival": 0.78,
+        "delivered": 0.3,
+        "delivered_value": 394.0,
+        "reward": 0.0195,
+        "avg_hp": 74.9,
+        "avg_t": 49.66
+      },
+      "bc": {
+        "n": 50,
+        "survival": 0.68,
+        "delivered": 0.54,
+        "delivered_value": 676.0,
+        "reward": 0.3534,
+        "avg_hp": 67.3,
+        "avg_t": 30.04
+      },
+      "rules": {
+        "n": 50,
+        "survival": 0.6,
+        "delivered": 0.48,
+        "delivered_value": 624.0,
+        "reward": 0.0853,
+        "avg_hp": 59.3,
+        "avg_t": 25.75
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.3339,
+        "lo": -0.7963,
+        "hi": 0.0899
+      },
+      "cand_minus_rules_reward": {
+        "mean": -0.0658,
+        "lo": -0.4956,
+        "hi": 0.3569
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.1,
+        "lo": -0.04,
+        "hi": 0.24
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.18,
+        "lo": 0.06,
+        "hi": 0.32
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.24,
+        "lo": -0.38,
+        "hi": -0.12
+      }
+    }
+  },
+  "aggregate": {
+    "cand_minus_bc_reward": {
+      "mean": -0.0243,
+      "scenarios_candidate_better": 6
+    },
+    "cand_minus_bc_survival": {
+      "mean": 0.04,
+      "worst_scenario": -0.04
+    },
+    "cand_minus_rules_reward": {
+      "mean": 0.0158,
+      "scenarios_candidate_better": 5
+    },
+    "cand_minus_rules_survival": {
+      "mean": 0.062,
+      "worst_scenario": 0.0
+    }
+  },
+  "gate": {
+    "pass": false,
+    "checks": [
+      {
+        "name": "scenario_sets_match",
+        "pass": true,
+        "detail": "10 scenarios"
+      },
+      {
+        "name": "candidate.actual_map_roster.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.cleanup.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.gnomes.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.hard_mix.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.headman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.huntsman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.mixed.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.robe.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.snatcher.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "candidate.trudge.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.actual_map_roster.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.cleanup.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.gnomes.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.hard_mix.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.headman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.huntsman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.mixed.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.robe.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.snatcher.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "bc.trudge.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.actual_map_roster.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.cleanup.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.gnomes.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.hard_mix.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.headman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.huntsman.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.mixed.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.robe.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.snatcher.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      },
+      {
+        "name": "rules.trudge.sample_size",
+        "pass": false,
+        "detail": "n=50 < required 1000"
+      }
+    ],
+    "reasons": [
+      "scenario_sets_match: 10 scenarios",
+      "candidate.actual_map_roster.sample_size: n=50 < required 1000",
+      "candidate.cleanup.sample_size: n=50 < required 1000",
+      "candidate.gnomes.sample_size: n=50 < required 1000",
+      "candidate.hard_mix.sample_size: n=50 < required 1000",
+      "candidate.headman.sample_size: n=50 < required 1000",
+      "candidate.huntsman.sample_size: n=50 < required 1000",
+      "candidate.mixed.sample_size: n=50 < required 1000",
+      "candidate.robe.sample_size: n=50 < required 1000",
+      "candidate.snatcher.sample_size: n=50 < required 1000",
+      "candidate.trudge.sample_size: n=50 < required 1000",
+      "bc.actual_map_roster.sample_size: n=50 < required 1000",
+      "bc.cleanup.sample_size: n=50 < required 1000",
+      "bc.gnomes.sample_size: n=50 < required 1000",
+      "bc.hard_mix.sample_size: n=50 < required 1000",
+      "bc.headman.sample_size: n=50 < required 1000",
+      "bc.huntsman.sample_size: n=50 < required 1000",
+      "bc.mixed.sample_size: n=50 < required 1000",
+      "bc.robe.sample_size: n=50 < required 1000",
+      "bc.snatcher.sample_size: n=50 < required 1000",
+      "bc.trudge.sample_size: n=50 < required 1000",
+      "rules.actual_map_roster.sample_size: n=50 < required 1000",
+      "rules.cleanup.sample_size: n=50 < required 1000",
+      "rules.gnomes.sample_size: n=50 < required 1000",
+      "rules.hard_mix.sample_size: n=50 < required 1000",
+      "rules.headman.sample_size: n=50 < required 1000",
+      "rules.huntsman.sample_size: n=50 < required 1000",
+      "rules.mixed.sample_size: n=50 < required 1000",
+      "rules.robe.sample_size: n=50 < required 1000",
+      "rules.snatcher.sample_size: n=50 < required 1000",
+      "rules.trudge.sample_size: n=50 < required 1000"
+    ]
+  },
+  "notes": [
+    "Paired seeds are identical across candidate, BC and rules for every scenario.",
+    "Gate requires 1000 paired episodes/scenario, 5+ held-out maps, live-log parity and shadow review; a pilot below that always fails closed.",
+    "Bootstrap CIs resample per-episode paired differences (2000 resamples, fixed RNG seed)."
+  ]
+}
