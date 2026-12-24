@@ -26,7 +26,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
    - loot dropped/dist and extraction active/timer
 2. Bump the live C# accepted schema/feature count only after parity tests pass. The C# loader must reject unknown `feature_schema_version` / `feature_count`.
 3. Port `rank_threats`/`danger_score` + enemy alias/class tables, feature semantics (units, clipping, heading, `closing` time window, unseen/attack timers, extraction timer; feature 5 uses `alerted` while `t2_chasing` uses `is_chasing()`), exact `veto()` mask, masked argmax/all-masked→0, 0.35 s hold and reset rules, and option execution (cover choice, FLEE loot drops, CONTINUE loot recovery).
-4. Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 cases across all 8 enemy types: raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick golden sequences (timers/`closing`/0.35 s hold) still need to be added on the live side.
+4. Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 single-state cases across all 8 enemy types + 4 multi-decision sequences of up to 20 steps each from hard_mix/mixed/cleanup/huntsman, with `t`/`dt`, raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick sequences include consecutive decision inputs to exercise timers/`closing`/0.35 s hold on the live adapter; the adapter must apply its own per-tick state updates between logged rows.
 4. Run `python tools/live_parity.py --write` and review parity gaps. Required before shadow: schema gate accepted + no unexplained parity outlier.
 
 ### 1. Held-out simulator evaluation gate
@@ -81,4 +81,11 @@ cd ~/src/repo-sim-rl
 ~/src/repo-telemetry/.venv/bin/python tools/test_parity.py
 ```
 
-Relevant outputs: `docs/parity_report.md`, `docs/parity_report.json`.
+Shadow/canary manifest (never promotes, default-off enable template, requires live C# schema gate):
+
+```bash
+python tools/shadow_manifest.py --policy data/rl_runs/server_v7/best_policy.json --out docs/shadow_candidate_manifest.json
+python tools/shadow_manifest.py --require-ready   # exits 1 until live C# adapter matches
+```
+
+Relevant outputs: `docs/parity_report.md`, `docs/parity_report.json`, `docs/feature_parity_fixtures.json`, `docs/shadow_candidate_manifest.json` (generated only when a real local candidate exists).

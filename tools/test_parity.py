@@ -15,6 +15,7 @@ import live_parity as LP  # noqa: E402
 import train_rl_sim as T  # noqa: E402
 import sim_repo as S  # noqa: E402
 import feature_parity_fixtures as FPF  # noqa: E402
+import shadow_manifest as SM  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -116,6 +117,11 @@ def test_feature_parity_fixtures_cover_schema_and_mask():
     assert len(c["expected"]["mask"]) == 5 and all(isinstance(v, bool) for v in c["expected"]["mask"])
     assert c["expected"]["action_name"] in S.OPTIONS
     assert not any(c["expected"]["mask"]) is False  # at least one allowed action normally
+    seqs = doc.get("sequences") or []
+    assert len(seqs) >= 2 and any(len(sq["steps"]) >= 2 for sq in seqs)
+    step = seqs[0]["steps"][0]
+    f2 = S.features(step["input"]["player_state"], step["input"]["enemy"], step["input"]["env"])
+    assert max(abs(float(a) - float(b)) for a, b in zip(f2, step["expected"]["features"])) < 1e-5
 
 
 def test_shadow_recompute_flags_mismatches():
@@ -140,6 +146,23 @@ def test_shadow_recompute_flags_mismatches():
         rc = sh["recompute"]
         assert rc["checked"] == 2 and rc["matched"] == 1 and rc["mismatched"] == 1
         assert rc["max_logit_err"] < 1e-5
+
+
+def test_shadow_manifest_is_default_off_and_gate_checked():
+    with tempfile.TemporaryDirectory() as td:
+        pol = T.RLPolicy(); pol.sample_mode = False
+        pp = Path(td) / "candidate.json"; pp.write_text(json.dumps(pol.to_doc()))
+        m = SM.build_manifest(pp, canary_enemy="trudge", expires_at="2026-12-25T00:00:00+02:00")
+        assert m["policy_sha256"] and m["feature_count"] == S.N_FEATURES
+        assert m["policy_schema"] == "repo.decision_option_policy.v2"
+        assert m["canary_template"]["enabled"] is False
+        assert m["promotion"]["automatic"] is False
+        assert m["eligible_for_shadow"] is False and m["reasons"]
+        try:
+            SM.build_manifest(Path(td) / "missing.json")
+            raise AssertionError("missing candidate should fail")
+        except FileNotFoundError:
+            pass
 
 
 def test_report_generation_sections():

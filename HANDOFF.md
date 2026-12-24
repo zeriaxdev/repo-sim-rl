@@ -172,3 +172,10 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - `tools/live_parity.py` shadow analysis now recomputes logits/probs/action in Python from logged `features`+`mask` when present and reports checked/matched/mismatched/max-logit-error (shadow log still absent live). Report now lists golden fixtures.
 - `tools/test_parity.py` 7/7 (new fixture coverage and shadow recompute mismatch tests); `test_web.py` 4/4; `test_web_js.mjs` and `test_sim.py` pass. No EVAL_VERSION change (tooling/docs only; live stays server_v7).
 - Deployed live; details in `docs/HOURLY_LOG.md`.
+
+
+## Update 2026-12-24 06:15 EET — hourly check-in #3: v7 plateau + #5 multi-tick fixtures/manifest
+- Live check (06:15 EET): `server_v7`, eval_version 7, worker + showcase online, 0 restarts; status updated 04:14:53 UTC; episodes **52,096** / batches **814** (resumed through deploy), base **+0.6983**, best **+0.9721** (still batch 75), last validation **+0.9224**, held-out test **+0.9204** (batch 750; earlier .928 @375, .921 @625), train EMA **+0.7584**.
+- Recent val (625-800): .8703 (test .921) → .8549 → .9261 → .8881 → .9241 → .9342 (test .9204) → .9372 → .9224. Plateau ~.84–.94 after batch 75; best .9721 likely optimistic on 20 validation seeds; test stable ~.92, below best val peak. 20 eps/scenario still noisy — larger held-out check needed before trusting peak.
+- Showcase ep 573 headman t=13.0s pos (12.5,37.24) ext_dist 14.9m, hp100, carrying, CONTINUE 3.2 m/s; headman Idle 47.6m.
+- #5 progress: `feature_parity_fixtures.py` now also exports 4 multi-decision sequences (20 steps each; hard_mix/mixed/cleanup/huntsman, with t/dt and raw inputs/expected outputs) in `docs/feature_parity_fixtures.json` (39 single cases + 4 sequences). Added `tools/shadow_manifest.py` (SHA256, schema/features/options validation, live-C# gate, default-off canary enable template; never promotes; `--require-ready` exits 1 until C# matches). `test_parity.py` 8/8. No EVAL change; live stays server_v7.

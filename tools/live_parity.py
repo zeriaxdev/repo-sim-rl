@@ -457,6 +457,7 @@ def build_report(args):
         try:
             fd = json.loads(fixtures_path.read_text())
             fixtures = {"available": True, "cases": len(fd.get("cases") or []),
+                        "sequences": len(fd.get("sequences") or []),
                         "enemy_types": sorted({c.get("enemy_type") for c in fd.get("cases") or []}),
                         "path": "docs/feature_parity_fixtures.json"}
         except Exception as exc:
@@ -516,7 +517,7 @@ def report_markdown(report):
         lines.append("- Reasons: " + "; ".join(sc["reasons"]))
     fx = report.get("fixtures") or {}
     if fx.get("available"):
-        lines.append(f"- Golden Python parity fixtures: `{fx['path']}` · {fx['cases']} cases across {len(fx['enemy_types'])} enemy types; C# adapter must match features within 1e-4 and 100% mask/action.")
+        lines.append(f"- Golden Python parity fixtures: `{fx['path']}` · {fx['cases']} single-state cases across {len(fx['enemy_types'])} enemy types + {fx.get('sequences', 0)} multi-decision sequences; C# adapter must match features within 1e-4 and 100% mask/action.")
     else:
         lines.append("- Golden Python parity fixtures: not generated (run `python tools/feature_parity_fixtures.py`).")
     lines += ["", "## 3. Shadow decisions", ""]

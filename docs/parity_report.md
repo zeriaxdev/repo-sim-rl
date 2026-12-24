@@ -1,6 +1,6 @@
 # Live-log parity and promotion-gate report
 
-Generated: 2026-12-24T05:16:07+02:00
+Generated: 2026-12-24T06:15:44+02:00
 
 - Human episodes: `/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json`
 - Policy checked: `/Users/zeriax/src/repo-sim-rl/data/decision_policy.json` (candidate `server_v7/best_policy.json` not present locally; checked fallback BC policy)
@@ -21,7 +21,7 @@ Generated: 2026-12-24T05:16:07+02:00
 - Policy schema: `repo.decision_option_policy.v1` · feature_schema_version `None` · features `28`
 - Live C# FeatureCount: `28`
 - Accepted by live C#: **yes**
-- Golden Python parity fixtures: `docs/feature_parity_fixtures.json` · 39 cases across 8 enemy types; C# adapter must match features within 1e-4 and 100% mask/action.
+- Golden Python parity fixtures: `docs/feature_parity_fixtures.json` · 39 single-state cases across 8 enemy types + 4 multi-decision sequences; C# adapter must match features within 1e-4 and 100% mask/action.
 
 ## 3. Shadow decisions
 

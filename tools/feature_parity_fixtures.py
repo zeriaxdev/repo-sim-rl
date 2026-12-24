@@ -90,6 +90,71 @@ def synth_case(typ, alerted=False, aiming=False, cover=False, los=True, crouch=F
     return state, enemy, env
 
 
+def build_sequences(policy_path=None, max_sequences=4, max_steps=20):
+    """Golden multi-decision trajectories (raw inputs at each decision point).
+
+    These preserve consecutive state/env inputs across decision ticks so the live
+    adapter's timers/closing/hold logic can be replayed, not just single states.
+    """
+    policy_path = Path(policy_path or (ROOT / "data" / "decision_policy.json"))
+    policy = T.RLPolicy(path=policy_path)
+    policy.sample_mode = False
+    seqs = []
+
+    class SeqRecorder:
+        def __init__(self):
+            self.steps = []
+
+        def choose(self, f, enemy, state, env, dist):
+            if len(self.steps) < max_steps:
+                self.steps.append((float(env.get("t", 0.0)),
+                                   [float(v) for v in state],
+                                   clean_enemy(enemy), clean_env(env)))
+            return policy.choose(f, enemy, state, env, dist)
+
+    def capture(sc, seed):
+        rec = SeqRecorder()
+        try:
+            S.run_episode(seed, S.SCENARIOS[sc], rec, use_veto=False, max_t=30.0)
+        except Exception:
+            return None
+        if len(rec.steps) < 2:
+            return None
+        steps = []
+        prev_t = None
+        for t, state, enemy, env in rec.steps:
+            c = expected_case("step", "episode-sequence", state, enemy, env, policy)
+            steps.append({
+                "t": round(t, 2),
+                "dt": round(t - prev_t, 2) if prev_t is not None else 0.0,
+                "input": c["input"],
+                "expected": c["expected"],
+            })
+            prev_t = t
+        return {"sequence_id": f"seq-{len(seqs):02d}-{sc}-s{seed}",
+                "scenario": sc, "seed": seed, "steps": steps}
+
+    # Prefer diversity: one sequence per scenario first, then more seeds if room.
+    for sc in ("hard_mix", "mixed", "cleanup", "huntsman"):
+        if len(seqs) >= max_sequences:
+            break
+        for seed in range(4):
+            seq = capture(sc, seed)
+            if seq:
+                seqs.append(seq)
+                break
+    for sc in ("hard_mix", "mixed", "cleanup", "huntsman"):
+        for seed in range(4):
+            if len(seqs) >= max_sequences:
+                break
+            if any(sq["scenario"] == sc and sq["seed"] == seed for sq in seqs):
+                continue
+            seq = capture(sc, seed)
+            if seq:
+                seqs.append(seq)
+    return seqs
+
+
 def build_fixtures(policy_path=None, max_cases=48):
     policy_path = Path(policy_path or (ROOT / "data" / "decision_policy.json"))
     doc = json.loads(policy_path.read_text())
@@ -170,6 +235,7 @@ def build_fixtures(policy_path=None, max_cases=48):
         cases.append(expected_case(f"case-synth-{len(cases):03d}-{typ}", "synthetic-edge",
                                    state, enemy, env, policy))
     sha = hashlib.sha256(policy_path.read_bytes()).hexdigest()
+    sequences = build_sequences(policy_path, max_sequences=max(1, min(4, max_cases // 8)))
     return {
         "schema": "repo.feature_parity_fixtures.v1",
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -186,6 +252,7 @@ def build_fixtures(policy_path=None, max_cases=48):
         },
         "tolerances": {"features": 1e-4, "logits": 1e-4, "probs": 1e-5},
         "cases": cases,
+        "sequences": sequences,
     }
 
 
@@ -200,7 +267,7 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(doc, indent=2))
     types = sorted({c["enemy_type"] for c in doc["cases"]})
-    print(f"wrote {out}: {len(doc['cases'])} cases across {len(types)} enemy types ({', '.join(types)})")
+    print(f"wrote {out}: {len(doc['cases'])} cases across {len(types)} enemy types ({', '.join(types)}); {len(doc.get('sequences') or [])} multi-decision sequences")
     print(f"feature_schema_version={doc['feature_schema_version']} feature_count={doc['feature_count']} policy={doc['policy']['schema']}")
 
 
