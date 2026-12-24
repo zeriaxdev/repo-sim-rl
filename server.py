@@ -18,7 +18,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v5")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v6")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"

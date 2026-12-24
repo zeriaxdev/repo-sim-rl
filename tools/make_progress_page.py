@@ -45,6 +45,7 @@ PROTOCOLS = {
     "v3": "Ported enemy state machines, fixed spawns; no held-out test split. Not comparable with later versions.",
     "v4": "Randomized real-NavMesh spawns, per-episode RNG, dropped-loot recovery, held-out test seeds 500000+ (eval_version 4).",
     "v5": "44-feature perception schema v2, view cones, masked PPO + value net + GAE, randomized spawns, held-out test seeds 500000+ (eval_version 5).",
+    "v6": "v6 map-traversal task: start at a real valuable location (18-75 m walking route to real extraction), carry that valuable's value, real loot values; masked PPO + GAE, held-out test seeds 500000+ (eval_version 6).",
 }
 
 ENVIRONMENT = [
@@ -58,7 +59,7 @@ ENVIRONMENT = [
     {"system": "Clown / Beamer", "source": "EnemyBeamer", "fidelity": "Laser tell/sweep/recover timings from code; prefab values APPROX"},
     {"system": "Extraction", "source": "ExtractionPoint", "fidelity": "Warning 3 s -> extract 5 s (code literals)"},
     {"system": "Shared vision", "source": "EnemyVision", "fidelity": "0.25 s ticks, 4/10/20 sightings; distance 10 m APPROX"},
-    {"system": "Map", "source": "Desert NavMesh dump (maps/desert.json)", "fidelity": "0.5 m grid from real geometry; doors treated as passable"},
+    {"system": "Map / v6 task", "source": "Desert NavMesh dump (maps/desert.json)", "fidelity": "0.5 m grid from real geometry; doors passable; v6 starts at 13 real valuable spots (20.5-75 m route to real extraction), real loot values"},
     {"system": "Upgrades", "source": "ItemUpgradePlayer* (not modeled in sim)", "fidelity": "Pending; Dec 23 human telemetry includes pickup data"},
 ]
 
@@ -69,7 +70,7 @@ LIMITATIONS = [
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "The current episode task starts at the map dump's player_start and extracts at its single recorded extraction point (~5.3 m apart). Episodes end in about 10 seconds and many single-enemy scenarios saturate at 100%, so scores do not measure full-map traversal or general game skill. A harder benchmark using real valuable locations/spread or random starts is needed.",
+    "v6 task starts at one of 13 real valuable locations on the Desert dump (18-75 m walking route to the recorded extraction point) and carries that valuable's real value. Episodes still model a single carried item and no upgrades/inventory; v6 is not comparable with v5 or earlier scores (eval_version changed).",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending.",
 ]

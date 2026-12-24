@@ -246,6 +246,22 @@ def load_latest_real_map():
             ens.append({"name": e.get("name"), "type": enemy_key(e.get("name")), "state": e.get("state"),
                         "x": round((e["x"] - minx), 2), "z": round((e["z"] - minz), 2)})
         m.real_valuables = vals
+        # v6 task starts: real valuable locations at a real walking distance from
+        # extraction (18-75 m) so episodes require traversing the actual map.
+        loot_by_spot = {}
+        for v in vals:
+            gx, gz = _nearest_walkable(walls, v["x"] / cell, v["z"] / cell, 20)
+            wx, wz = gx * cell, gz * cell
+            walk_d = m.extract_dist(wx, wz)
+            if not (18.0 <= walk_d <= 75.0):
+                continue
+            spot = (round(wx, 1), round(wz, 1))
+            val = float(v.get("value") or START_VALUE)
+            prev = loot_by_spot.get(spot)
+            if prev is None or val > prev["value"]:
+                loot_by_spot[spot] = {"name": v.get("name"), "value": val, "x": wx, "z": wz,
+                                      "path_m": round(float(walk_d), 1)}
+        m.real_loot_starts = sorted(loot_by_spot.values(), key=lambda q: (q["path_m"], q["x"], q["z"]))
         m.real_enemies = ens
         spawn_pts = []
         for e in ens:
@@ -264,7 +280,9 @@ def load_latest_real_map():
                      "valuables": len(vals), "enemies": ens, "nav_cells": int((~walls).sum()),
                      "grid": n, "cell": cell, "origin": [minx, minz], "shifted_extraction":
                      [m.extract[0] * cell, m.extract[1] * cell],
-                     "shifted_spawn": [m.spawn[0] * cell, m.spawn[1] * cell]}
+                     "shifted_spawn": [m.spawn[0] * cell, m.spawn[1] * cell],
+                     "loot_starts": len(m.real_loot_starts),
+                     "loot_start_dist_m": [m.real_loot_starts[0]["path_m"], m.real_loot_starts[-1]["path_m"]] if m.real_loot_starts else []}
         return REAL_MAP, REAL_META
     except Exception as ex:
         REAL_META = {"error": str(ex)}
@@ -652,10 +670,11 @@ class RandomPolicy:
     def act(self, state, enemy, env): return self.rng.randrange(5)
 
 
-def potential(m, px, pz, hp, carrying, dropped, extraction_active):
+def potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm=60.0):
     """Phi(s) for potential-based shaping: objective progress + HP + loot in hand.
 
     Only the trainer uses it, and it telescopes away, so progress cannot be farmed.
+    route_norm scales progress by the episode's real start-to-extraction route.
     """
     if extraction_active:
         remaining = 0.0
@@ -663,17 +682,29 @@ def potential(m, px, pz, hp, carrying, dropped, extraction_active):
         remaining = math.hypot(dropped["x"] - px, dropped["z"] - pz) + m.extract_dist(dropped["x"], dropped["z"])
     else:
         remaining = m.extract_dist(px, pz)
-    return (1.0 - min(1.0, remaining / 60.0) + 0.5 * max(0.0, hp) / 100.0
+    return (1.0 - min(1.0, remaining / max(30.0, route_norm)) + 0.5 * max(0.0, hp) / 100.0
             + (0.2 if carrying or extraction_active else 0.0))
 
 
 def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=None):
     m = get_map(map_seed)
     rng = random.Random(map_seed * 131 + 7)
-    px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
     ex_x, ex_z = m.extract[0] * CELL, m.extract[1] * CELL
+    loot_starts = list(getattr(m, "real_loot_starts", []) or [])
+    if loot_starts:
+        start = loot_starts[rng.randrange(len(loot_starts))]
+        px, pz = float(start["x"]), float(start["z"])
+        loot_value = float(start["value"])
+        loot_name = start["name"] or "valuable"
+    else:
+        px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
+        loot_value = START_VALUE
+        loot_name = "default"
+    start_px, start_pz = px, pz
+    start_route = max(1.0, m.extract_dist(px, pz))
+    route_norm = max(60.0, start_route)
     heading = math.atan2(ex_x - px, ex_z - pz)
-    hp = 100.0; stamina = 1.0; carrying = True; value = START_VALUE
+    hp = 100.0; stamina = 1.0; carrying = True; value = loot_value
     dropped = None  # {"x","z","value"} when FLEE/Snatcher forces release
     crouch = False; sprint = False; speed = 0.0
     enemies = []
@@ -731,7 +762,11 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             if m.walkable(x, z) and math.hypot(x - ex_x, z - ex_z) > 5:
                 enemies.append(new_enemy(typ, x, z, r))
                 break
-    if not enemies: return {"alive": False, "delivered": 0.0, "reward": -1.0, "t": 0.0}
+    if not enemies:
+        return {"alive": False, "delivered": 0.0, "reward": -1.0, "t": 0.0,
+                "hp": 0.0, "loot_value": loot_value, "loot_name": loot_name,
+                "start": [round(start_px, 2), round(start_pz, 2)],
+                "start_dist": round(start_route, 1)}
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
     dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
     last_snap = -1.0
@@ -820,7 +855,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
         opt = 0
         if nearest is not None and t >= hold_until:
             if hasattr(policy, "choose"):
-                env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active)
+                env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm)
                 f = features(state, nearest, env)
                 opt, why = policy.choose(f, nearest, state, env, dist)
                 last_opt_log.append((nearest["type"], opt, opt, why))
@@ -1050,14 +1085,14 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     alive = hp > 0
     hp_loss = max(0.0, (100.0 - max(0.0, hp)) / 100.0)
     # Shaped outcome reward (single scale used by RL training and eval):
-    #   extracted alive      : +2.0 * delivered value / starting value
+    #   extracted alive      : +2.0 * delivered value / episode loot value
     #   reached pad/started  : +0.6 (partial credit for extraction progress)
     #   survived, no progress: +0.05
     #   died                 : -1.5 (+0.4 if extraction was already in progress)
     # minus hp damage and a small time cost.
     if alive:
         if delivered > 0:
-            reward = 2.0 * delivered / START_VALUE
+            reward = 2.0 * delivered / max(1.0, loot_value)
         elif extraction_active:
             reward = 0.6
         else:
@@ -1067,7 +1102,10 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
     reward -= hp_loss * 0.5 + 0.003 * t
     return {"alive": alive, "delivered": delivered, "reward": reward, "t": t,
             "hp": max(0.0, hp), "carrying": carrying, "extraction_active": bool(extraction_active),
-            "extraction_state": extraction_sm.state, "opt_time": dict(opt_time)}
+            "extraction_state": extraction_sm.state, "opt_time": dict(opt_time),
+            "loot_value": loot_value, "loot_name": loot_name,
+            "start": [round(start_px, 2), round(start_pz, 2)],
+            "start_dist": round(start_route, 1)}
 
 
 SCENARIOS = {

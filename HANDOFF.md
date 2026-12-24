@@ -3,9 +3,9 @@
 ## Update 2026-12-24 (v5) — consultation #4 + #3 (NOT committed or deployed yet)
 
 ### Deploy guidance
-1. Bump is already in code: `EVAL_VERSION = 5`, default run `server_v5` (`server.py`, `tools/sim_live.py`). If `RL_RUN_NAME` is set on the server, change it to `server_v5` or remove it.
+1. Bump is already in code: `EVAL_VERSION = 6`, default run `server_v6` (`server.py`, `tools/sim_live.py`). If `RL_RUN_NAME` is set on the server, change it to `server_v6` or remove it.
 2. v4 checkpoints are refused and training restarts from BC. v4 scores are not comparable with v5.
-3. After deploy, check `/api/status`: `eval_version: 5`, run `server_v5`, and `real_map` ending in `maps/desert.json`.
+3. After deploy, check `/api/status`: `eval_version: 6`, run `server_v6`, and `real_map` ending in `maps/desert.json`.
 
 ### Perception schema v2 (44 features; `S.FEATURE_NAMES`)
 - 0-27 keep their v4 meaning. 28-43 add: time since seen, attack phase, on_screen, enemy facing, second threat (8), dropped loot (2), extraction state (2).
@@ -140,3 +140,13 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Tests: `tools/test_web.py` (4/4 endpoints/control/generator/live-log checks), `tools/test_web_js.mjs` (uniform scale + cropped walkable bounds), `tools/test_sim.py` passes; desktop 1440x900 and mobile 390px previews verified via local mock preview (not deployed).
 - Branch status: merged into `master` and deployed to DollarDeploy (2026-12-24 ~04:05 EET) at user request. New `/api/control`, `/api/experiments_data`, enemy `heading` in snapshots and `eval_history`/seed fields in status are live. Existing `/progress` route now serves Experiments. Final polish pass: pixel-snapped raster floor/wall runs + boundary outline, neutral palette, compact map legend, 4-metric agent strip + training footer, icon controls with grouped zoom, custom policy select display, header typography/level/Online labels.
 - **Critical benchmark finding (user observed bot barely moves):** `maps/desert.json` was dumped near extraction: `player_start` (13.0, 19.5) and extraction (17.0, 23.0) are only 5.3 m apart on an 87.5 m map. Episodes deliver in ~9.7 s (walk ~2 s + extraction warning/extract 8 s), so showcase rounds are ~10 s and the bot appears to stay near spawn/extraction. Most single-enemy scenarios saturate at 100% because enemies spawn 6–20 m away and cannot reach the 8 s extraction channel; improvements from v4→v5 are mostly Huntsman (60→80%) and hard_mix (40→65%). These scores are self-defined benchmark results, not evidence of human-level or live-game skill. Next benchmark (v6) should use real valuable positions (23 valuables spread across map), real start/far start and extraction, multi-item/route tasks, and evaluate full traversal before claiming real improvement. Also add the benchmark task limitation to methodology/limitations (done in generator).
+
+
+## Update 2026-12-24 — v6 map-traversal task (fixes "bot barely moves")
+- Root cause: the Desert dump was captured near extraction (`player_start` 13.0,19.5 vs extraction 17.0,23.0 = 5.3 m apart), so v5 episodes ended in ~9.7 s and most single-enemy scenarios saturated at 100%.
+- v6 task: `sim_repo._load` now builds `m.real_loot_starts` from the dump's 23 real valuables -> 13 unique reachable spots (deduped by location, highest value kept) whose walking route to the real extraction is 18-75 m (actual 20.5-75.0 m). Each episode deterministically picks one start from episode RNG, starts there carrying that valuable's real value (500-5900), and must traverse the map to the real extraction (3 s Warning -> 5 s Extracting). Enemy spawns remain real-NavMesh randomized 6-20 m from the player; dropped loot/re-grab and all ported SMs unchanged.
+- Reward/potential: reward on extraction = 2 * delivered / episode loot value (still max 2.0); potential uses `route_norm = max(60, start_route)` so progress shaping spans long routes; `run_episode` returns `loot_value`, `loot_name`, `start`, `start_dist` for diagnostics/tests.
+- `train_rl_sim.py`: `EVAL_VERSION = 6`; training/eval `max_t=75.0`. New fresh run `server_v6` (server.py default, sim_live showcase path). v5 and earlier scores are NOT comparable.
+- Validation: `tools/test_sim.py` passes including new `test_v6_starts_at_real_valuables_far_from_extraction` (13 starts; 10 distinct starts/5 values in 15 seeds), deterministic seeds, dropped-loot recovery (`22/60` with threat-triggered drop; test now uses max_t=120 and loot_value), PPO/shaping/checkpoint resume. Local smoke: base BC eval **+0.7424**, best **+0.850** after 5 batches (32 eps each, eval 4 eps/scenario), 1.5 s/batch; trudge trace shows agent moving from z=61 to extraction over ~23 s instead of ~10 s.
+- Docs/protocols: generator/experiments add v6 protocol, update limitations and environment table; README run path `server_v6`; history v5 preserved.
+- Deployed live on DollarDeploy with fresh `server_v6`; `/progress` alias still Experiments.

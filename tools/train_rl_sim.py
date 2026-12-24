@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 5  # v5: feature schema v2, view cones, live threat priority, live state in features/mask
+EVAL_VERSION = 6  # v6: real-valuable start positions (18-75 m walk to extraction), real loot values
 
 
 def scenario_weights():
@@ -165,7 +165,7 @@ class RLPolicy:
             for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
                 rs = []
                 for i in range(max(1, episodes)):
-                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=60.0)
+                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=75.0)
                     rs.append(r)
                 out[name] = {
                     "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
@@ -347,7 +347,7 @@ def main():
             sc = rng.choices(scenarios, weights=weight_vals, k=1)[0]
             seed = args.seed * 1000000 + episodes_done * 31 + ei
             policy.ep_steps = []
-            r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=60.0)
+            r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=75.0)
             rows += policy.finish_episode(float(r["reward"]))
             batch_rewards.append(float(r["reward"]))
             episodes_done += 1

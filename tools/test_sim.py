@@ -79,15 +79,39 @@ def test_dropped_loot_is_recovered_and_delivered():
     ok = 0
     for seed in range(60):
         p = DropOnce()
-        r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=60.0)
-        ok += p.regrabbed and r["delivered"] == S.START_VALUE
+        r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=120.0)
+        ok += p.regrabbed and r["delivered"] == r["loot_value"]
     print(f"   {ok}/60 episodes recovered and delivered dropped loot")
-    assert ok
+    assert ok >= 8
+
+
+def test_v6_starts_at_real_valuables_far_from_extraction():
+    m, _meta = S.load_latest_real_map()
+    starts = getattr(m, "real_loot_starts", [])
+    if not starts:
+        print("   synthetic map (no real valuables): skipping v6 start-location check")
+        return
+    assert len(starts) >= 10, len(starts)
+    assert all(18.0 <= st["path_m"] <= 75.0 for st in starts)
+    p = T.RLPolicy(); p.sample_mode = False
+    seen_starts, seen_values = set(), set()
+    for seed in range(15):
+        r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=75.0)
+        assert r["start_dist"] >= 18.0
+        assert r["loot_value"] >= 500.0
+        seen_starts.add(tuple(r["start"]))
+        seen_values.add(r["loot_value"])
+    print(f"   {len(starts)} real valuable starts; {len(seen_starts)} distinct starts / {len(seen_values)} values in 15 seeds")
+    assert len(seen_starts) >= 3 and len(seen_values) >= 3
 
 
 def test_logprobs_match_sampling_distribution():
     p = T.RLPolicy(seed=1, temperature=3.0)
-    rollouts([5], "hard_mix", p)
+    for seed in range(12):
+        p.ep_steps = []
+        rollouts([seed], "hard_mix", p)
+        if len(p.ep_steps) > 5:
+            break
     assert len(p.ep_steps) > 5
     for x, _cx, mask, a, logp, _v, _phi in p.ep_steps:
         assert mask[a] and math.isclose(logp, math.log(p._probs(x, mask)[1][a]), abs_tol=1e-9)
