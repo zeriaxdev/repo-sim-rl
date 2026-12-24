@@ -228,3 +228,35 @@
 ### Next action
 - v7 plateaued ~.99–1.07 validation, held-out test ~.97–1.05; hard_mix remains weakest (negative reward); shadow pipeline validated in sim with 0 risky decisions and canary candidate ordering snatcher first (subject to real shadow logs).
 - Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + enable file; exact 10Hz human position/LOS replay; held-out map + 1000-eps/scenario paired gate.
+
+## 2026-12-24 11:15 EET (eighth hourly entry)
+
+### Live metrics at 11:15 EET
+- Status updated `2026-12-24T09:15:05` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **186,432** · batches **2,913** · elapsed 3,482.5s · train reward EMA **+0.7880**
+- Base BC **+0.6983** · **best validation +1.0690** (unchanged) · last validation **+0.9911** · **held-out test +1.0395** (batch 2875; earlier 1.0669 @2625, 1.0395 @2750)
+- Recent eval trajectory: 2625 .9628 (test 1.0669) · 2650 .9637 · 2675 .9353 · 2700 .9026 · 2725 .9569 · 2750 .9092 (test 1.0395) · 2775 .8775 · 2800 .9251 · 2825 .9368 · 2850 .8895 · 2875 .8955 (test 1.0395) · 2900 .9911
+- Validation per scenario (batch 2900): trudge .85/.75/1.114; robe .65/.65/.517; headman .95/.65/1.099; huntsman .85/.70/1.041; snatcher 1.0/.75/1.413; gnomes 1.0/1.0/1.899; cleanup .80/.65/.724; mixed .85/.60/.817; hard_mix .70/.40/.080; actual_map_roster .90/.75/1.207
+- Held-out test per scenario (batch 2875): trudge .95/.75/1.299; robe .90/.90/1.516; headman .90/.75/1.202; huntsman .90/.75/1.180; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.886; cleanup .85/.80/1.146; mixed .80/.75/1.005; hard_mix .50/.25/-.607; actual_map_roster .75/.55/.468
+- Showcase: ep 581 trudge t=21.0s pos (14.0, 24.73) ext_dist 3.5m, hp100, carrying, CONTINUE 3.2; trudge Idle 52m.
+
+### Comparison vs previous hourly entry (10:15 EET)
+- Episodes 159,872 → 186,432; batches 2,498 → 2,913; train EMA +.7874 → +.7880 (flat).
+- Best validation 1.0690 unchanged; last validation .9939 → .9911 (flat); held-out test 1.0178 → **1.0395** (+.0217). Clear plateau: validation ~.90–.99, held-out test ~1.04–1.07; hard_mix remains weakest (val .70/.40/.08; test .50/.25/-.607).
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added `docs/CSHARP_ADAPTER_SPEC.md`: exact v2 loader rules, danger ranking, all 44 feature formulas, full veto mask order, 0.35s hold/option execution and acceptance checklist against `docs/feature_parity_fixtures.json`. `test_parity.py` checks every feature/option is documented → **13/13**.
+- Expanded paired held-out gate pilot to **100 paired seeds/scenario** (3,000 episodes, 44.2s) for live candidate sha b993e594:
+  - Better than BC on **10/10** scenarios, rules on 9/10 (gnomes tie).
+  - Aggregate Δreward **+0.342** vs BC / **+0.377** vs rules; Δsurvival **+0.137 / +0.155**; worst-scenario survival drop **0.0**.
+  - hard_mix reward -0.173 (still negative, but better than BC -0.349 / rules -0.500); trudge-vs-BC 95% CI crosses 0.
+  - Gate fails closed on n=100<1000 + held-out maps/parity/shadow flags.
+- Reports refreshed: `docs/gate_eval_report.md/.json`, `docs/parity_report.*`, `docs/PROMOTION_GATE.md`, `HANDOFF.md`. No EVAL change; live remains server_v7.
+
+### Deploy
+- Commit `0cc292d` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 22).
+
+### Next action
+- v7 plateaued (~.99 val / ~1.04 test); hard_mix still weakest. Next sim improvement should target hard_mix/robe/cleanup (and human-calibrated crouch/speed behavior), or add a held-out map.
+- Remaining #5 live-side blockers (not touched): port schema v2 per `docs/CSHARP_ADAPTER_SPEC.md` into C# and pass fixtures; add live shadow logger + enable-file canary; exact 10 Hz position/LOS replay; held-out map + 1000-eps/scenario paired gate.
