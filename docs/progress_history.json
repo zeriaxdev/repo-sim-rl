@@ -223,5 +223,22 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-24T05:16:37",
+    "fetched_at": "2026-12-24T07:16:42+02:00",
+    "version": "v7",
+    "label": "server_v7 snapshot",
+    "run": "server_v7",
+    "protocol": "v7: v6 map-traversal task (real valuable starts, real loot values) + actual per-tick movement speed in features/enemy context (stale-speed fix); masked PPO + GAE, held-out test seeds 500000+ (eval_version 7).",
+    "base": 0.6983,
+    "best": 1.0178,
+    "last": null,
+    "test": null,
+    "episodes": 79744,
+    "batches": 1246,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

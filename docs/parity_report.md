@@ -1,9 +1,9 @@
 # Live-log parity and promotion-gate report
 
-Generated: 2026-12-24T06:15:44+02:00
+Generated: 2026-12-24T07:16:36+02:00
 
 - Human episodes: `/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json`
-- Policy checked: `/Users/zeriax/src/repo-sim-rl/data/decision_policy.json` (candidate `server_v7/best_policy.json` not present locally; checked fallback BC policy)
+- Policy checked: `data/candidates/server_v7_best_33c5f6bb.json`
 
 ## 1. Parity replay — human encounters vs simulator
 
@@ -18,9 +18,10 @@ Generated: 2026-12-24T06:15:44+02:00
 
 ## 2. Live C# schema gate
 
-- Policy schema: `repo.decision_option_policy.v1` · feature_schema_version `None` · features `28`
+- Policy schema: `repo.decision_option_policy.v2` · feature_schema_version `2` · features `44`
 - Live C# FeatureCount: `28`
-- Accepted by live C#: **yes**
+- Accepted by live C#: **NO**
+- Reasons: schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1; feature count 44 != live C# FeatureCount 28; feature schema version 2 needs live C# adapter
 - Golden Python parity fixtures: `docs/feature_parity_fixtures.json` · 39 single-state cases across 8 enemy types + 4 multi-decision sequences; C# adapter must match features within 1e-4 and 100% mask/action.
 
 ## 3. Shadow decisions
@@ -29,7 +30,7 @@ Generated: 2026-12-24T06:15:44+02:00
 
 ## 4. Promotion gate status
 
-**No automatic promotion.** v6 candidates use 44-feature schema v2; live C# accepts only 28-feature v1 until adapter is ported; shadow log not yet collected; no held-out map eval yet (only maps/desert.json).
+**No automatic promotion.** live C# schema mismatch: schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1; feature count 44 != live C# FeatureCount 28; feature schema version 2 needs live C# adapter; shadow log not yet collected; no held-out map eval yet (only maps/desert.json).
 
 ## 5. Method notes
 

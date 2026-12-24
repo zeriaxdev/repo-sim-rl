@@ -1,0 +1,55 @@
+{
+  "schema": "repo.shadow_candidate_manifest.v1",
+  "created_at": "2026-12-24T07:16:26+02:00",
+  "policy_path": "data/candidates/server_v7_best_33c5f6bb.json",
+  "policy_sha256": "33c5f6bb048bf93b523ef30dd1e8b1869c8b75452bc21fd267be72a30378de9e",
+  "policy_schema": "repo.decision_option_policy.v2",
+  "feature_schema_version": 2,
+  "feature_count": 44,
+  "options": [
+    "CONTINUE",
+    "CROUCH_FREEZE",
+    "MOVE_TO_COVER",
+    "FLEE",
+    "GRAB_THROW"
+  ],
+  "live_cs_gate": {
+    "policy_path": "data/candidates/server_v7_best_33c5f6bb.json",
+    "policy_loaded": true,
+    "accepted_by_live_cs": false,
+    "reasons": [
+      "schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1",
+      "feature count 44 != live C# FeatureCount 28",
+      "feature schema version 2 needs live C# adapter"
+    ],
+    "schema": "repo.decision_option_policy.v2",
+    "feature_schema_version": 2,
+    "feature_count": 44,
+    "cs_feature_count": 28,
+    "cs_schema_v1_only": true
+  },
+  "eligible_for_shadow": false,
+  "reasons": [
+    "schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1",
+    "feature count 44 != live C# FeatureCount 28",
+    "feature schema version 2 needs live C# adapter"
+  ],
+  "promotion": {
+    "automatic": false,
+    "requires_human_review": true,
+    "note": "Manifest only; never copy into live decision_policy.json automatically."
+  },
+  "shadow": {
+    "log_path": "~/src/repo-telemetry/data/bot_shadow_decisions.jsonl",
+    "log_schema_doc": "docs/PROMOTION_GATE.md#2-shadow-mode-no-control",
+    "fixture_file": "docs/feature_parity_fixtures.json"
+  },
+  "canary_template": {
+    "enabled": false,
+    "candidate_sha256": "33c5f6bb048bf93b523ef30dd1e8b1869c8b75452bc21fd267be72a30378de9e",
+    "enemy": null,
+    "expires_at": null,
+    "kill_file": "~/Library/Application Support/metalport/repo-bot/shadow_canary_disable",
+    "note": "Default off. Enable file must match SHA/enemy/expiry; lapse or error falls back to live action."
+  }
+}

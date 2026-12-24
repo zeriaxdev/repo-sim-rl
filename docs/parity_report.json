@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-24T06:15:44+02:00",
+  "generated_at": "2026-12-24T07:16:36+02:00",
   "human_episodes_path": "/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json",
-  "policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
-  "policy_fallback_used": true,
+  "policy_path": "data/candidates/server_v7_best_33c5f6bb.json",
+  "policy_fallback_used": false,
   "parity": [
     {
       "enemy": "Headman",
@@ -191,13 +191,17 @@
     "reason": "shadow log not found: /Users/zeriax/src/repo-telemetry/data/bot_shadow_decisions.jsonl"
   },
   "schema": {
-    "policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+    "policy_path": "data/candidates/server_v7_best_33c5f6bb.json",
     "policy_loaded": true,
-    "accepted_by_live_cs": true,
-    "reasons": [],
-    "schema": "repo.decision_option_policy.v1",
-    "feature_schema_version": null,
-    "feature_count": 28,
+    "accepted_by_live_cs": false,
+    "reasons": [
+      "schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1",
+      "feature count 44 != live C# FeatureCount 28",
+      "feature schema version 2 needs live C# adapter"
+    ],
+    "schema": "repo.decision_option_policy.v2",
+    "feature_schema_version": 2,
+    "feature_count": 44,
     "cs_feature_count": 28,
     "cs_schema_v1_only": true
   },
@@ -222,7 +226,7 @@
     "parity_ok": false,
     "shadow_reviewed": false,
     "reasons": [
-      "v6 candidates use 44-feature schema v2; live C# accepts only 28-feature v1 until adapter is ported",
+      "live C# schema mismatch: schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1; feature count 44 != live C# FeatureCount 28; feature schema version 2 needs live C# adapter",
       "shadow log not yet collected",
       "no held-out map eval yet (only maps/desert.json)"
     ]

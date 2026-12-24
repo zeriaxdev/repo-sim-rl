@@ -11,7 +11,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
 | Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
 | Held-out map evaluation | **Not available** — only `maps/desert.json` is in the repo. The consultation #5 gate requires held-out maps, not only held-out seeds. |
-| 200-episode CIs | Not yet run; eval currently 20 episodes/scenario validation + held-out seeds 500000+. |
+| Paired gate pilot | **Run** (`docs/gate_eval_report.md`): live v7 candidate vs BC vs Rules, 20 paired held-out seeds/scenario (600 eps). Candidate beats BC/rules on 9/10 scenarios (gnomes ties); Δreward +0.398 vs BC / +0.470 vs rules; Δsurvival +0.145 / +0.165; no scenario worse. Gate still fails closed on n=20<1000, held-out maps, parity, shadow. |
 
 ## Promotion stages
 
