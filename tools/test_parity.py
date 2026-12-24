@@ -16,6 +16,7 @@ import train_rl_sim as T  # noqa: E402
 import sim_repo as S  # noqa: E402
 import feature_parity_fixtures as FPF  # noqa: E402
 import shadow_manifest as SM  # noqa: E402
+import gate_eval as GE  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -163,6 +164,18 @@ def test_shadow_manifest_is_default_off_and_gate_checked():
             raise AssertionError("missing candidate should fail")
         except FileNotFoundError:
             pass
+
+
+def test_gate_eval_pilot_fails_closed_but_reports_paired_ci():
+    rep = GE.run_paired_eval(ROOT / "data" / "decision_policy.json", episodes=1, seed_base=500000)
+    assert rep["episodes_per_scenario"] == 1 and len(rep["per_scenario"]) == len(S.SCENARIOS)
+    first = next(iter(rep["per_scenario"].values()))
+    ci = first["cand_minus_bc_reward"]
+    assert ci["lo"] <= ci["mean"] <= ci["hi"]
+    assert rep["gate"]["pass"] is False
+    assert any("sample_size" in r for r in rep["gate"]["reasons"])
+    md = GE.report_markdown(rep)
+    assert "Gate evaluation report" in md and "Gate decision" in md
 
 
 def test_report_generation_sections():

@@ -86,6 +86,11 @@ Shadow/canary manifest (never promotes, default-off enable template, requires li
 ```bash
 python tools/shadow_manifest.py --policy data/rl_runs/server_v7/best_policy.json --out docs/shadow_candidate_manifest.json
 python tools/shadow_manifest.py --require-ready   # exits 1 until live C# adapter matches
+
+# Paired held-out gate evaluation (candidate vs BC vs RulesPolicy, bootstrap CIs):
+curl -s https://reposim.s8u5a990.dollardeploy.app/api/best_policy -o /tmp/candidate.json
+python tools/gate_eval.py --candidate /tmp/candidate.json --episodes 20 --seed-base 500000 --write
+# Note: pilot runs below 1000 paired episodes/scenario fail closed by design.
 ```
 
 Relevant outputs: `docs/parity_report.md`, `docs/parity_report.json`, `docs/feature_parity_fixtures.json`, `docs/shadow_candidate_manifest.json` (generated only when a real local candidate exists).

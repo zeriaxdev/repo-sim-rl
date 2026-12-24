@@ -119,6 +119,11 @@ def test_http_endpoints_and_control():
                 raise AssertionError("expected 404")
             except urllib.error.HTTPError as e:
                 assert e.code == 404
+            try:
+                urllib.request.urlopen(base + "/api/best_policy", timeout=5)
+                # if a local run file exists that's fine; otherwise expect 404 JSON
+            except urllib.error.HTTPError as e:
+                assert e.code == 404 and "best_policy" in e.read().decode()
             # control roundtrip
             def post(patch):
                 req = urllib.request.Request(

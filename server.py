@@ -259,6 +259,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, p.read_bytes(), "application/json")
             else:
                 self._send(404, json.dumps({"error": "experiments data not generated; run tools/make_progress_page.py --fetch"}))
+        elif path in ("/api/best_policy", "/api/policy"):
+            p = RUN_DIR / "best_policy.json"
+            if p.exists():
+                self._send(200, p.read_bytes(), "application/json")
+            else:
+                self._send(404, json.dumps({"error": "no best_policy.json in run dir"}))
         elif path in ("/health", "/api/health"):
             self._send(200, json.dumps({"ok": True, "worker_running": status_doc()["worker_running"]}))
         elif path in ("/api/status", "/api/rl_status", "/status"):
