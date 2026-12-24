@@ -169,3 +169,32 @@
 ### Next action
 - v7 best 1.026 / test ~1.05 stable; scale paired held-out eval toward 1000 eps/scenario once a held-out map is added.
 - Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + canary enable file; 10Hz human-track parity replay.
+
+## 2026-12-24 09:15 EET (sixth hourly entry)
+
+### Live metrics at 09:15 EET
+- Status updated `2026-12-24T07:14:56` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts**
+- Episodes **132,800** · batches **2,075** · elapsed 3,491.8s · train reward EMA **+0.7968**
+- Base BC **+0.6983** · **best validation +1.0690** (batch 2025; prior 1.026) · last validation **+0.9886** · **held-out test +0.9713** (batch 2000; earlier .9682 @1875; prior 1.0491 @1625)
+- Recent eval trajectory: 1800 .9390 · 1825 .9635 · 1850 .8930 · 1875 1.0471 (test .9682) · 1900 .9487 · 1925 .9089 · 1950 1.0560 · 1975 .9776 · 2000 .9099 (test .9713) · 2025 **1.0690** · 2050 .9730 · 2075 .9886
+- Validation per scenario (batch 2075): trudge .80/.75/1.013; robe .55/.55/.116; headman .95/.70/1.173; huntsman .90/.80/1.286; snatcher 1.0/.75/1.413; gnomes 1.0/1.0/1.899; cleanup .70/.60/.426; mixed .95/.70/1.188; hard_mix .70/.40/.070; actual_map_roster .95/.75/1.302
+- Held-out test per scenario (batch 2000): trudge .95/.75/1.299; robe .85/.85/1.309; headman .95/.75/1.304; huntsman .90/.85/1.389; snatcher 1.0/.70/1.300; gnomes .90/.90/1.482; cleanup .80/.80/1.069; mixed .75/.65/.701; hard_mix .45/.20/-.794; actual_map_roster .85/.55/.654
+- Showcase: ep 581 trudge t=26.7s at extraction (Extracting, ext_dist 2.0m, carrying false, hp100, CONTINUE); trudge Roaming 54.2m.
+
+### Comparison vs previous hourly entry (08:15 EET)
+- Episodes 106,240 → 132,800; batches 1,660 → 2,075; train EMA +.8695 → +.7968 (dip).
+- Best validation 1.0260 → **1.0690** (+.0430, new best); last validation .9964 → .9886 (flat); held-out test 1.0491 → **.9713** (−.0778) — test still noisy and below best val peak. Validation continues to oscillate .89–1.07 with 20 eps/scenario.
+- Worker/showcase healthy, 0 restarts.
+
+### What changed (#5)
+- Added `tools/human_track_parity.py` + generated `docs/human_track_parity.md/.json`: aligns real game action samples with 2 Hz entity snapshots over last 200 MB telemetry. Human near-enemy frames (≤15m): gnome 379, robe 130, huntsman 97, snatcher 89 (sufficient), cleanup 22 (insufficient). Calibration gaps: human speed lower (1.14–2.06 vs sim 1.72–3.20 m/s) and human crouch much higher (0.37–0.92 vs sim ~0.0–0.26); levels differ (Manor/Arctic/Suburb) so calibration only.
+- Refreshed live v7 candidate via `/api/best_policy`: sha `b993e594…`, eval_mean 1.069 @129,600 eps → `data/candidates/server_v7_best_b993e594.json`; regenerated manifest/parity/gate reports.
+- **50 paired held-out seeds/scenario pilot** (1,500 eps, 22.1s): candidate beats BC on **10/10** scenarios and rules on 9/10 (gnomes ties); aggregate Δreward **+0.397** vs BC / **+0.460** vs rules; Δsurvival **+0.146 / +0.168**; worst-scenario survival drop 0.0; hard_mix still negative (-.362) but better than BC (-.628)/rules (-.808). CIs narrower; gate fails closed on n=50<1000 + held-out maps/parity/shadow.
+- Tests: `test_parity.py` **11/11** (human track extraction fixture), `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL_VERSION change; live remains server_v7.
+
+### Deploy
+- Commit `90f758f` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7; experiments data refreshed (history 20).
+
+### Next action
+- v7 best 1.069 vs held-out test ~.97; validation noisy; paired pilot robustly beats BC/rules but hard_mix still negative — next sim work should target hard_mix/robe/cleanup and human crouch/speed calibration.
+- Remaining live-side blockers (not touched): C# 44-feature adapter + exact veto/hold/option execution validated against fixtures; live shadow logger + enable file; exact 10Hz human position/LOS replay; held-out map + 1000-eps/scenario paired gate.
