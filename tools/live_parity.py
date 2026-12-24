@@ -220,7 +220,10 @@ def analyze_shadow_log(path, policy=None):
                         _h, logits = policy._net(x, policy.params())
                         p = policy._probs(x[None, :], np.asarray([bool(v) for v in mask]))[1][0]
                         recomputed = normalize_action(int(np.argmax(p)))
-                        cand_n_check = normalize_action(rec.get("candidate_raw") if "candidate_raw" in rec else cand)
+                        cand_logged = _pick(rec, ("candidate_masked", "candidate_option", "shadow"))
+                        if cand_logged is None:
+                            cand_logged = _pick(data, ("candidate_masked", "candidate_option"))
+                        cand_n_check = normalize_action(cand_logged if cand_logged is not None else cand)
                         if recomputed == cand_n_check:
                             rec_matched += 1
                         else:

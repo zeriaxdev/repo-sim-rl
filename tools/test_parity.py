@@ -19,6 +19,7 @@ import shadow_manifest as SM  # noqa: E402
 import gate_eval as GE  # noqa: E402
 import canary_gate as CG  # noqa: E402
 import human_track_parity as HT  # noqa: E402
+import shadow_sim as SS  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -251,6 +252,22 @@ def test_human_track_extraction_from_telemetry_fixture():
                                  "actions_path": str(act), "action_samples": 6, "comparisons": [],
                                  "human_only": [c]})
         assert "Human 10Hz telemetry" in md and "cleanup" in md
+
+
+def test_shadow_sim_pipeline_end_to_end():
+    res = SS.run_shadow_sim(candidate_path=ROOT / "data" / "decision_policy.json",
+                            scenarios=["hard_mix"], episodes=1, seed_base=500000, max_records=20)
+    assert res["total_decisions"] > 0 and res["records_written"] > 0
+    with tempfile.TemporaryDirectory() as td:
+        log = Path(td) / "shadow.jsonl"
+        log.write_text("\n".join(json.dumps(r) for r in res["records"]))
+        pol = T.RLPolicy(path=ROOT / "data" / "decision_policy.json"); pol.sample_mode = False
+        an = LP.analyze_shadow_log(log, pol)
+        assert an["available"] and an["recompute"]["checked"] == an["total"]
+        assert an["recompute"]["mismatched"] == 0
+        doc, md = SS.build_report(res, log, an)
+        assert "Simulator shadow-mode" in md and "Agreement and recompute" in md
+        assert doc["candidate_sha256"]
 
 
 def test_report_generation_sections():

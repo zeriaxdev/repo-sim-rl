@@ -1,0 +1,194 @@
+{
+  "schema": "repo.shadow_sim_report.v1",
+  "generated_at": "2026-12-24T10:16:10+02:00",
+  "candidate_path": "/Users/zeriax/src/repo-sim-rl/data/candidates/server_v7_best_b993e594.json",
+  "candidate_sha256": "b993e594e6ad17f1f67dfd9b06efc8b83a1dda890ce07d20e7e1526ecda3fbc5",
+  "live_policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+  "live_policy_sha256": "610b55ff1f4b6fdc53116a89040abd055e84af0c97faac16cd6bb668e036905a",
+  "seed_base": 500000,
+  "episodes_per_scenario": 1,
+  "total_decisions": 188,
+  "records_written": 188,
+  "elapsed_s": 0.11,
+  "log_path": "/tmp/shadow_sim_decisions.jsonl",
+  "analysis": {
+    "available": true,
+    "source": "/tmp/shadow_sim_decisions.jsonl",
+    "total": 188,
+    "agreement_rate": 0.8351,
+    "malformed": 0,
+    "risky_continue": 0,
+    "recompute": {
+      "checked": 188,
+      "matched": 188,
+      "mismatched": 0,
+      "mask_missing": 0,
+      "feature_length_mismatch": 0,
+      "max_logit_err": 2.72e-06
+    },
+    "pairs": [
+      {
+        "live": "MOVE_TO_COVER",
+        "candidate": "FLEE",
+        "count": 23
+      },
+      {
+        "live": "CONTINUE",
+        "candidate": "MOVE_TO_COVER",
+        "count": 8
+      }
+    ],
+    "by_enemy": {
+      "huntsman": {
+        "total": 48,
+        "agreement_rate": 0.375,
+        "top_disagreements": [
+          {
+            "pair": "MOVE_TO_COVER->FLEE",
+            "count": 22
+          },
+          {
+            "pair": "CONTINUE->MOVE_TO_COVER",
+            "count": 8
+          }
+        ]
+      },
+      "robe": {
+        "total": 2,
+        "agreement_rate": 1.0,
+        "top_disagreements": []
+      },
+      "snatcher": {
+        "total": 136,
+        "agreement_rate": 0.9926,
+        "top_disagreements": [
+          {
+            "pair": "MOVE_TO_COVER->FLEE",
+            "count": 1
+          }
+        ]
+      },
+      "trudge": {
+        "total": 2,
+        "agreement_rate": 1.0,
+        "top_disagreements": []
+      }
+    }
+  },
+  "by_enemy": {
+    "huntsman": {
+      "total": 48,
+      "agreement_rate": 0.375,
+      "top_disagreements": [
+        {
+          "pair": "MOVE_TO_COVER->FLEE",
+          "count": 22
+        },
+        {
+          "pair": "CONTINUE->MOVE_TO_COVER",
+          "count": 8
+        }
+      ]
+    },
+    "robe": {
+      "total": 2,
+      "agreement_rate": 1.0,
+      "top_disagreements": []
+    },
+    "snatcher": {
+      "total": 136,
+      "agreement_rate": 0.9926,
+      "top_disagreements": [
+        {
+          "pair": "MOVE_TO_COVER->FLEE",
+          "count": 1
+        }
+      ]
+    },
+    "trudge": {
+      "total": 2,
+      "agreement_rate": 1.0,
+      "top_disagreements": []
+    }
+  },
+  "canary_suggestion": "snatcher",
+  "episode_results": [
+    {
+      "scenario": "trudge",
+      "seed": 500000,
+      "alive": true,
+      "delivered": 600.0,
+      "reward": 1.958,
+      "t": 14.1
+    },
+    {
+      "scenario": "robe",
+      "seed": 500037,
+      "alive": true,
+      "delivered": 900.0,
+      "reward": 1.91,
+      "t": 30.0
+    },
+    {
+      "scenario": "headman",
+      "seed": 500074,
+      "alive": true,
+      "delivered": 1900.0,
+      "reward": 1.917,
+      "t": 27.8
+    },
+    {
+      "scenario": "huntsman",
+      "seed": 500111,
+      "alive": false,
+      "delivered": 0.0,
+      "reward": -2.065,
+      "t": 21.5
+    },
+    {
+      "scenario": "snatcher",
+      "seed": 500148,
+      "alive": true,
+      "delivered": 2000.0,
+      "reward": 1.926,
+      "t": 24.8
+    },
+    {
+      "scenario": "cleanup",
+      "seed": 500185,
+      "alive": true,
+      "delivered": 1900.0,
+      "reward": 1.917,
+      "t": 27.8
+    },
+    {
+      "scenario": "mixed",
+      "seed": 500222,
+      "alive": true,
+      "delivered": 1900.0,
+      "reward": 1.917,
+      "t": 27.8
+    },
+    {
+      "scenario": "hard_mix",
+      "seed": 500259,
+      "alive": false,
+      "delivered": 0.0,
+      "reward": -2.171,
+      "t": 56.9
+    },
+    {
+      "scenario": "actual_map_roster",
+      "seed": 500296,
+      "alive": true,
+      "delivered": 1900.0,
+      "reward": 1.917,
+      "t": 27.8
+    }
+  ],
+  "notes": [
+    "Shadow simulation follows the live BC policy (+ veto) while evaluating the candidate on the same features; candidate actions are logged only.",
+    "This validates shadow logging/recompute in simulation. The live bot shadow logger (repo-telemetry) is still required for real shadow mode.",
+    "Agreement is with the current live BC policy, not a live production baseline; canary suggestion is a heuristic ordering only."
+  ]
+}

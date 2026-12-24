@@ -56,7 +56,8 @@ Add a logger in the live bot (outside this repo; do not edit here) writing NDJSO
 
 - Candidate is evaluated in shadow only; live action is never altered. Recompute mask, logits and action in Python from each logged row (`tools/live_parity.py` now does this when `features` + `mask` are present and reports checked/matched/mismatched/max-logit-error) to measure true C#↔Python agreement; raw feature hashes alone cannot show which feature differs.
 - Count **encounters**, not decisions: require 50+ encounters for the canary enemy across 10+ rounds and 3+ maps (one decision per 0.35 s means 100 decisions is only ~35 s of play).
-- Run and analyze with `python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write`.
+- Validate the schema/recompute pipeline in simulation first: `python tools/shadow_sim.py --episodes 1 --write` → `docs/shadow_sim_report.md/.json` + `docs/shadow_sim_sample.jsonl`. Latest run (candidate sha b993e594, live BC+veto, 188 decisions): agreement 83.5%, risky candidate CONTINUE 0, Python recompute matched 188/188 (max logit err 2.7e-6); snatcher 99.3% agreement (136 decisions), huntsman 37.5% (48 decisions, mostly live cover vs candidate FLEE); heuristic canary suggestion: snatcher (not promotion). Real live shadow logger still required.
+- Run and analyze live logs with `python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write`.
 - Shadow safety: zero invalid actions; zero unexplained candidate `CONTINUE` during chase/attack when live chose a defensive action. Review disagreements by enemy type before canary.
 - Logging must fail-safe: shadow inference errors are swallowed/logged and never block live control.
 
