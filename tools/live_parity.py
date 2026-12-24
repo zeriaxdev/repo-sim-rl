@@ -159,7 +159,7 @@ def _pick(obj, keys):
     return None
 
 
-def analyze_shadow_log(path):
+def analyze_shadow_log(path, policy=None):
     path = Path(path).expanduser()
     if not path.exists():
         return {"available": False, "reason": f"shadow log not found: {path}"}
@@ -167,6 +167,10 @@ def analyze_shadow_log(path):
     by_enemy = collections.defaultdict(lambda: {"total": 0, "agree": 0, "disagree": collections.Counter()})
     pairs = collections.Counter()
     risky = 0
+    rec_checked = rec_matched = rec_mismatch = 0
+    rec_mask_missing = rec_feat_bad = 0
+    rec_max_logit_err = 0.0
+    rec_policy_mismatch = 0
     for line in path.read_text(errors="replace").splitlines():
         line = line.strip()
         if not line:
@@ -193,6 +197,40 @@ def analyze_shadow_log(path):
             bad += 1
             continue
         total += 1
+        # Optional full replay: recompute logits/probs/action from logged features+mask.
+        feats = _pick(rec, ("features",))
+        if feats is None:
+            feats = _pick(data, ("features",))
+        mask = _pick(rec, ("mask", "veto_mask"))
+        if mask is None:
+            mask = _pick(data, ("mask", "veto_mask"))
+        if policy is not None and isinstance(feats, list):
+            if len(feats) != len(policy.mean):
+                rec_feat_bad += 1
+            else:
+                rec_checked += 1
+                if isinstance(mask, list) and len(mask) == 5 and not (isinstance(mask[0], (int, float)) and mask[0] in (0, 1)):
+                    mask = None
+                if not isinstance(mask, list) or len(mask) != 5:
+                    rec_mask_missing += 1
+                else:
+                    try:
+                        import numpy as np
+                        x = (np.asarray(feats, dtype=np.float64) - policy.mean) / policy.std
+                        _h, logits = policy._net(x, policy.params())
+                        p = policy._probs(x[None, :], np.asarray([bool(v) for v in mask]))[1][0]
+                        recomputed = normalize_action(int(np.argmax(p)))
+                        cand_n_check = normalize_action(rec.get("candidate_raw") if "candidate_raw" in rec else cand)
+                        if recomputed == cand_n_check:
+                            rec_matched += 1
+                        else:
+                            rec_mismatch += 1
+                        logged_logits = _pick(rec, ("logits",)) or _pick(data, ("logits",))
+                        if isinstance(logged_logits, list) and len(logged_logits) == 5:
+                            err = max(abs(float(a) - float(b)) for a, b in zip(logits, logged_logits))
+                            rec_max_logit_err = max(rec_max_logit_err, float(err))
+                    except Exception:
+                        rec_mismatch += 1
         by = by_enemy[str(enemy)]
         by["total"] += 1
         if live_n == cand_n:
@@ -213,6 +251,14 @@ def analyze_shadow_log(path):
         "agreement_rate": round(agree / total, 4),
         "malformed": bad,
         "risky_continue": risky,
+        "recompute": {
+            "checked": rec_checked,
+            "matched": rec_matched,
+            "mismatched": rec_mismatch,
+            "mask_missing": rec_mask_missing,
+            "feature_length_mismatch": rec_feat_bad,
+            "max_logit_err": round(rec_max_logit_err, 8),
+        },
         "pairs": [{"live": a, "candidate": b, "count": c} for (a, b), c in pairs.most_common(12)],
         "by_enemy": {
             k: {
@@ -386,7 +432,7 @@ def build_report(args):
             s = simulate_scenario(scenario, policy, episodes=args.sim_episodes, seed_base=args.seed_base)
             results.append({"enemy": enemy, "scenario": scenario, "human": h, "sim": s,
                             "flags": parity_flags(h, s)})
-    shadow = analyze_shadow_log(args.shadow_log)
+    shadow = analyze_shadow_log(args.shadow_log, policy)
     schema = check_schema(policy_path, args.cs_file)
     cs_gap = schema.get("cs_feature_count") is not None and (
         schema.get("feature_count") != schema.get("cs_feature_count")
@@ -405,6 +451,16 @@ def build_report(args):
             "no held-out map eval yet (only maps/desert.json)",
         ],
     }
+    fixtures_path = ROOT / "docs" / "feature_parity_fixtures.json"
+    fixtures = {"available": False}
+    if fixtures_path.exists():
+        try:
+            fd = json.loads(fixtures_path.read_text())
+            fixtures = {"available": True, "cases": len(fd.get("cases") or []),
+                        "enemy_types": sorted({c.get("enemy_type") for c in fd.get("cases") or []}),
+                        "path": "docs/feature_parity_fixtures.json"}
+        except Exception as exc:
+            fixtures = {"available": False, "reason": str(exc)}
     report = {
         "generated_at": __import__("datetime").datetime.now().astimezone().isoformat(timespec="seconds"),
         "human_episodes_path": str(human_path),
@@ -414,6 +470,7 @@ def build_report(args):
         "parity_insufficient": skipped_insufficient,
         "shadow": shadow,
         "schema": schema,
+        "fixtures": fixtures,
         "gate": gate,
         "method_notes": [
             "Human episodes are short telemetry snippets (mean ~4 s) from human play; sim episodes run the v6 map-traversal task (13-28+ s). Duration/state occupancy are therefore not directly comparable; speed, posture fractions, damaged rate and min-distance are the calibration signals.",
@@ -457,10 +514,18 @@ def report_markdown(report):
     lines.append(f"- Accepted by live C#: **{'yes' if sc['accepted_by_live_cs'] else 'NO'}**")
     if sc["reasons"]:
         lines.append("- Reasons: " + "; ".join(sc["reasons"]))
+    fx = report.get("fixtures") or {}
+    if fx.get("available"):
+        lines.append(f"- Golden Python parity fixtures: `{fx['path']}` · {fx['cases']} cases across {len(fx['enemy_types'])} enemy types; C# adapter must match features within 1e-4 and 100% mask/action.")
+    else:
+        lines.append("- Golden Python parity fixtures: not generated (run `python tools/feature_parity_fixtures.py`).")
     lines += ["", "## 3. Shadow decisions", ""]
     sh = report["shadow"]
     if sh.get("available"):
         lines.append(f"- Total decisions: {sh['total']} · agreement **{sh['agreement_rate'] * 100:.1f}%** · risky candidate CONTINUE: {sh['risky_continue']} · malformed: {sh['malformed']}")
+        rc = sh.get("recompute") or {}
+        if rc:
+            lines.append(f"- Recompute from logged features+mask: checked {rc.get('checked', 0)} · matched {rc.get('matched', 0)} · mismatched {rc.get('mismatched', 0)} · mask missing {rc.get('mask_missing', 0)} · feature-length mismatch {rc.get('feature_length_mismatch', 0)} · max logit err {rc.get('max_logit_err', 0)}")
         for enemy, v in sh["by_enemy"].items():
             top = ", ".join(f"{d['pair']} x{d['count']}" for d in v["top_disagreements"]) or "none"
             lines.append(f"- {enemy}: n={v['total']} agreement {v['agreement_rate'] * 100:.1f}% · disagreements: {top}")

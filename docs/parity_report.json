@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T04:19:21+02:00",
+  "generated_at": "2026-12-24T05:16:07+02:00",
   "human_episodes_path": "/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json",
   "policy_path": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
   "policy_fallback_used": true,
@@ -200,6 +200,21 @@
     "feature_count": 28,
     "cs_feature_count": 28,
     "cs_schema_v1_only": true
+  },
+  "fixtures": {
+    "available": true,
+    "cases": 39,
+    "enemy_types": [
+      "bella",
+      "cleanup",
+      "gnome",
+      "headman",
+      "huntsman",
+      "robe",
+      "snatcher",
+      "trudge"
+    ],
+    "path": "docs/feature_parity_fixtures.json"
   },
   "gate": {
     "held_out_maps_available": false,

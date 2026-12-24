@@ -44,3 +44,37 @@
 ### Next action
 - Let v7 train; watch validation curve and first held-out test (eval round 5) — compare against v7 base +0.698, not v6/v5.
 - Next #5 work (outside this repo, do not touch live bot blindly): port 44-feature schema v2 + exact `veto()` mask/0.35s hold/option execution to C# with golden multi-tick fixtures; add shadow logger in repo-telemetry; collect 10Hz position tracks for real parity replay and a second held-out map for the gate. No candidate promotion until gates pass.
+
+
+## 2026-12-24 05:15 EET (second hourly entry)
+
+### Live metrics at 05:15 EET
+- Status updated `2026-12-24T03:14:47` UTC · run `/app/repo-sim-rl/data/rl_runs/server_v7` · **eval_version 7** · worker online, showcase online, **0 restarts** (both)
+- Episodes **24,960** · batches **390** · elapsed 3,218.5s · train reward EMA **+0.6903**
+- Base BC **+0.6983** → best validation **+0.9721** (batch 75) · last validation **+0.8925** · held-out test **+0.9280** (batch 375)
+- Eval trajectory: 25 .6992 · 50 .8840 · **75 .9721** · 100 .9256 · 125 .9169 (test .9175) · 150 .9506 · 175 .8846 · 200 .9098 · 225 .9212 · 250 .9005 (test .9130) · 275 .8620 · 300 .8550 · 325 .8543 · 350 .8423 · 375 .8925 (test .9280)
+- Validation per scenario (survival / delivery / reward / avg HP):
+  - trudge 0.80 / 0.75 / +1.013 / 80.0 · robe 0.65 / 0.65 / +0.514 / 65.0 · headman 0.80 / 0.55 / +0.619 / 80.0
+  - huntsman 0.90 / 0.70 / +1.068 / 84.0 · snatcher 1.00 / 0.75 / +1.413 / 100.0 · gnomes 1.00 / 1.00 / +1.882 / 89.0
+  - cleanup 0.70 / 0.65 / +0.588 / 62.0 · mixed 0.80 / 0.55 / +0.559 / 72.0 · hard_mix 0.75 / 0.40 / +0.172 / 72.5
+  - actual_map_roster 0.90 / 0.70 / +1.097 / 90.0
+- Held-out test per scenario (batch 375): trudge .95/.75/1.297; robe .85/.85/1.314; headman .90/.70/1.103; huntsman .90/.60/0.892; snatcher 1.0/.70/1.300; gnomes 1.0/1.0/1.886; cleanup .85/.80/1.185; mixed .75/.60/0.601; hard_mix .40/.25/-0.767; actual_map_roster .80/.50/0.469.
+- Showcase: ep 562, scenario robe, t=22.3s, pos (12.0, 1.29), extraction distance 22.3m, hp100, carrying, option FLEE, speed 3.0; 1 enemy robe TargetPlayer alerted 4.8m.
+
+### Comparison vs previous hourly entry (04:15 EET)
+- Previous entry was v6 (different eval_version, not comparable). Compare v7 within-task: base +0.6983 → best **+0.9721** (+0.274) by batch 75; last validation +0.8925; held-out test now available **+0.9280** (and .9175/.9130 earlier) — generalizes better than latest validation but below best validation peak.
+- Plateau/oscillation after batch 75 (val range .842–.951, last .8925); train EMA +0.6548 (v6) → +0.6903 (v7) but different task. Best-checkpoint selection is validation-only at batch 75; test was never used for selection.
+- Worker/showcase healthy with 0 restarts; no supervisor errors.
+
+### What changed
+- #5 golden fixtures: `tools/feature_parity_fixtures.py` + `docs/feature_parity_fixtures.json` (39 cases, all 8 enemy types, raw inputs + expected 44 features/mask/logits/probs/action under `decision_policy.json`). C# adapter must match within 1e-4 and 100% mask/action.
+- Shadow log analysis in `tools/live_parity.py` recomputes logits/probs/action from logged `features`+`mask` when present (checked/matched/mismatched/max-logit-error); report lists fixtures. Shadow log still not collected in live bot.
+- Tests: `test_parity.py` 7/7 (new fixtures + shadow recompute mismatch), `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` all pass.
+- Docs: `docs/PROMOTION_GATE.md` includes fixture command and shadow recompute; `HANDOFF.md` updated. No EVAL_VERSION change (tooling/docs only; live remains server_v7).
+
+### Deploy
+- Commit `8e1af84` pushed to `master`; DollarDeploy rebuild/deploy triggered; live verification: `/`, `/progress` 200, worker online 0 restarts, run `server_v7`, eval_version 7, experiments data refreshed (history 16, v7 snapshot).
+
+### Next action
+- Watch v7 validation/test stability (best checkpoint still batch 75; eval noisiness — 20 eps/scenario — supports running a larger held-out check before trusting the +0.972 peak).
+- #5 remaining (outside repo-sim-rl/live bot untouched): port 44-feature schema v2 + exact veto mask + 0.35s hold + option execution to C# and validate against `feature_parity_fixtures.json`; add live shadow logger; capture 10Hz position tracks for replay; add held-out map(s) for the gate.

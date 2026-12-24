@@ -13,6 +13,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import live_parity as LP  # noqa: E402
 import train_rl_sim as T  # noqa: E402
+import sim_repo as S  # noqa: E402
+import feature_parity_fixtures as FPF  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -96,6 +98,48 @@ def test_gate_decision_thresholds():
     small = {"a": row(0.9, 0.85, n=20), "b": row(0.8, 0.75, n=20)}
     g6 = LP.gate_decision(small, bc, rules, held_out_maps=True, parity_ok=True, shadow_reviewed=True)
     assert g6["pass"] is False and any("sample_size" in r for r in g6["reasons"])
+
+
+def test_feature_parity_fixtures_cover_schema_and_mask():
+    doc = FPF.build_fixtures(ROOT / "data" / "decision_policy.json", max_cases=48)
+    assert doc["schema"] == "repo.feature_parity_fixtures.v1"
+    assert doc["feature_schema_version"] == S.FEATURE_SCHEMA_VERSION and doc["feature_count"] == 44
+    assert len(doc["feature_names"]) == 44 and len(doc["cases"]) >= 20
+    types = {c["enemy_type"] for c in doc["cases"]}
+    assert types == set(S.ENEMIES), sorted(types)
+    pol = T.RLPolicy(path=ROOT / "data" / "decision_policy.json"); pol.sample_mode = False
+    c = doc["cases"][0]
+    inp = c["input"]
+    f = S.features(inp["player_state"], inp["enemy"], inp["env"])
+    assert len(c["expected"]["features"]) == 44
+    assert max(abs(float(a) - float(b)) for a, b in zip(f, c["expected"]["features"])) < 1e-5
+    assert len(c["expected"]["mask"]) == 5 and all(isinstance(v, bool) for v in c["expected"]["mask"])
+    assert c["expected"]["action_name"] in S.OPTIONS
+    assert not any(c["expected"]["mask"]) is False  # at least one allowed action normally
+
+
+def test_shadow_recompute_flags_mismatches():
+    import numpy as np
+    pol = T.RLPolicy(); pol.sample_mode = False
+    f = np.zeros(S.N_FEATURES, dtype=np.float32); mask = [True] * 5
+    x = (f.astype("float64") - pol.mean) / pol.std
+    _h, logits = pol._net(x, pol.params())
+    probs = pol._probs(x[None, :], np.asarray([mask]))[1][0]
+    action = int(probs.argmax())
+    wrong = (action + 1) % 5
+    with tempfile.TemporaryDirectory() as td:
+        p = Path(td) / "shadow.jsonl"
+        rows = [
+            {"enemy": "Headman", "live": 0, "candidate": action, "candidate_raw": action,
+             "features": [float(v) for v in f], "mask": mask, "logits": [float(v) for v in logits]},
+            {"enemy": "Headman", "live": 0, "candidate": wrong, "candidate_raw": wrong,
+             "features": [float(v) for v in f], "mask": mask, "logits": [float(v) for v in logits]},
+        ]
+        p.write_text("\n".join(json.dumps(r) for r in rows))
+        sh = LP.analyze_shadow_log(p, policy=pol)
+        rc = sh["recompute"]
+        assert rc["checked"] == 2 and rc["matched"] == 1 and rc["mismatched"] == 1
+        assert rc["max_logit_err"] < 1e-5
 
 
 def test_report_generation_sections():

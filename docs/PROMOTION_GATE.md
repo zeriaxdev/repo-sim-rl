@@ -26,7 +26,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
    - loot dropped/dist and extraction active/timer
 2. Bump the live C# accepted schema/feature count only after parity tests pass. The C# loader must reject unknown `feature_schema_version` / `feature_count`.
 3. Port `rank_threats`/`danger_score` + enemy alias/class tables, feature semantics (units, clipping, heading, `closing` time window, unseen/attack timers, extraction timer; feature 5 uses `alerted` while `t2_chasing` uses `is_chasing()`), exact `veto()` mask, masked argmax/all-masked→0, 0.35 s hold and reset rules, and option execution (cover choice, FLEE loot drops, CONTINUE loot recovery).
-4. Replay Python-generated golden multi-tick fixtures (not just single states) through Python and C#: features within 1e-4, 100% mask and action match, including timers/`closing`/hold; cover available/unavailable, crouch/vault, second threat, dropped loot, extraction warning/extracting, each enemy type.
+4. Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 cases across all 8 enemy types: raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick golden sequences (timers/`closing`/0.35 s hold) still need to be added on the live side.
 4. Run `python tools/live_parity.py --write` and review parity gaps. Required before shadow: schema gate accepted + no unexplained parity outlier.
 
 ### 1. Held-out simulator evaluation gate
@@ -54,7 +54,7 @@ Add a logger in the live bot (outside this repo; do not edit here) writing NDJSO
 | Outputs | `logits[5], candidate_raw, candidate_masked, live_raw, live_final, veto_reason` |
 | Health | `latency_us, error, dropped_records` |
 
-- Candidate is evaluated in shadow only; live action is never altered. Recompute mask, logits and action in Python from each logged row to measure true C#↔Python agreement; raw feature hashes alone cannot show which feature differs.
+- Candidate is evaluated in shadow only; live action is never altered. Recompute mask, logits and action in Python from each logged row (`tools/live_parity.py` now does this when `features` + `mask` are present and reports checked/matched/mismatched/max-logit-error) to measure true C#↔Python agreement; raw feature hashes alone cannot show which feature differs.
 - Count **encounters**, not decisions: require 50+ encounters for the canary enemy across 10+ rounds and 3+ maps (one decision per 0.35 s means 100 decisions is only ~35 s of play).
 - Run and analyze with `python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write`.
 - Shadow safety: zero invalid actions; zero unexplained candidate `CONTINUE` during chase/attack when live chose a defensive action. Review disagreements by enemy type before canary.
