@@ -1,119 +1,36 @@
 {
-  "generated_at": "2026-12-24T04:19:21+02:00",
+  "generated_at": "2026-12-24T04:20:29+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-24T04:19:21+02:00",
+  "status_fetched_at": "2026-12-24T04:20:29+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 2477344,
+    "worker_pid": 2491437,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 2477346,
+    "showcase_pid": 2491439,
     "showcase_restarts": 0,
-    "server_time": 1798078761.1754777,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v6",
+    "server_time": 1798078829.1049514,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v7",
     "status": {
-      "updated": "2026-12-24T02:18:56",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v6",
-      "episodes": 6016,
-      "batches": 94,
-      "elapsed_s": 729.5,
-      "eval_version": 6,
+      "updated": "2026-12-24T02:20:21",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v7",
+      "episodes": 64,
+      "batches": 1,
+      "elapsed_s": 23.3,
+      "eval_version": 7,
       "eval_episodes": 20,
-      "base_eval_mean": 0.6539,
-      "rl_start_eval_mean": 0.7162,
-      "best_eval_mean": 0.8709,
-      "last_eval_mean": 0.8645,
-      "eval": {
-        "trudge": {
-          "survival": 0.7,
-          "delivered": 0.7,
-          "reward": 0.714,
-          "avg_hp": 70.0
-        },
-        "robe": {
-          "survival": 0.55,
-          "delivered": 0.55,
-          "reward": 0.117,
-          "avg_hp": 55.0
-        },
-        "headman": {
-          "survival": 0.85,
-          "delivered": 0.6,
-          "reward": 0.782,
-          "avg_hp": 82.5
-        },
-        "huntsman": {
-          "survival": 0.9,
-          "delivered": 0.75,
-          "reward": 1.171,
-          "avg_hp": 84.0
-        },
-        "snatcher": {
-          "survival": 1.0,
-          "delivered": 0.75,
-          "reward": 1.413,
-          "avg_hp": 100.0
-        },
-        "gnomes": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.899,
-          "avg_hp": 92.5
-        },
-        "cleanup": {
-          "survival": 0.8,
-          "delivered": 0.7,
-          "reward": 0.801,
-          "avg_hp": 59.0
-        },
-        "mixed": {
-          "survival": 0.75,
-          "delivered": 0.55,
-          "reward": 0.486,
-          "avg_hp": 72.0
-        },
-        "hard_mix": {
-          "survival": 0.75,
-          "delivered": 0.4,
-          "reward": 0.173,
-          "avg_hp": 72.5
-        },
-        "actual_map_roster": {
-          "survival": 0.9,
-          "delivered": 0.7,
-          "reward": 1.089,
-          "avg_hp": 86.5
-        }
-      },
+      "base_eval_mean": 0.6983,
+      "rl_start_eval_mean": 0.6983,
+      "best_eval_mean": 0.6983,
+      "last_eval_mean": null,
+      "eval": null,
       "test_eval_mean": null,
       "test_eval": null,
-      "eval_history": [
-        {
-          "batch": 25,
-          "episodes": 1600,
-          "ts": "2026-12-24T02:09:58",
-          "val": 0.731,
-          "test": null
-        },
-        {
-          "batch": 50,
-          "episodes": 3200,
-          "ts": "2026-12-24T02:13:15",
-          "val": 0.8709,
-          "test": null
-        },
-        {
-          "batch": 75,
-          "episodes": 4800,
-          "ts": "2026-12-24T02:16:40",
-          "val": 0.8645,
-          "test": null
-        }
-      ],
+      "eval_history": [],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
-      "train_reward_ema": 0.7127,
+      "train_reward_ema": 0.0374,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -158,10 +75,10 @@
           "avg_hp": 100.0
         },
         "gnomes": {
-          "survival": 0.9,
-          "delivered": 0.9,
-          "reward": 1.494,
-          "avg_hp": 73.5
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.883,
+          "avg_hp": 89.5
         },
         "cleanup": {
           "survival": 0.55,
@@ -172,8 +89,8 @@
         "mixed": {
           "survival": 0.5,
           "delivered": 0.5,
-          "reward": -0.113,
-          "avg_hp": 36.0
+          "reward": -0.058,
+          "avg_hp": 47.0
         },
         "hard_mix": {
           "survival": 0.55,
@@ -202,7 +119,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v6 real_map=Level - Desert base_eval=+0.654 start_eval=+0.654\nbatch 1 eps 64 mean_r=+0.401 steps=2172 kl=0.0025 elapsed=23.5s\nbatch 5 eps 320 mean_r=+0.213 steps=2180 kl=0.0023 elapsed=59.6s\nresumed checkpoint: episodes=320 batches=5 best_eval=+0.654\nRL run /app/repo-sim-rl/data/rl_runs/server_v6 real_map=Level - Desert base_eval=+0.654 start_eval=+0.716\nbatch 10 eps 640 mean_r=+0.362 steps=2409 kl=0.0020 elapsed=59.8s\nbatch 15 eps 960 mean_r=+0.492 steps=2175 kl=0.0027 elapsed=102.5s\nbatch 20 eps 1280 mean_r=+0.842 steps=2475 kl=0.0019 elapsed=138.4s\nbatch 25 eps 1600 mean_r=+0.689 steps=1814 kl=0.0003 elapsed=172.0s\nEVAL batch 25 mean=+0.731 (base +0.654, best +0.731) eps=1600\nbatch 30 eps 1920 mean_r=+0.590 steps=2071 kl=0.0026 elapsed=230.7s\nbatch 35 eps 2240 mean_r=+0.788 steps=1911 kl=0.0022 elapsed=268.5s\nbatch 40 eps 2560 mean_r=+0.587 steps=1799 kl=0.0047 elapsed=301.2s\nbatch 45 eps 2880 mean_r=+0.741 steps=2433 kl=0.0012 elapsed=334.9s\nbatch 50 eps 3200 mean_r=+1.019 steps=2171 kl=0.0041 elapsed=370.2s\nEVAL batch 50 mean=+0.871 (base +0.654, best +0.871) eps=3200\nbatch 55 eps 3520 mean_r=+0.924 steps=2241 kl=0.0024 elapsed=427.0s\nbatch 60 eps 3840 mean_r=+0.759 steps=2795 kl=0.0021 elapsed=467.8s\nbatch 65 eps 4160 mean_r=+1.087 steps=2469 kl=0.0031 elapsed=503.7s\nbatch 70 eps 4480 mean_r=+0.128 steps=4363 kl=0.0024 elapsed=541.8s\nbatch 75 eps 4800 mean_r=+0.934 steps=2287 kl=0.0084 elapsed=575.5s\nEVAL batch 75 mean=+0.864 (base +0.654, best +0.871) eps=4800\nbatch 80 eps 5120 mean_r=+0.576 steps=3596 kl=0.0010 elapsed=629.7s\nbatch 85 eps 5440 mean_r=+0.882 steps=2313 kl=0.0029 elapsed=663.5s\nbatch 90 eps 5760 mean_r=+0.494 steps=3101 kl=0.0027 elapsed=702.4s\nbatch 95 eps 6080 mean_r=+0.394 steps=3953 kl=0.0027 elapsed=738.5s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v7 real_map=Level - Desert base_eval=+0.698 start_eval=+0.698\nbatch 1 eps 64 mean_r=+0.374 steps=2008 kl=0.0050 elapsed=23.3s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -379,6 +296,23 @@
       "eval_episodes": 20,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-24T02:20:21",
+      "fetched_at": "2026-12-24T04:20:29+02:00",
+      "version": "v7",
+      "label": "server_v7 snapshot",
+      "run": "server_v7",
+      "protocol": "v7: v6 map-traversal task (real valuable starts, real loot values) + actual per-tick movement speed in features/enemy context (stale-speed fix); masked PPO + GAE, held-out test seeds 500000+ (eval_version 7).",
+      "base": 0.6983,
+      "best": 0.6983,
+      "last": null,
+      "test": null,
+      "episodes": 64,
+      "batches": 1,
+      "eval_episodes": 20,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -430,6 +364,11 @@
   },
   "recent_commits": [
     {
+      "hash": "29d96c6",
+      "date": "2026-12-24T04:19:25+02:00",
+      "subject": "v7: fix stale player speed each tick; add #5 live parity replay, shadow analysis and promotion gate tooling"
+    },
+    {
       "hash": "e7da1ad",
       "date": "2026-12-24T04:06:14+02:00",
       "subject": "docs: refresh experiment data for live v6 run"
@@ -463,11 +402,6 @@
       "hash": "8feb13b",
       "date": "2026-12-24T03:31:30+02:00",
       "subject": "Add progress showcase page, history snapshots, and hosted /progress route"
-    },
-    {
-      "hash": "8cda8e2",
-      "date": "2026-12-24T03:26:16+02:00",
-      "subject": "v5: 44-feature perception schema, view cones, danger-prioritized threat, masked PPO+GAE (Claude Opus 5.6 implementation)"
     }
   ],
   "environment": [
