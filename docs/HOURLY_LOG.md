@@ -332,3 +332,10 @@
 ### Next
 - v9 should train without the cover/flee oscillation trap; judge generalization on held-out dump after a few thousand batches.
 - Still to port for live combination: C# 44-feature adapter + exact mask/hold from `docs/CSHARP_ADAPTER_SPEC.md`, shadow logger + canary enable file, 5+ held-out maps/1000-ep gate.
+
+## 2026-12-25 22:30 EET (C# reference port validation)
+- Added `cs/RepoSimParity/` .NET reference implementing 44-feature schema v2 extraction, v9 mechanics mask, v1→v2/v2 policy loading + masked argmax; runs against `docs/feature_parity_fixtures.json`.
+- Regenerated fixtures for v9 mask (38 single cases, 4 sequences = 75 steps): **failures=0** (`dotnet run --project cs/RepoSimParity -c Release -- docs/feature_parity_fixtures.json`).
+- `test_parity.py` now includes C# harness test → **16/16**.
+- Live `server_v9` continues training (worker+showcase online, 0 restarts); no runtime change from this commit.
+- Commit `f51c62f`.
