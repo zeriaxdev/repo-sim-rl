@@ -158,15 +158,15 @@ def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_b
     raw = {"candidate": {}, "bc": {}, "rules": {}}
     if workers and int(workers) > 1 and episodes * len(scenarios) >= 20:
         from concurrent.futures import ProcessPoolExecutor
-        tasks = []
-        for spec in specs.values():
+        tasks, flat = [], []
+        for pname, spec in specs.items():
             for idx, (name, _scen) in enumerate(scenarios):
+                flat.append((pname, name))
                 tasks.append((spec, name, idx, episodes, seed_base, S.DEFAULT_MAX_T))
         with ProcessPoolExecutor(max_workers=int(workers), initializer=_worker_init,
                                  initargs=(str(map_dir) if map_dir else None,)) as ex:
-            for spec, (name, rows) in zip([sp for sp in specs.values() for _ in scenarios],
-                                          ex.map(_worker_task, tasks)):
-                raw[spec][name] = rows
+            for (pname, name), (res_name, rows) in zip(flat, ex.map(_worker_task, tasks)):
+                raw[pname][res_name] = rows
     else:
         for pname, spec in specs.items():
             raw[pname] = run_policy_episodes(spec, scenarios, episodes, seed_base)

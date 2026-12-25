@@ -1,28 +1,28 @@
 {
-  "generated_at": "2026-12-25T22:03:25+02:00",
+  "generated_at": "2026-12-25T22:38:06+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-25T22:03:25+02:00",
+  "status_fetched_at": "2026-12-25T22:38:06+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 3991431,
+    "worker_pid": 4010070,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 3991433,
+    "showcase_pid": 4010072,
     "showcase_restarts": 0,
-    "server_time": 1798229005.805932,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v9",
+    "server_time": 1798231086.4350412,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v10",
     "status": {
-      "updated": "2026-12-25T20:03:06",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v9",
-      "episodes": 384,
-      "batches": 6,
-      "elapsed_s": 20.0,
-      "eval_version": 9,
+      "updated": "2026-12-25T20:37:57",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v10",
+      "episodes": 1280,
+      "batches": 20,
+      "elapsed_s": 315.4,
+      "eval_version": 10,
       "eval_episodes": 20,
-      "base_eval_mean": 0.5925,
-      "rl_start_eval_mean": 0.5346,
-      "best_eval_mean": 0.5925,
+      "base_eval_mean": 0.1766,
+      "rl_start_eval_mean": 0.1766,
+      "best_eval_mean": 0.1766,
       "last_eval_mean": null,
       "eval": null,
       "test_eval_mean": null,
@@ -30,83 +30,161 @@
       "eval_history": [],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
-      "train_reward_ema": 0.056,
+      "train_reward_ema": 0.1737,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
         "headman": 1.0,
         "huntsman": 1.0,
-        "snatcher": 1.8,
-        "gnomes": 1.8,
-        "cleanup": 1.8,
+        "snatcher": 1.6,
+        "gnomes": 1.6,
+        "cleanup": 1.6,
         "mixed": 1.5,
         "hard_mix": 2.2,
+        "animal": 0.8,
+        "reaper": 1.6,
+        "rugrat": 1.6,
+        "spewer": 0.8,
+        "apex": 1.0,
+        "tick": 1.6,
+        "shadow_child": 1.0,
+        "peeper": 0.8,
+        "elsa": 1.0,
+        "oogly": 1.0,
+        "hard_mix_v10": 2.2,
         "actual_map_roster": 2.2
       },
       "base_eval": {
         "trudge": {
-          "survival": 0.7,
-          "delivered": 0.6,
-          "reward": 0.461,
-          "avg_hp": 70.0
+          "survival": 0.55,
+          "delivered": 0.35,
+          "reward": -0.387,
+          "avg_hp": 55.0
         },
         "robe": {
-          "survival": 0.65,
-          "delivered": 0.65,
-          "reward": 0.527,
-          "avg_hp": 65.0
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.1,
+          "avg_hp": 50.0
         },
         "headman": {
-          "survival": 0.8,
-          "delivered": 0.8,
-          "reward": 1.14,
-          "avg_hp": 80.0
+          "survival": 0.3,
+          "delivered": 0.3,
+          "reward": -0.843,
+          "avg_hp": 30.0
         },
         "huntsman": {
-          "survival": 0.65,
-          "delivered": 0.65,
-          "reward": 0.532,
-          "avg_hp": 62.0
+          "survival": 0.45,
+          "delivered": 0.35,
+          "reward": -0.574,
+          "avg_hp": 39.0
         },
         "snatcher": {
-          "survival": 0.9,
-          "delivered": 0.75,
-          "reward": 1.115,
-          "avg_hp": 85.0
+          "survival": 0.65,
+          "delivered": 0.4,
+          "reward": -0.188,
+          "avg_hp": 58.2
         },
         "gnomes": {
-          "survival": 1.0,
+          "survival": 0.95,
           "delivered": 0.95,
-          "reward": 1.78,
-          "avg_hp": 95.5
+          "reward": 1.571,
+          "avg_hp": 62.0
         },
         "cleanup": {
-          "survival": 0.6,
-          "delivered": 0.6,
-          "reward": 0.331,
-          "avg_hp": 60.0
+          "survival": 0.55,
+          "delivered": 0.55,
+          "reward": 0.113,
+          "avg_hp": 55.0
         },
         "mixed": {
-          "survival": 0.75,
-          "delivered": 0.75,
-          "reward": 0.935,
-          "avg_hp": 73.5
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.122,
+          "avg_hp": 32.5
         },
         "hard_mix": {
+          "survival": 0.05,
+          "delivered": 0.0,
+          "reward": -1.999,
+          "avg_hp": 5.0
+        },
+        "animal": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.581,
+          "avg_hp": 80.5
+        },
+        "reaper": {
+          "survival": 1.0,
+          "delivered": 0.65,
+          "reward": 0.924,
+          "avg_hp": 96.5
+        },
+        "rugrat": {
+          "survival": 0.55,
+          "delivered": 0.55,
+          "reward": -0.205,
+          "avg_hp": 46.9
+        },
+        "spewer": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.89,
+          "avg_hp": 96.0
+        },
+        "apex": {
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.377,
+          "avg_hp": 40.0
+        },
+        "tick": {
+          "survival": 0.85,
+          "delivered": 0.85,
+          "reward": 1.279,
+          "avg_hp": 76.0
+        },
+        "shadow_child": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.672,
+          "avg_hp": 52.5
+        },
+        "peeper": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.903,
+          "avg_hp": 99.8
+        },
+        "elsa": {
           "survival": 0.35,
-          "delivered": 0.25,
-          "reward": -0.951,
-          "avg_hp": 29.2
+          "delivered": 0.35,
+          "reward": -0.659,
+          "avg_hp": 35.0
+        },
+        "oogly": {
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.161,
+          "avg_hp": 18.8
+        },
+        "hard_mix_v10": {
+          "survival": 0.15,
+          "delivered": 0.1,
+          "reward": -1.444,
+          "avg_hp": 12.5
         },
         "actual_map_roster": {
-          "survival": 0.7,
+          "survival": 0.6,
           "delivered": 0.45,
-          "reward": 0.055,
-          "avg_hp": 66.5
+          "reward": -0.166,
+          "avg_hp": 46.5
         }
       },
       "real_map": "/app/repo-sim-rl/maps/desert.json",
-      "multi_maps": 8,
+      "multi_maps": 18,
+      "enemy_types": 31,
       "scenarios": [
         "trudge",
         "robe",
@@ -117,10 +195,21 @@
         "cleanup",
         "mixed",
         "hard_mix",
+        "animal",
+        "reaper",
+        "rugrat",
+        "spewer",
+        "apex",
+        "tick",
+        "shadow_child",
+        "peeper",
+        "elsa",
+        "oogly",
+        "hard_mix_v10",
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.593\nbatch 1 eps 64 mean_r=+0.677 steps=1229 kl=0.0037 elapsed=20.1s\nbatch 5 eps 320 mean_r=+0.369 steps=1681 kl=0.0033 elapsed=51.5s\nresumed checkpoint: episodes=320 batches=5 best_eval=+0.593\nRL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.535\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v10 real_map=Level - Desert base_eval=+0.177 start_eval=+0.177\nbatch 1 eps 64 mean_r=-0.078 steps=2131 kl=0.0074 elapsed=48.4s\nbatch 5 eps 320 mean_r=+0.666 steps=2404 kl=0.0061 elapsed=111.4s\nbatch 10 eps 640 mean_r=+0.533 steps=2052 kl=0.0004 elapsed=182.3s\nbatch 15 eps 960 mean_r=-0.046 steps=3088 kl=0.0026 elapsed=248.6s\nbatch 20 eps 1280 mean_r=-0.037 steps=2802 kl=0.0012 elapsed=315.4s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -501,6 +590,40 @@
       "eval_episodes": 20,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-25T20:35:32",
+      "fetched_at": "2026-12-25T22:35:41+02:00",
+      "version": "v10",
+      "label": "server_v10 snapshot",
+      "run": "server_v10",
+      "protocol": "v10: 17 ported enemy SMs (added Animal, Reaper, Rugrat, Spewer, Apex Predator/Duck, Tick, Shadow Child, Peeper, Elsa big form, Oogly), unknown enemies fail safe, human-calibrated movement speeds, sound/noise + extraction convergence + loot steal/throw/explosion mechanics, 23 valid dumps split 18 train / 5 held-out; masked PPO + GAE, test seeds 500000+ (eval_version 10).",
+      "base": 0.1766,
+      "best": 0.1766,
+      "last": null,
+      "test": null,
+      "episodes": 576,
+      "batches": 9,
+      "eval_episodes": 20,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-25T20:37:57",
+      "fetched_at": "2026-12-25T22:38:06+02:00",
+      "version": "v10",
+      "label": "server_v10 snapshot",
+      "run": "server_v10",
+      "protocol": "v10: 17 ported enemy SMs (added Animal, Reaper, Rugrat, Spewer, Apex Predator/Duck, Tick, Shadow Child, Peeper, Elsa big form, Oogly), unknown enemies fail safe, human-calibrated movement speeds, sound/noise + extraction convergence + loot steal/throw/explosion mechanics, 23 valid dumps split 18 train / 5 held-out; masked PPO + GAE, test seeds 500000+ (eval_version 10).",
+      "base": 0.1766,
+      "best": 0.1766,
+      "last": null,
+      "test": null,
+      "episodes": 1280,
+      "batches": 20,
+      "eval_episodes": 20,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -552,6 +675,21 @@
   },
   "recent_commits": [
     {
+      "hash": "d12d814",
+      "date": "2026-12-25T22:31:15+02:00",
+      "subject": "v10: port 10 more enemy SMs, fail-safe unknown mapping, telemetry calibration, noise/loot/extraction mechanics, human-calibrated speeds, 18/5 map split"
+    },
+    {
+      "hash": "f7b0e70",
+      "date": "2026-12-25T22:03:25+02:00",
+      "subject": "docs: log C# reference port validation"
+    },
+    {
+      "hash": "f51c62f",
+      "date": "2026-12-25T22:03:25+02:00",
+      "subject": "parity: validated C# reference adapter for 44-feature schema v2 + v9 mask; refresh fixtures"
+    },
+    {
       "hash": "9824930",
       "date": "2026-12-25T22:02:12+02:00",
       "subject": "docs: record v9 loop-fix intervention and refresh experiment data"
@@ -575,21 +713,6 @@
       "hash": "bbc8459",
       "date": "2026-12-24T12:16:55+02:00",
       "subject": "docs: hourly log 12:15 EET"
-    },
-    {
-      "hash": "649d04f",
-      "date": "2026-12-24T12:16:55+02:00",
-      "subject": "eval: held-out alternate Desert dump support + gate evaluation exposing train-dump overfit"
-    },
-    {
-      "hash": "27edda3",
-      "date": "2026-12-24T11:16:54+02:00",
-      "subject": "docs: hourly log 11:15 EET"
-    },
-    {
-      "hash": "0cc292d",
-      "date": "2026-12-24T11:16:54+02:00",
-      "subject": "docs: C# adapter spec for schema v2/veto/hold; 100-pair held-out gate pilot report"
     }
   ],
   "environment": [
@@ -639,14 +762,79 @@
       "fidelity": "Warning 3 s -> extract 5 s (code literals)"
     },
     {
-      "system": "Shared vision",
-      "source": "EnemyVision",
-      "fidelity": "0.25 s ticks, 4/10/20 sightings; distance 10 m APPROX"
+      "system": "Animal",
+      "source": "EnemyAnimal",
+      "fidelity": "State/timers 1:1 (Spawn/Idle/Roam/Investigate/Notice 0.5 s/GoToPlayer/WreakHavoc/Leave); damage 2 from telemetry"
     },
     {
-      "system": "Map / v8 task",
-      "source": "8 real Desert NavMesh dumps (maps_multi/) + eval_maps held-out dump",
-      "fidelity": "0.5 m grid from real geometry per dump; doors passable; v6/v7 real valuable starts/values; v8 rotates dumps per seed for generalization"
+      "system": "Reaper",
+      "source": "EnemyRunner",
+      "fidelity": "State/timers 1:1 (Notice 0.9 s, AttackPlayer 2 s, speed 3, LookUnder states); damage 10 from telemetry"
+    },
+    {
+      "system": "Rugrat",
+      "source": "EnemyValuableThrower",
+      "fidelity": "States/timers 1:1 (GetValuable 10 m, GoToTarget/PickUp/TargetPlayer/Throw 3 s/Leave); steals and throws loot; damage APPROX"
+    },
+    {
+      "system": "Spewer",
+      "source": "EnemySlowMouth",
+      "fidelity": "States/timers 1:1 (Notice 1 s, attach < 1.8 m, Attached/Puke/Detach); puke damage APPROX"
+    },
+    {
+      "system": "Apex Predator",
+      "source": "EnemyDuck",
+      "fidelity": "States/timers 1:1 (Notice 1 s, AttackStart 0.5 s, Transform 1.4 s, ChaseNavmesh 10 m/s / ChaseTowards 5 m/s); damage APPROX"
+    },
+    {
+      "system": "Tick",
+      "source": "EnemyTick",
+      "fidelity": "Notice/Tumble/Bite/TumbleEnd states; 10 health per 0.8+health*0.01 s suck (code), detaches when grab beam ends (dropped loot)"
+    },
+    {
+      "system": "Shadow Child",
+      "source": "EnemyThinMan",
+      "fidelity": "On-screen trigger, Attack 1 s, Tentacle 0.1 s, Damage 50 + forced drop (code literals), teleport roam"
+    },
+    {
+      "system": "Peeper",
+      "source": "EnemyCeilingEye",
+      "fidelity": "Spawn 5 s, 3 s gaze wait, 2 dmg/s while visible <= 20 m, TargetLost 3 s (code literals)"
+    },
+    {
+      "system": "Elsa (big form)",
+      "source": "EnemyElsa",
+      "fidelity": "Big-form chaser APPROX; small passive dog/petting needs a PET action not present in the 5-option policy"
+    },
+    {
+      "system": "Oogly",
+      "source": "EnemyOogly",
+      "fidelity": "Simplified teleport near player / Dive / Wrestle / Stun cycle; timers and damage APPROX"
+    },
+    {
+      "system": "Generic roster",
+      "source": "Gambit, Heart Hugger, Birthday Boy, Banger, Mentalist, Bowtie, Hidden, Upscream, Virus, Tumbler, Headgrab, Loom",
+      "fidelity": "Conservative profiles (no unknown->Headman fallback; unknown maps to conservative armed/cover-class profile)"
+    },
+    {
+      "system": "Shared vision / noise",
+      "source": "EnemyVision + noise model",
+      "fidelity": "0.25 s ticks, 4/10/20 sightings, facing cone; sprint 8 m / walk 4.5 m / crouch 1 m noise triggers investigate"
+    },
+    {
+      "system": "Map / v10 split",
+      "source": "27 Desert dumps audited -> 23 valid: 18 train (maps_train/) + 5 held-out (eval_maps/); 4 partial dumps rejected",
+      "fidelity": "0.5 m grid from real geometry per dump; loot starts restricted to extraction-reachable cells; doors passable"
+    },
+    {
+      "system": "Loot / extraction mechanics",
+      "source": "EnemyValuableThrower, EnemyBombThrower explosion, EnemyDirector",
+      "fidelity": "Dropped-loot steal/throw damages value; explosions damage nearby loot; enemies investigate player/extraction rooms after extraction starts"
+    },
+    {
+      "system": "Player movement",
+      "source": "Human telemetry (actions.jsonl / human_takeover.jsonl)",
+      "fidelity": "Walk 2.1 m/s, carry 2.0 m/s, sprint 4.7 m/s, crouch stationary; human medians ~1.9/2.0/4.9 m/s"
     },
     {
       "system": "Upgrades",
@@ -661,7 +849,9 @@
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "v8/v9 train across 8 real Desert dumps with different nav/door/extraction/loot snapshots to address overfitting. v9 fixes MOVE_TO_COVER/FLEE decision chattering, limits passive far-enemy options to CONTINUE, and penalizes timeout no-delivery (-0.5). Still the same Desert level and no distinct held-out level; v8/v9 scores are not comparable with earlier versions.",
+    "v10 trains on 18 valid Desert dumps and evaluates on 5 held-out valid dumps (4 partial dumps rejected: <95% extraction-reachable navmesh). Still the same Desert level and no distinct held-out level. v10 adds 10 ported enemy state machines (17 total) and changes movement speeds/mechanics, so v10 scores are not comparable with v9 or earlier versions.",
+    "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
+    "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; live C# still needs the v2 adapter before shadow/canary.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."
   ]

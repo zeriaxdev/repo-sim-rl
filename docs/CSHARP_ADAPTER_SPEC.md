@@ -86,17 +86,18 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 ## 4. Mechanics mask (`veto`) — exact order
 
 `mask[k] = (veto(k, enemy, state, env, threat_dist) == k)` for options 0..4.
-`threat_dist = hypot(enemy.x-x, enemy.z-z)`. Let `nm = enemy.type`, `spec = ENEMIES[nm]`, `look = nm in CLASS_LOOKUNDER`, `cover_avail = env.cover_available`, `hard_explosive = spec.explosive && threat_dist <= 7.5`, `alerted = enemy.alerted`, `los_now = env.los`.
+`threat_dist = hypot(enemy.x-x, enemy.z-z)`. Let `nm = enemy.type`, `spec = ENEMIES[nm]`, `look = nm in CLASS_LOOKUNDER`, `cover_avail = env.cover_available`, `hard_explosive = spec.explosive && threat_dist <= 7.5`, `alerted = enemy.alerted`, `los_now = env.los`. v10 adds 31 enemy profiles (`ENEMIES`, unknown names map to `unknown`, never `headman`) and `avoid_hide` flag (Reaper, Shadow Child, Apex Predator, Elsa, Oogly, Banger, Tumbler, Loom, unknown). `CLASS_COVER = {headman, huntsman, snatcher, cleanup, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`; `CLASS_LOOKUNDER = {trudge, robe, reaper}`.
 
 1. **gnome:** if `!carrying && threat_dist <= 2.35`: return 4 if opt==4 else 0. Otherwise return opt if opt in {0,3} else 0.
-2. **look-under (trudge/robe):** if `look && opt != 3 && (alerted || threat_dist <= max(4.0, spec.rng + 2.0))`: return 3.
-3. **hard_explosive:** opt3→3; opt2 && cover_avail→2; opt1 && !los_now→1; else→3.
-4. **crouch safety:** `crouch_safe = !look && !spec.explosive && (!alerted || !los_now)`. If `opt in {1,2} && !crouch_safe`: if `nm in CLASS_COVER`: opt2&&cover_avail→2; opt1&&!los_now→1; then→3.
-5. **throw non-gnome:** opt4 → `1 if crouch_safe else 3`.
-6. **hard-chase safety:** `snatcher_near = nm=="snatcher" && threat_dist <= spec.notice`. If `opt==0 && ((alerted && nm in CLASS_COVER && threat_dist <= max(4.0, spec.rng + 1.5)) || snatcher_near)`: if cover_avail→2 else→3.
-7. Otherwise return opt.
+2. **look-under (trudge/robe/reaper):** if `look && opt != 3 && (alerted || threat_dist <= max(4.0, spec.rng + 2.0))`: return 3.
+3. **passive threat:** `look_zone = look && threat_dist <= max(4.0, spec.rng + 2.0)`. If `!alerted && !enemy.aiming && !enemy.investigating && threat_dist > 3.0 && !look_zone`: return 0. (Look-under danger zone keeps its FLEE fixed point.)
+4. **hard_explosive:** opt3→3; opt2 && cover_avail→2; opt1 && !los_now→1; else→3.
+5. **crouch safety:** `avoid_hide = spec.avoid_hide && alerted`; `crouch_safe = !look && !spec.explosive && (!alerted || !los_now) && !avoid_hide`. If `opt in {1,2} && !crouch_safe`: if `nm in CLASS_COVER && !avoid_hide`: opt2&&cover_avail→2; opt1&&!los_now→1; then→3.
+6. **throw non-gnome:** opt4 → `1 if crouch_safe else 3`.
+7. **hard-chase safety:** `snatcher_near = nm=="snatcher" && threat_dist <= spec.notice`. If `opt==0 && ((alerted && nm in CLASS_COVER && threat_dist <= max(4.0, spec.rng + 1.5)) || snatcher_near)`: if `cover_avail && !avoid_hide`→2 else→3.
+8. Otherwise return opt.
 
-`RLPolicy.choose` always applies this mask before argmax/sampling; live C# must port it exactly or run a different policy.
+`RLPolicy.choose` always applies this mask before argmax/sampling; live C# must port it exactly or run a different policy. The reference implementation in `cs/RepoSimParity/Program.cs` mirrors this order exactly (validated by fixtures).
 
 ## 5. Hold / timing / option execution
 
@@ -108,7 +109,7 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 
 ## 6. Acceptance before shadow/canary
 
-1. Load `docs/feature_parity_fixtures.json`; replay 39 cases + 4 sequences:
+1. Load `docs/feature_parity_fixtures.json` (v10: 127 cases across 31 enemy types + 6 sequences / 118 steps); replay all:
    - features within `1e-4` on every case/step; mask 100% equal; logits within `1e-4`; probs/action match.
 2. Recompute the same cases in Python via `tools/live_parity.py` and compare live C# shadow logs (checked/matched/mismatched must be 0 mismatches, max logit err < 1e-4).
 3. `tools/shadow_manifest.py --require-ready` must exit 0 (currently exits 1 because C# is v1/28).

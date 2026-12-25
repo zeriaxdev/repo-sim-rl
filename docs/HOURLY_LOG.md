@@ -339,3 +339,27 @@
 - `test_parity.py` now includes C# harness test → **16/16**.
 - Live `server_v9` continues training (worker+showcase online, 0 restarts); no runtime change from this commit.
 - Commit `f51c62f`.
+
+
+## 2026-12-25 22:35 EET (go-do intervention: v10 enemy coverage, mechanics, calibration, map split)
+
+### Enemy coverage + calibration (real data)
+- Audited local telemetry (`entities.jsonl` ~12k snapshots / 22 HUD enemy names across Arctic/Manor/Museum/Wizard) and 27 Desert map dumps (`maps/*.json`).
+- Added `tools/repo_enemies_new.py` with 10 ported state machines (script state names/timers 1:1 where code literals; prefab values APPROX + calibrated):
+  - **AnimalSM** (`EnemyAnimal`), **RunnerSM** Reaper (`EnemyRunner`), **ValuableThrowerSM** Rugrat (`EnemyValuableThrower`), **SlowMouthSM** Spewer (`EnemySlowMouth`), **DuckSM** Apex Predator (`EnemyDuck`), **TickSM** (`EnemyTick`), **ThinManSM** Shadow Child (`EnemyThinMan`), **CeilingEyeSM** Peeper (`EnemyCeilingEye`), **ElsaSM** big form (`EnemyElsa`), **OoglySM** (`EnemyOogly`, simplified teleport/dive).
+- `tools/enemy_calibration.py` -> `docs/enemy_calibration.{json,md}`: state-machine coverage **94.1%** of telemetry enemy instances, **96.6%** of map-dump enemy presence. Real health/damage/speeds recorded (e.g. Tick 10 hp max / 10 dmg per suck, Shadow Child 150 hp / 50 dmg, Headman 250 hp / 50 dmg, Huntsman 250 hp / 100 dmg event, Reaper 10 dmg, Animal 2 dmg). Remaining roster (Gambit, Heart Hugger, Birthday Boy, etc.) uses conservative profiles; unknown names map to `unknown` (never `headman`).
+- Fixed safety-mask deadlock for unaware Trudge/Robe inside look-under danger radius (look-under FLEE fixed point now survives passive-threat rule). C# reference parity updated: **127 cases across 31 enemy types + 6 sequences (118 steps), failures=0**.
+
+### Mechanics / realism
+- Human movement calibration from actions/human_takeover: walk median ~1.9 m/s, carry ~2.0, sprint ~4.9 -> sim walk 2.1 / carry 2.0 / sprint 4.7 m/s; timeout default 90 s.
+- Sound/noise explores: sprint 8 m, walk 4.5 m, crouch 1 m triggers `hear_noise` investigate on SMs; extraction-phase convergence (EnemyDirector-style random-goal bias + investigate toward extraction); dropped loot steal/throw by Rugrat (75–90% value + damage), explosion loot damage (50% dropped / 30% carried), Tick latches while carrying and detaches when loot dropped (grab beam ends), Shadow Child 50 dmg + forced drop, Peeper 3 s wait then 2 dmg/s until LOS break.
+- Scenario spawn bias toward route ahead of player so threats actually engage; 21 scenarios (10 new solo + `hard_mix_v10` + `actual_map_roster`).
+
+### Map audit / split / gate tooling
+- `tools/make_map_split.py` -> `docs/MAP_AUDIT.md` + `docs/map_split.json`: 27 dumps audited; **4 partial rejected** (135514 82%, 141641 80%, 142817 48%, 152315 82% extraction-reachable); **18 training** (`maps_train/`) + **5 held-out** (`eval_maps/`: 143920, 151523, 152745, 160229, 160710). Loader now rejects extraction-unreachable loot/spawn cells.
+- `gate_eval.py`: multi-held-out-dump rotation, `--scenarios`, `--workers` parallel; held-out map check passes when >=5 dumps; parity/shadow still fail closed.
+- Tests: `test_sim.py` all pass (new unknown-fallback/SM/noise/tick/peeper/rugrat tests), `test_parity.py` **17/17**, `test_web.py` 4/4, JS pass.
+
+### Live v10
+- `EVAL_VERSION=10`, fresh `server_v10`, 18 train dumps, 21 scenarios, 31 enemy types. Local smoke base +0.169; deployed commit `d12d814`; live verified worker+showcase online 0 restarts, `server_v10`, eval_version 10, multi_maps 18, enemy_types 31, base_eval **+0.1766** (harder calibrated mechanics/speeds, not comparable with v9). Experiments data refreshed (`history` 27).
+- 1000-paired-episode gate pilot on 5 held-out dumps with v8 candidate (8 key scenarios, 24k eps, 138s, workers=8) -> `docs/gate_eval_v10_heldout_report.*`: **FAIL closed** (as expected). Candidate (old v8 policy) loses to BC: Δreward -0.055, 0/8 scenarios better; worst survival -9.5 pts on actual_map_roster. Beats RulesPolicy on 6/8 (Δreward +0.119) but RulesPolicy beats it on Tick (1.00/0.92 vs 0.83/0.83). `held_out_maps_available` now PASSES (5 held-out dumps, n=1000); parity/shadow still fail. Takeaway: old v8 candidate overfit; wait for v10-trained candidate before retrying gate; Tick/FLEE behavior needs policy work.

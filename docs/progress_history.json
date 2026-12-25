@@ -376,5 +376,39 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-25T20:35:32",
+    "fetched_at": "2026-12-25T22:35:41+02:00",
+    "version": "v10",
+    "label": "server_v10 snapshot",
+    "run": "server_v10",
+    "protocol": "v10: 17 ported enemy SMs (added Animal, Reaper, Rugrat, Spewer, Apex Predator/Duck, Tick, Shadow Child, Peeper, Elsa big form, Oogly), unknown enemies fail safe, human-calibrated movement speeds, sound/noise + extraction convergence + loot steal/throw/explosion mechanics, 23 valid dumps split 18 train / 5 held-out; masked PPO + GAE, test seeds 500000+ (eval_version 10).",
+    "base": 0.1766,
+    "best": 0.1766,
+    "last": null,
+    "test": null,
+    "episodes": 576,
+    "batches": 9,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-25T20:37:57",
+    "fetched_at": "2026-12-25T22:38:06+02:00",
+    "version": "v10",
+    "label": "server_v10 snapshot",
+    "run": "server_v10",
+    "protocol": "v10: 17 ported enemy SMs (added Animal, Reaper, Rugrat, Spewer, Apex Predator/Duck, Tick, Shadow Child, Peeper, Elsa big form, Oogly), unknown enemies fail safe, human-calibrated movement speeds, sound/noise + extraction convergence + loot steal/throw/explosion mechanics, 23 valid dumps split 18 train / 5 held-out; masked PPO + GAE, test seeds 500000+ (eval_version 10).",
+    "base": 0.1766,
+    "best": 0.1766,
+    "last": null,
+    "test": null,
+    "episodes": 1280,
+    "batches": 20,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

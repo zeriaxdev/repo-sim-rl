@@ -3,14 +3,28 @@
 Real-map (Desert NavMesh dump) 2D simulator and masked PPO training lab for the RepoBot option policy.
 
 - `tools/sim_repo.py` — real-map loader, grid pathfinding, scenarios, 44-feature perception schema
-- `tools/repo_enemies.py`, `tools/repo_enemies_extra.py` — ported R.E.P.O. enemy state machines and `VisionModel` from decompiled game code
+- `tools/repo_enemies.py`, `tools/repo_enemies_extra.py`, `tools/repo_enemies_new.py` — 17 ported R.E.P.O. enemy state machines + `VisionModel` from decompiled game code; 31 safe enemy profiles (unknown names fail safe)
+- `tools/enemy_calibration.py` — calibrates enemy frequency/health/speeds/damage from real local telemetry + map dumps (`docs/enemy_calibration.md`)
+- `tools/make_map_split.py` — audits Desert dumps, rejects partial geometry, writes `maps_train/` (18) and `eval_maps/` (5 held-out) + `docs/MAP_AUDIT.md`
 - `tools/train_rl_sim.py` — masked PPO + value net + GAE, resumable checkpoints, validation/held-out test, rollback
-- `maps/desert.json` — real Desert map dump (NavMesh/colliders/doors/extraction/valuables/enemies)
+- `tools/gate_eval.py` — paired held-out-map gate evaluation (multi-held-out dump rotation, scenario subset, parallel workers, bootstrap CIs)
+- `cs/RepoSimParity/` — validated C# reference implementation of the 44-feature schema, v10 mask and policy loader (fixture runner)
+- `maps/desert.json` — real Desert map dump (NavMesh/colliders/doors/extraction/valuables/enemies); `maps_train/` + `eval_maps/` for v10
 - `data/decision_policy.json` — starting behaviour-cloning MLP (live policy untouched)
 - `server.py` — native Python HTTP server + background RL worker and showcase worker
 - `web/` — vanilla HTML/CSS/JS frontend (`index.html` simulation workspace, `experiments.html` experiment results, `styles.css`, `api.js`, `map-renderer.js`, `simulation.js`, `experiments.js`)
 - `tools/make_progress_page.py` — writes `docs/experiments_data.json` and `docs/progress_history.json` for the Experiments page
-- `tools/test_sim.py`, `tools/test_web.py`, `tools/test_web_js.mjs` — sanity checks
+- `tools/test_sim.py`, `tools/test_parity.py`, `tools/test_web.py`, `tools/test_web_js.mjs` — sanity checks
+
+Quick checks:
+```
+~/src/repo-telemetry/.venv/bin/python tools/test_sim.py
+~/src/repo-telemetry/.venv/bin/python tools/test_parity.py
+~/src/repo-telemetry/.venv/bin/python tools/enemy_calibration.py
+~/src/repo-telemetry/.venv/bin/python tools/make_map_split.py
+~/src/repo-telemetry/.venv/bin/python tools/feature_parity_fixtures.py
+dotnet run --project cs/RepoSimParity -c Release -- docs/feature_parity_fixtures.json
+```
 
 Endpoints: `/` simulation, `/experiments` experiment results, `/api/status`, `/api/sim`, `/api/control` (GET/POST), `/api/scenarios`, `/api/map_info`, `/api/experiments_data`, `/api/health`.
 
