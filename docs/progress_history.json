@@ -359,5 +359,22 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-25T20:03:06",
+    "fetched_at": "2026-12-25T22:03:25+02:00",
+    "version": "v9",
+    "label": "server_v9 snapshot",
+    "run": "server_v9",
+    "protocol": "v9: v8 multi-dump rotation + loop fixes (cover-target commitment/hysteresis, passive far-enemy only CONTINUE mask, explicit timeout -0.5 reward); masked PPO + GAE, test seeds 500000+ (eval_version 9).",
+    "base": 0.5925,
+    "best": 0.5925,
+    "last": null,
+    "test": null,
+    "episodes": 384,
+    "batches": 6,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

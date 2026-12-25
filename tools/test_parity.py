@@ -20,6 +20,7 @@ import gate_eval as GE  # noqa: E402
 import canary_gate as CG  # noqa: E402
 import human_track_parity as HT  # noqa: E402
 import shadow_sim as SS  # noqa: E402
+import subprocess, shutil  # noqa: E402
 
 
 def test_human_summary_and_sim_sample():
@@ -305,6 +306,18 @@ def test_heldout_dump_loader_option():
         assert str(meta.get("source", "")).startswith(str(ROOT / "eval_maps"))
     finally:
         S.load_latest_real_map(map_dir=ROOT / "maps", force=True)
+
+
+def test_csharp_reference_adapter_matches_fixtures():
+    dotnet = shutil.which("dotnet")
+    if not dotnet:
+        print("   dotnet unavailable: skipping C# parity harness")
+        return
+    out = subprocess.run([dotnet, "run", "--project", str(ROOT / "cs" / "RepoSimParity"),
+                          "-c", "Release", "--", str(ROOT / "docs" / "feature_parity_fixtures.json")],
+                         cwd=str(ROOT), capture_output=True, text=True, timeout=180)
+    assert out.returncode == 0, out.stdout[-1000:] + out.stderr[-1000:]
+    assert "failures=0" in out.stdout, out.stdout[-500:]
 
 
 def test_report_generation_sections():

@@ -1,27 +1,27 @@
 {
-  "generated_at": "2026-12-25T22:02:12+02:00",
+  "generated_at": "2026-12-25T22:03:25+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-25T22:02:12+02:00",
+  "status_fetched_at": "2026-12-25T22:03:25+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 3990081,
+    "worker_pid": 3991431,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 3990083,
+    "showcase_pid": 3991433,
     "showcase_restarts": 0,
-    "server_time": 1798228932.8143628,
+    "server_time": 1798229005.805932,
     "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v9",
     "status": {
-      "updated": "2026-12-25T20:02:03",
+      "updated": "2026-12-25T20:03:06",
       "run": "/app/repo-sim-rl/data/rl_runs/server_v9",
-      "episodes": 320,
-      "batches": 5,
-      "elapsed_s": 51.5,
+      "episodes": 384,
+      "batches": 6,
+      "elapsed_s": 20.0,
       "eval_version": 9,
       "eval_episodes": 20,
       "base_eval_mean": 0.5925,
-      "rl_start_eval_mean": 0.5925,
+      "rl_start_eval_mean": 0.5346,
       "best_eval_mean": 0.5925,
       "last_eval_mean": null,
       "eval": null,
@@ -30,7 +30,7 @@
       "eval_history": [],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
-      "train_reward_ema": 0.2062,
+      "train_reward_ema": 0.056,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -120,7 +120,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.593\nbatch 1 eps 64 mean_r=+0.677 steps=1229 kl=0.0037 elapsed=20.1s\nbatch 5 eps 320 mean_r=+0.369 steps=1681 kl=0.0033 elapsed=51.5s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.593\nbatch 1 eps 64 mean_r=+0.677 steps=1229 kl=0.0037 elapsed=20.1s\nbatch 5 eps 320 mean_r=+0.369 steps=1681 kl=0.0033 elapsed=51.5s\nresumed checkpoint: episodes=320 batches=5 best_eval=+0.593\nRL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.535\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -484,6 +484,23 @@
       "eval_episodes": 20,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-25T20:03:06",
+      "fetched_at": "2026-12-25T22:03:25+02:00",
+      "version": "v9",
+      "label": "server_v9 snapshot",
+      "run": "server_v9",
+      "protocol": "v9: v8 multi-dump rotation + loop fixes (cover-target commitment/hysteresis, passive far-enemy only CONTINUE mask, explicit timeout -0.5 reward); masked PPO + GAE, test seeds 500000+ (eval_version 9).",
+      "base": 0.5925,
+      "best": 0.5925,
+      "last": null,
+      "test": null,
+      "episodes": 384,
+      "batches": 6,
+      "eval_episodes": 20,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -535,6 +552,11 @@
   },
   "recent_commits": [
     {
+      "hash": "9824930",
+      "date": "2026-12-25T22:02:12+02:00",
+      "subject": "docs: record v9 loop-fix intervention and refresh experiment data"
+    },
+    {
       "hash": "2a281a5",
       "date": "2026-12-25T22:00:37+02:00",
       "subject": "v9: fix decision chattering (cover commitment, passive-threat mask, timeout penalty); fresh server_v9"
@@ -568,11 +590,6 @@
       "hash": "0cc292d",
       "date": "2026-12-24T11:16:54+02:00",
       "subject": "docs: C# adapter spec for schema v2/veto/hold; 100-pair held-out gate pilot report"
-    },
-    {
-      "hash": "d2f1b23",
-      "date": "2026-12-24T10:16:30+02:00",
-      "subject": "docs: hourly log 10:15 EET"
     }
   ],
   "environment": [

@@ -73,7 +73,7 @@ Add a logger in the live bot (outside this repo; do not edit here) writing NDJSO
 - Monitor per-round delivered value, retention, deaths, and extraction completion vs live baseline; existing live policy file stays unchanged and loaded as fallback.
 - Widening requires 100+ rounds per arm and human review of logs; 20-round rule is only an alarm.
 - Only after canary passes: human-reviewed promotion of candidate file (manual copy with backup of old policy), never automated.
-- Reference implementation + tests (10/10 parity tests): `tools/canary_gate.py` (`CanaryGate` default-off enable-file/kill-file/SHA/enemy/expiry checks, warm live fallback, per-decision threat-count/feature-age/latency checks, latch-off on exception/NaN/schema error; `CanaryMonitor` randomized arms, 2-deaths-in-10 stop, 20%-value-drop after 20/arm stop). C# must implement the same checks; this tool never controls the live bot.
+- Reference implementation + tests: `tools/canary_gate.py` (`CanaryGate` default-off enable-file/kill-file/SHA/enemy/expiry checks, warm live fallback, per-decision threat-count/feature-age/latency checks, latch-off on exception/NaN/schema error; `CanaryMonitor` randomized arms, 2-deaths-in-10 stop, 20%-value-drop after 20/arm stop). C# must implement the same checks; this tool never controls the live bot.
 
 ## Commands
 

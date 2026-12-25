@@ -250,3 +250,9 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Regression tests added (`test_passive_far_enemy_only_allows_continue`, `test_timeout_no_delivery_is_penalized`, `test_cover_chatter_regression_snatcher`); `test_sim.py` all pass, `test_parity.py` 15/15, `test_web.py` 4/4, JS pass.
 - Re-tested 30 flagged-distribution episodes with old v8 candidate: delivered **13→18/30**, timeouts **6→1/30**, avg reward **+0.023→+0.361**; snatcher/huntsman previously 75s loops now deliver (e.g. snatcher 704000 t=13.9s deliver, huntsman 703262 deliver).
 - **EVAL_VERSION=9**, fresh **`server_v9`**, sim_live path server_v9, README/generator/experiments protocol and limitations updated. Local v9 smoke (multi 8): base +0.4723. Deployed while user not playing.
+
+
+## Update 2026-12-25 22:30 EET — validated C# reference adapter for schema v2/v9 mask
+- Added `cs/RepoSimParity/` (.NET console reference): implements 44-feature schema v2 feature extraction, v9 mechanisms mask (incl. passive far-enemy CONTINUE-only rule), v1→v2/v2 policy loader (tanh MLP, masked softmax/argmax) and fixture runner.
+- Regenerated `docs/feature_parity_fixtures.json` for v9 mask (38 cases across 8 enemy types + 4 sequences = 75 steps). `dotnet run --project cs/RepoSimParity -c Release -- docs/feature_parity_fixtures.json` -> **failures=0** (features ≤1e-4, 100% mask, logits/probs/action match).
+- Added `test_csharp_reference_adapter_matches_fixtures` to `test_parity.py` (16/16). Still to wire into live `repo-telemetry/bot/RepoBot/BotController.cs` feature extraction + NeuralDecision runtime loader (live game not running; C# core now proven against Python fixtures).
