@@ -29,7 +29,7 @@ import sim_repo as S  # noqa: E402
 import train_rl_sim as T  # noqa: E402
 
 DEFAULT_BC = ROOT / "data" / "decision_policy.json"
-DEFAULT_CANDIDATE = ROOT / "data" / "rl_runs" / "server_v7" / "best_policy.json"
+DEFAULT_CANDIDATE = ROOT / "data" / "rl_runs" / "server_v10" / "best_policy.json"
 
 
 class RulesAdapter:
@@ -51,25 +51,47 @@ def make_policy(spec):
     return lambda: pol
 
 
-def run_policy_episodes(spec, scenarios, episodes, seed_base, max_t=75.0):
-    factory = make_policy(spec)
+def _one_scenario(spec, name, idx, episodes, seed_base, max_t):
+    """Run one scenario schedule with a reusable (stateless, deterministic) policy."""
+    pol = make_policy(spec)()
+    scen = S.SCENARIOS[name]
+    rows = []
+    for i in range(max(1, episodes)):
+        seed = seed_base + i * 131 + 37 * idx
+        r = S.run_episode(seed, scen, pol, use_veto=False, max_t=max_t)
+        rows.append({
+            "seed": seed,
+            "survival": 1.0 if r.get("alive") else 0.0,
+            "delivered": 1.0 if r.get("delivered", 0.0) > 0 else 0.0,
+            "delivered_value": float(r.get("delivered", 0.0)),
+            "reward": float(r.get("reward", -1.0)),
+            "t": float(r.get("t", 0.0)),
+            "hp": float(r.get("hp", 0.0)),
+        })
+    return name, rows
+
+
+def _worker_init(map_dir):
+    try:
+        files = sorted(Path(map_dir).glob("*.json")) if map_dir else []
+        if map_dir and len(files) > 1:
+            S.set_multi_maps_dir(map_dir)
+        elif map_dir:
+            S.set_multi_maps_dir(None)
+            S.load_latest_real_map(map_dir=map_dir, force=True)
+    except Exception:
+        pass
+
+
+def _worker_task(task):
+    return _one_scenario(*task)
+
+
+def run_policy_episodes(spec, scenarios, episodes, seed_base, max_t=S.DEFAULT_MAX_T):
     out = {}
-    for idx, (name, scen) in enumerate(scenarios):
-        rows = []
-        for i in range(max(1, episodes)):
-            seed = seed_base + i * 131 + 37 * idx
-            pol = factory()
-            r = S.run_episode(seed, S.SCENARIOS[name], pol, use_veto=False, max_t=max_t)
-            rows.append({
-                "seed": seed,
-                "survival": 1.0 if r.get("alive") else 0.0,
-                "delivered": 1.0 if r.get("delivered", 0.0) > 0 else 0.0,
-                "delivered_value": float(r.get("delivered", 0.0)),
-                "reward": float(r.get("reward", -1.0)),
-                "t": float(r.get("t", 0.0)),
-                "hp": float(r.get("hp", 0.0)),
-            })
-        out[name] = rows
+    for idx, (name, _scen) in enumerate(scenarios):
+        key, rows = _one_scenario(spec, name, idx, episodes, seed_base, max_t)
+        out[key] = rows
     return out
 
 
@@ -109,21 +131,45 @@ def summarize(rows_by_scenario):
     return summary
 
 
-def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_base=500000, map_dir=None):
-    if map_dir:
+def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_base=500000,
+                    map_dir=None, scenario_names=None, workers=1):
+    heldout_files = sorted(Path(map_dir).glob("*.json")) if map_dir else []
+    if map_dir and len(heldout_files) > 1:
+        S.set_multi_maps_dir(map_dir)  # rotate seeds across the held-out dumps
+        meta = {"source": f"heldout:{len(heldout_files)} dumps", "level": "Level - Desert"}
+    elif map_dir:
         S.set_multi_maps_dir(None)  # held-out dump evaluation is single-map
         S.load_latest_real_map(map_dir=map_dir, force=True)
-    elif S.os.environ.get("REPO_SIM_MULTI_MAPS_DIR"):
-        S.get_map(0)  # initialise multi-dump collection
-    _m, meta = S.load_latest_real_map()
+        _m, meta = S.load_latest_real_map()
+    else:
+        if S.os.environ.get("REPO_SIM_MULTI_MAPS_DIR"):
+            S.get_map(0)  # initialise multi-dump collection
+        _m, meta = S.load_latest_real_map()
     multi_n = len(S.MULTI_MAPS)
-    scenarios = list(S.SCENARIOS.items())
+    if scenario_names:
+        missing = [n for n in scenario_names if n not in S.SCENARIOS]
+        if missing:
+            raise SystemExit(f"unknown scenarios: {missing}")
+        scenarios = [(n, S.SCENARIOS[n]) for n in scenario_names]
+    else:
+        scenarios = list(S.SCENARIOS.items())
     t0 = time.time()
-    raw = {
-        "candidate": run_policy_episodes(candidate, scenarios, episodes, seed_base),
-        "bc": run_policy_episodes(bc, scenarios, episodes, seed_base),
-        "rules": run_policy_episodes(rules, scenarios, episodes, seed_base),
-    }
+    specs = {"candidate": candidate, "bc": bc, "rules": rules}
+    raw = {"candidate": {}, "bc": {}, "rules": {}}
+    if workers and int(workers) > 1 and episodes * len(scenarios) >= 20:
+        from concurrent.futures import ProcessPoolExecutor
+        tasks = []
+        for spec in specs.values():
+            for idx, (name, _scen) in enumerate(scenarios):
+                tasks.append((spec, name, idx, episodes, seed_base, S.DEFAULT_MAX_T))
+        with ProcessPoolExecutor(max_workers=int(workers), initializer=_worker_init,
+                                 initargs=(str(map_dir) if map_dir else None,)) as ex:
+            for spec, (name, rows) in zip([sp for sp in specs.values() for _ in scenarios],
+                                          ex.map(_worker_task, tasks)):
+                raw[spec][name] = rows
+    else:
+        for pname, spec in specs.items():
+            raw[pname] = run_policy_episodes(spec, scenarios, episodes, seed_base)
     summaries = {k: summarize(v) for k, v in raw.items()}
     per_scenario = {}
     for idx, (sc, _scen) in enumerate(scenarios):
@@ -140,7 +186,8 @@ def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_b
         }
     gate = LP.gate_decision(
         summaries["candidate"], summaries["bc"], summaries["rules"],
-        held_out_maps=False, parity_ok=False, shadow_reviewed=False, min_episodes=1000,
+        held_out_maps=bool(len(heldout_files) >= 5), parity_ok=False, shadow_reviewed=False,
+        min_episodes=1000,
     )
     agg = {}
     for key, base_key in (("bc", "bc"), ("rules", "rules")):
@@ -166,12 +213,14 @@ def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_b
         "bc_sha256": sha(bc),
         "rules": "RulesPolicy",
         "seed_base": seed_base,
-        "map_source": f"multi:{multi_n} dumps" if multi_n > 1 and not map_dir else str(meta.get("source") or ""),
+        "map_source": (f"heldout:{multi_n} dumps" if map_dir and multi_n > 1
+                       else (f"multi:{multi_n} dumps" if multi_n > 1 else str(meta.get("source") or ""))),
         "map_level": str(meta.get("level") or ""),
         "map_dir": str(map_dir) if map_dir else None,
-        "multi_maps": multi_n if not map_dir else 0,
+        "multi_maps": multi_n,
+        "heldout_maps": len(heldout_files),
         "map_loot_starts": (sum(len(getattr(mm, "real_loot_starts", []) or []) for mm in S.MULTI_MAPS)
-                            if multi_n > 1 and not map_dir
+                            if multi_n > 1
                             else len(getattr(S.load_latest_real_map()[0], "real_loot_starts", []) or [])),
         "episodes_per_scenario": episodes,
         "episodes_total": episodes * len(scenarios) * 3,
@@ -193,7 +242,7 @@ def report_markdown(rep):
         f"Generated: {rep['generated_at']}", "",
         f"- Candidate: `{rep['candidate']}` (sha256 `{(rep.get('candidate_sha256') or '')[:16]}…`)",
         f"- BC baseline: `{rep['bc']}` · Rules baseline: RulesPolicy",
-        f"- Map dump: `{rep.get('map_source') or 'default'}` · level `{rep.get('map_level') or '?'}` · loot starts {rep.get('map_loot_starts', '?')}",
+        f"- Map dump: `{rep.get('map_source') or 'default'}` · level `{rep.get('map_level') or '?'}` · held-out dumps {rep.get('heldout_maps', 0)} · loot starts {rep.get('map_loot_starts', '?')}",
         f"- Held-out seed base: **{rep['seed_base']}+** · **{rep['episodes_per_scenario']}** episodes/scenario · {rep['episodes_total']} total episodes · {rep['elapsed_s']}s", "",
         "| Scenario | Cand S/D/R | BC S/D/R | Rules S/D/R | ΔReward vs BC [95% CI] | ΔReward vs Rules [95% CI] | ΔSurv vs BC [95% CI] |",
         "|---|---|---|---|---|---|---|",
@@ -226,6 +275,8 @@ def main():
     ap.add_argument("--episodes", type=int, default=20)
     ap.add_argument("--seed-base", type=int, default=500000)
     ap.add_argument("--map-dir", default=None, help="optional map-dump directory for held-out dump evaluation")
+    ap.add_argument("--scenarios", default=None, help="optional comma-separated scenario subset")
+    ap.add_argument("--workers", type=int, default=1, help="parallel scenario processes (1 = sequential)")
     ap.add_argument("--out-prefix", default="gate_eval", help="output prefix under docs/ when --write")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--json", action="store_true")
@@ -234,7 +285,9 @@ def main():
     if not cand.exists():
         print(f"error: candidate not found: {cand}", file=sys.stderr)
         sys.exit(2)
-    rep = run_paired_eval(cand, args.bc, "rules", args.episodes, args.seed_base, map_dir=args.map_dir)
+    scen_names = [s for s in (args.scenarios or "").split(",") if s] or None
+    rep = run_paired_eval(cand, args.bc, "rules", args.episodes, args.seed_base, map_dir=args.map_dir,
+                          scenario_names=scen_names, workers=args.workers)
     md = report_markdown(rep)
     if args.write:
         docs = ROOT / "docs"

@@ -25,19 +25,21 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 9  # v9: v8 multi-dump rotation + cover commitment/passive-threat mask/timeout penalty loop fixes
+EVAL_VERSION = 10  # v10: +10 ported enemy SMs (17 total), 23-dump split (18 train/5 heldout), noise/extraction/loot mechanics, human-calibrated speeds
 
 
 def scenario_weights():
     """Training sample weights: focus compute on the hard/real-map rosters."""
     w = {}
     for name in S.SCENARIOS:
-        if name in ("hard_mix", "actual_map_roster"):
+        if name in ("hard_mix", "hard_mix_v10", "actual_map_roster"):
             w[name] = 2.2
-        elif name in ("cleanup", "snatcher", "gnomes"):
-            w[name] = 1.8
+        elif name in ("cleanup", "snatcher", "gnomes", "reaper", "tick", "rugrat"):
+            w[name] = 1.6
         elif name == "mixed":
             w[name] = 1.5
+        elif name in ("animal", "spewer", "peeper"):
+            w[name] = 0.8
         else:
             w[name] = 1.0
     return w
@@ -165,7 +167,7 @@ class RLPolicy:
             for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
                 rs = []
                 for i in range(max(1, episodes)):
-                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=75.0)
+                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=S.DEFAULT_MAX_T)
                     rs.append(r)
                 out[name] = {
                     "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
@@ -333,6 +335,7 @@ def main():
                   "base_eval": base_eval,
                   "real_map": meta.get("source") if real is not None else "synthetic",
                   "multi_maps": len(S.MULTI_MAPS),
+                  "enemy_types": len(S.ENEMIES),
                   "scenarios": scenarios}
         (run / "status.json").write_text(json.dumps(status, indent=2))
         (ROOT / "data" / "rl_status.json").write_text(json.dumps(status, indent=2))
@@ -348,7 +351,7 @@ def main():
             sc = rng.choices(scenarios, weights=weight_vals, k=1)[0]
             seed = args.seed * 1000000 + episodes_done * 31 + ei
             policy.ep_steps = []
-            r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=75.0)
+            r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=S.DEFAULT_MAX_T)
             rows += policy.finish_episode(float(r["reward"]))
             batch_rewards.append(float(r["reward"]))
             episodes_done += 1

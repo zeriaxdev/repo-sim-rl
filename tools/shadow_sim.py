@@ -45,7 +45,7 @@ def sha256(path):
 
 
 def run_shadow_sim(candidate_path=None, live_path=LIVE_POLICY, scenarios=None,
-                   episodes=1, seed_base=500000, max_records=300, max_t=75.0):
+                   episodes=1, seed_base=500000, max_records=300, max_t=90.0):
     import numpy as np
     candidate_path = Path(candidate_path or latest_candidate())
     live_path = Path(live_path)

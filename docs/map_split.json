@@ -1,0 +1,532 @@
+{
+  "schema": "repo.map_split.v1",
+  "generated_at": "2026-12-25T22:28:48+02:00",
+  "source": "/Users/zeriax/Library/Application Support/metalport/repo-bot/maps",
+  "min_reach_frac": 0.95,
+  "train": [
+    "Level_-_Desert_bot-20261223T131214Z.json",
+    "Level_-_Desert_bot-20261223T131506Z.json",
+    "Level_-_Desert_bot-20261223T132602Z.json",
+    "Level_-_Desert_bot-20261223T133651Z.json",
+    "Level_-_Desert_bot-20261223T134100Z.json",
+    "Level_-_Desert_bot-20261223T135154Z.json",
+    "Level_-_Desert_bot-20261223T140545Z.json",
+    "Level_-_Desert_bot-20261223T142148Z.json",
+    "Level_-_Desert_bot-20261223T142603Z.json",
+    "Level_-_Desert_bot-20261223T144425Z.json",
+    "Level_-_Desert_bot-20261223T144807Z.json",
+    "Level_-_Desert_bot-20261223T145915Z.json",
+    "Level_-_Desert_bot-20261223T150702Z.json",
+    "Level_-_Desert_bot-20261223T153842Z.json",
+    "Level_-_Desert_bot-20261223T154941Z.json",
+    "Level_-_Desert_bot-20261223T155915Z.json",
+    "Level_-_Desert_bot-20261223T161048Z.json",
+    "Level_-_Desert_bot-20261223T161446Z.json"
+  ],
+  "heldout": [
+    "Level_-_Desert_bot-20261223T143920Z.json",
+    "Level_-_Desert_bot-20261223T151523Z.json",
+    "Level_-_Desert_bot-20261223T152745Z.json",
+    "Level_-_Desert_bot-20261223T160229Z.json",
+    "Level_-_Desert_bot-20261223T160710Z.json"
+  ],
+  "rejected": [
+    "Level_-_Desert_bot-20261223T135514Z.json",
+    "Level_-_Desert_bot-20261223T141641Z.json",
+    "Level_-_Desert_bot-20261223T142817Z.json",
+    "Level_-_Desert_bot-20261223T152315Z.json"
+  ],
+  "audit": [
+    {
+      "file": "Level_-_Desert_bot-20261223T131214Z.json",
+      "walk": 4225,
+      "reach": 4163,
+      "reach_frac": 0.985,
+      "loot_starts": 19,
+      "bad_loot": 0,
+      "loot_min": 30.5,
+      "loot_max": 74.5,
+      "valuables": 25,
+      "enemies": [
+        "Snatcher",
+        "Gnome",
+        "Gnome",
+        "Gnome",
+        "Gnome"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T131506Z.json",
+      "walk": 3780,
+      "reach": 3780,
+      "reach_frac": 1.0,
+      "loot_starts": 12,
+      "bad_loot": 0,
+      "loot_min": 29.5,
+      "loot_max": 65.5,
+      "valuables": 15,
+      "enemies": [
+        "Snatcher",
+        "Bella"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T132602Z.json",
+      "walk": 3566,
+      "reach": 3566,
+      "reach_frac": 1.0,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 18.0,
+      "loot_max": 66.0,
+      "valuables": 18,
+      "enemies": [
+        "Robe",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T133651Z.json",
+      "walk": 3460,
+      "reach": 3381,
+      "reach_frac": 0.977,
+      "loot_starts": 10,
+      "bad_loot": 0,
+      "loot_min": 18.5,
+      "loot_max": 72.0,
+      "valuables": 18,
+      "enemies": [
+        "Huntsman",
+        "Elsa"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T134100Z.json",
+      "walk": 3459,
+      "reach": 3459,
+      "reach_frac": 1.0,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 20.5,
+      "loot_max": 75.0,
+      "valuables": 23,
+      "enemies": [
+        "Clown",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T135154Z.json",
+      "walk": 3588,
+      "reach": 3528,
+      "reach_frac": 0.983,
+      "loot_starts": 12,
+      "bad_loot": 0,
+      "loot_min": 19.0,
+      "loot_max": 72.5,
+      "valuables": 14,
+      "enemies": [
+        "Huntsman",
+        "Gnome",
+        "Gnome",
+        "Gnome",
+        "Gnome"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T135514Z.json",
+      "walk": 3793,
+      "reach": 3114,
+      "reach_frac": 0.821,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 25.0,
+      "loot_max": 74.0,
+      "valuables": 19,
+      "enemies": [
+        "Reaper",
+        "Peeper"
+      ],
+      "spawn_ok": true,
+      "valid": false,
+      "split": "rejected"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T140545Z.json",
+      "walk": 4296,
+      "reach": 4234,
+      "reach_frac": 0.986,
+      "loot_starts": 18,
+      "bad_loot": 0,
+      "loot_min": 24.5,
+      "loot_max": 60.0,
+      "valuables": 20,
+      "enemies": [
+        "Robe",
+        "Tick"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T141641Z.json",
+      "walk": 3201,
+      "reach": 2575,
+      "reach_frac": 0.804,
+      "loot_starts": 9,
+      "bad_loot": 0,
+      "loot_min": 18.0,
+      "loot_max": 64.5,
+      "valuables": 15,
+      "enemies": [
+        "Clown",
+        "Tick"
+      ],
+      "spawn_ok": true,
+      "valid": false,
+      "split": "rejected"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T142148Z.json",
+      "walk": 3024,
+      "reach": 3024,
+      "reach_frac": 1.0,
+      "loot_starts": 15,
+      "bad_loot": 0,
+      "loot_min": 21.5,
+      "loot_max": 74.0,
+      "valuables": 16,
+      "enemies": [
+        "Headman",
+        "Apex Predator"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T142603Z.json",
+      "walk": 3738,
+      "reach": 3738,
+      "reach_frac": 1.0,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 21.0,
+      "loot_max": 70.0,
+      "valuables": 14,
+      "enemies": [
+        "Robe",
+        "Birthday Boy"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T142817Z.json",
+      "walk": 2691,
+      "reach": 1280,
+      "reach_frac": 0.476,
+      "loot_starts": 11,
+      "bad_loot": 0,
+      "loot_min": 19.5,
+      "loot_max": 55.5,
+      "valuables": 23,
+      "enemies": [
+        "Trudge",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": false,
+      "split": "rejected"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T143920Z.json",
+      "walk": 2914,
+      "reach": 2914,
+      "reach_frac": 1.0,
+      "loot_starts": 7,
+      "bad_loot": 0,
+      "loot_min": 24.5,
+      "loot_max": 59.5,
+      "valuables": 18,
+      "enemies": [
+        "Shadow Child"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "heldout"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T144425Z.json",
+      "walk": 3273,
+      "reach": 3273,
+      "reach_frac": 1.0,
+      "loot_starts": 18,
+      "bad_loot": 0,
+      "loot_min": 20.0,
+      "loot_max": 75.0,
+      "valuables": 21,
+      "enemies": [
+        "Clown",
+        "Tick"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T144807Z.json",
+      "walk": 5336,
+      "reach": 5336,
+      "reach_frac": 1.0,
+      "loot_starts": 17,
+      "bad_loot": 0,
+      "loot_min": 22.5,
+      "loot_max": 67.0,
+      "valuables": 17,
+      "enemies": [
+        "Headman",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T145915Z.json",
+      "walk": 2826,
+      "reach": 2826,
+      "reach_frac": 1.0,
+      "loot_starts": 8,
+      "bad_loot": 0,
+      "loot_min": 18.0,
+      "loot_max": 71.5,
+      "valuables": 19,
+      "enemies": [
+        "Clown",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T150702Z.json",
+      "walk": 3563,
+      "reach": 3563,
+      "reach_frac": 1.0,
+      "loot_starts": 14,
+      "bad_loot": 0,
+      "loot_min": 19.0,
+      "loot_max": 69.0,
+      "valuables": 21,
+      "enemies": [
+        "Headman",
+        "Bella"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T151523Z.json",
+      "walk": 2862,
+      "reach": 2862,
+      "reach_frac": 1.0,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 19.0,
+      "loot_max": 49.5,
+      "valuables": 18,
+      "enemies": [
+        "Snatcher",
+        "Peeper"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "heldout"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T152315Z.json",
+      "walk": 3869,
+      "reach": 3154,
+      "reach_frac": 0.815,
+      "loot_starts": 13,
+      "bad_loot": 0,
+      "loot_min": 18.0,
+      "loot_max": 71.5,
+      "valuables": 19,
+      "enemies": [
+        "Snatcher",
+        "Birthday Boy"
+      ],
+      "spawn_ok": true,
+      "valid": false,
+      "split": "rejected"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T152745Z.json",
+      "walk": 2999,
+      "reach": 2999,
+      "reach_frac": 1.0,
+      "loot_starts": 6,
+      "bad_loot": 0,
+      "loot_min": 23.5,
+      "loot_max": 62.0,
+      "valuables": 20,
+      "enemies": [
+        "Trudge",
+        "Bella"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "heldout"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T153842Z.json",
+      "walk": 3338,
+      "reach": 3338,
+      "reach_frac": 1.0,
+      "loot_starts": 17,
+      "bad_loot": 0,
+      "loot_min": 21.5,
+      "loot_max": 71.5,
+      "valuables": 26,
+      "enemies": [
+        "Trudge",
+        "Apex Predator"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T154941Z.json",
+      "walk": 3579,
+      "reach": 3579,
+      "reach_frac": 1.0,
+      "loot_starts": 12,
+      "bad_loot": 0,
+      "loot_min": 24.0,
+      "loot_max": 55.0,
+      "valuables": 20,
+      "enemies": [
+        "Robe",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T155915Z.json",
+      "walk": 4520,
+      "reach": 4520,
+      "reach_frac": 1.0,
+      "loot_starts": 20,
+      "bad_loot": 0,
+      "loot_min": 18.5,
+      "loot_max": 61.5,
+      "valuables": 20,
+      "enemies": [
+        "Clown",
+        "Apex Predator"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T160229Z.json",
+      "walk": 4179,
+      "reach": 4119,
+      "reach_frac": 0.986,
+      "loot_starts": 25,
+      "bad_loot": 0,
+      "loot_min": 21.0,
+      "loot_max": 72.5,
+      "valuables": 27,
+      "enemies": [
+        "Clown",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "heldout"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T160710Z.json",
+      "walk": 3511,
+      "reach": 3511,
+      "reach_frac": 1.0,
+      "loot_starts": 11,
+      "bad_loot": 0,
+      "loot_min": 18.5,
+      "loot_max": 71.0,
+      "valuables": 16,
+      "enemies": [
+        "Huntsman",
+        "Apex Predator"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "heldout"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T161048Z.json",
+      "walk": 4974,
+      "reach": 4876,
+      "reach_frac": 0.98,
+      "loot_starts": 15,
+      "bad_loot": 0,
+      "loot_min": 26.0,
+      "loot_max": 74.0,
+      "valuables": 18,
+      "enemies": [
+        "Trudge",
+        "Apex Predator"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    },
+    {
+      "file": "Level_-_Desert_bot-20261223T161446Z.json",
+      "walk": 2954,
+      "reach": 2954,
+      "reach_frac": 1.0,
+      "loot_starts": 11,
+      "bad_loot": 0,
+      "loot_min": 31.5,
+      "loot_max": 69.5,
+      "valuables": 16,
+      "enemies": [
+        "Headman",
+        "Spewer"
+      ],
+      "spawn_ok": true,
+      "valid": true,
+      "split": "train"
+    }
+  ]
+}

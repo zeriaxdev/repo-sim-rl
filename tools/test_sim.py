@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sanity checks for the lab. Run: python tools/test_sim.py"""
-import json, math, subprocess, sys, tempfile
+import json, math, random, subprocess, sys, tempfile
 from pathlib import Path
 
 import numpy as np
@@ -216,6 +216,105 @@ def test_checkpoint_resume():
         subprocess.run(cmd + ["--batches", "2"], check=True, capture_output=True)
         st = json.loads((Path(td) / "status.json").read_text())
         assert st["batches"] == 2 and st["eval_version"] == T.EVAL_VERSION and st["test_eval_mean"] is not None
+
+
+def test_unknown_enemy_fails_safe_not_headman():
+    assert S.enemy_key("Mystery Blob 3000") == "unknown"
+    assert S.enemy_key("Enemy - Unknown Prefab") == "unknown"
+    assert "unknown" in S.ENEMIES and S.ENEMIES["unknown"]["ranged"]
+    # unknown profile is conservative (cover class), not the old headman alias
+    assert S.enemy_key("Headman") == "headman"
+    assert S.enemy_key("Head Grabber") == "headgrab"
+    assert S.enemy_key("Apex Predator") == "duck"
+    assert S.enemy_key("Enemy - Slow Mouth") == "spewer"
+    assert S.enemy_key("Shadow Child") == "shadow"
+    assert S.enemy_key("Enemy - Shadow") == "loom"
+
+
+def test_new_enemy_sms_engage_in_scenarios():
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    for scen in ("animal", "reaper", "rugrat", "spewer", "apex", "tick",
+                 "shadow_child", "peeper", "elsa", "oogly"):
+        engaged = False
+        for seed in range(4):
+            r = S.run_episode(seed * 97 + 11, S.SCENARIOS[scen], Go(), use_veto=False, max_t=90.0)
+            if (not r["alive"]) or r["hp"] < 100.0 or r["delivered"] < r["loot_value"]:
+                engaged = True
+                break
+        assert engaged, f"{scen} never engaged the player in 4 episodes"
+
+
+def test_shadow_child_hits_50_and_forces_drop():
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    hps = []
+    for seed in (11, 108, 205):
+        r = S.run_episode(seed, S.SCENARIOS["shadow_child"], Go(), use_veto=False, max_t=90.0)
+        hps.append(r["hp"])
+    assert min(hps) <= 50.0 + 1e-6, hps
+
+
+def test_peeper_gaze_deals_2_dps_after_3s_wait():
+    import repo_enemies_new as RN
+    sm = RN.CeilingEyeSM(random.Random(1))
+    ctx = {"px": 0.0, "pz": 0.0, "pos": (8.0, 0.0), "dist": 8.0,
+           "player_visible": True, "player_crouch": False, "carrying": False,
+           "facing": 1.0, "on_screen": True}
+    dmg = 0.0
+    for _ in range(120):  # 12 s at 0.1 s (5 s spawn + 3 s wait + gaze)
+        dmg += sm.update(0.1, ctx)
+    assert dmg >= 6.0 and dmg % 2 == 0, dmg
+    # LOS break -> target lost -> despawn
+    ctx["player_visible"] = False
+    for _ in range(50):
+        sm.update(0.1, ctx)
+    assert sm.done, sm.state
+
+
+def test_tick_latches_and_detaches_when_loot_dropped():
+    import repo_enemies_new as RN
+    sm = RN.TickSM(random.Random(1))
+    ctx = {"px": 0.0, "pz": 0.0, "pos": (0.5, 0.0), "dist": 0.5,
+           "player_visible": True, "player_crouch": False, "carrying": True,
+           "facing": 1.0, "on_screen": True, "move_to": lambda tx, tz, sp, dt: None,
+           "teleport": lambda tx, tz: None, "dist_to": lambda p: 0.5}
+    sm.enter("Notice")
+    dmg = 0.0
+    for _ in range(60):
+        dmg += sm.update(0.1, ctx)
+    assert dmg >= 20.0, dmg  # 10 per ~0.9 s while latched
+    assert sm.state == "Bite", sm.state
+    ctx["carrying"] = False
+    sm.update(0.1, ctx)
+    assert sm.state == "TumbleEnd", sm.state
+
+
+def test_noise_triggers_investigate():
+    import repo_enemies_new as RN
+    sm = RN.RunnerSM(random.Random(1))
+    sm.enter("Roam")
+    sm.hear_noise(3.0, 4.0)
+    assert sm.state == "Investigate" and sm.agent_destination == (3.0, 4.0)
+    from repo_enemies_extra import HunterSM
+    h = HunterSM(random.Random(1)); h.enter("Roam")
+    h.hear_noise(5.0, 6.0)
+    assert h.state == "Investigate" and h.investigate_point == (5.0, 6.0)
+
+
+def test_rugrat_steals_loot_value():
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    damaged = False
+    for seed in range(8):
+        r = S.run_episode(seed * 97 + 11, S.SCENARIOS["rugrat"], Go(), use_veto=False, max_t=90.0)
+        if r["alive"] and 0 < r["delivered"] < r["loot_value"] - 1.0:
+            damaged = True
+            break
+    assert damaged, "Rugrat never reduced delivered loot value"
 
 
 if __name__ == "__main__":

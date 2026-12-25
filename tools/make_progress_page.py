@@ -49,6 +49,7 @@ PROTOCOLS = {
     "v7": "v7: v6 map-traversal task (real valuable starts, real loot values) + actual per-tick movement speed in features/enemy context (stale-speed fix); masked PPO + GAE, held-out test seeds 500000+ (eval_version 7).",
     "v8": "v8 multi-dump training: deterministic per-seed rotation across 8 real Desert map dumps (different nav/doors/extraction/loot layouts) + v7 traversal task/speed fixes; held-out eval dump kept separate; masked PPO + GAE, test seeds 500000+ (eval_version 8).",
     "v9": "v9: v8 multi-dump rotation + loop fixes (cover-target commitment/hysteresis, passive far-enemy only CONTINUE mask, explicit timeout -0.5 reward); masked PPO + GAE, test seeds 500000+ (eval_version 9).",
+    "v10": "v10: 17 ported enemy SMs (added Animal, Reaper, Rugrat, Spewer, Apex Predator/Duck, Tick, Shadow Child, Peeper, Elsa big form, Oogly), unknown enemies fail safe, human-calibrated movement speeds, sound/noise + extraction convergence + loot steal/throw/explosion mechanics, 23 valid dumps split 18 train / 5 held-out; masked PPO + GAE, test seeds 500000+ (eval_version 10).",
 }
 
 ENVIRONMENT = [
@@ -61,8 +62,21 @@ ENVIRONMENT = [
     {"system": "Cleanup Crew", "source": "EnemyBombThrower + exploding head", "fidelity": "Throw/flight/explode timings from code; prefab values APPROX"},
     {"system": "Clown / Beamer", "source": "EnemyBeamer", "fidelity": "Laser tell/sweep/recover timings from code; prefab values APPROX"},
     {"system": "Extraction", "source": "ExtractionPoint", "fidelity": "Warning 3 s -> extract 5 s (code literals)"},
-    {"system": "Shared vision", "source": "EnemyVision", "fidelity": "0.25 s ticks, 4/10/20 sightings; distance 10 m APPROX"},
-    {"system": "Map / v8 task", "source": "8 real Desert NavMesh dumps (maps_multi/) + eval_maps held-out dump", "fidelity": "0.5 m grid from real geometry per dump; doors passable; v6/v7 real valuable starts/values; v8 rotates dumps per seed for generalization"},
+    {"system": "Animal", "source": "EnemyAnimal", "fidelity": "State/timers 1:1 (Spawn/Idle/Roam/Investigate/Notice 0.5 s/GoToPlayer/WreakHavoc/Leave); damage 2 from telemetry"},
+    {"system": "Reaper", "source": "EnemyRunner", "fidelity": "State/timers 1:1 (Notice 0.9 s, AttackPlayer 2 s, speed 3, LookUnder states); damage 10 from telemetry"},
+    {"system": "Rugrat", "source": "EnemyValuableThrower", "fidelity": "States/timers 1:1 (GetValuable 10 m, GoToTarget/PickUp/TargetPlayer/Throw 3 s/Leave); steals and throws loot; damage APPROX"},
+    {"system": "Spewer", "source": "EnemySlowMouth", "fidelity": "States/timers 1:1 (Notice 1 s, attach < 1.8 m, Attached/Puke/Detach); puke damage APPROX"},
+    {"system": "Apex Predator", "source": "EnemyDuck", "fidelity": "States/timers 1:1 (Notice 1 s, AttackStart 0.5 s, Transform 1.4 s, ChaseNavmesh 10 m/s / ChaseTowards 5 m/s); damage APPROX"},
+    {"system": "Tick", "source": "EnemyTick", "fidelity": "Notice/Tumble/Bite/TumbleEnd states; 10 health per 0.8+health*0.01 s suck (code), detaches when grab beam ends (dropped loot)"},
+    {"system": "Shadow Child", "source": "EnemyThinMan", "fidelity": "On-screen trigger, Attack 1 s, Tentacle 0.1 s, Damage 50 + forced drop (code literals), teleport roam"},
+    {"system": "Peeper", "source": "EnemyCeilingEye", "fidelity": "Spawn 5 s, 3 s gaze wait, 2 dmg/s while visible <= 20 m, TargetLost 3 s (code literals)"},
+    {"system": "Elsa (big form)", "source": "EnemyElsa", "fidelity": "Big-form chaser APPROX; small passive dog/petting needs a PET action not present in the 5-option policy"},
+    {"system": "Oogly", "source": "EnemyOogly", "fidelity": "Simplified teleport near player / Dive / Wrestle / Stun cycle; timers and damage APPROX"},
+    {"system": "Generic roster", "source": "Gambit, Heart Hugger, Birthday Boy, Banger, Mentalist, Bowtie, Hidden, Upscream, Virus, Tumbler, Headgrab, Loom", "fidelity": "Conservative profiles (no unknown->Headman fallback; unknown maps to conservative armed/cover-class profile)"},
+    {"system": "Shared vision / noise", "source": "EnemyVision + noise model", "fidelity": "0.25 s ticks, 4/10/20 sightings, facing cone; sprint 8 m / walk 4.5 m / crouch 1 m noise triggers investigate"},
+    {"system": "Map / v10 split", "source": "27 Desert dumps audited -> 23 valid: 18 train (maps_train/) + 5 held-out (eval_maps/); 4 partial dumps rejected", "fidelity": "0.5 m grid from real geometry per dump; loot starts restricted to extraction-reachable cells; doors passable"},
+    {"system": "Loot / extraction mechanics", "source": "EnemyValuableThrower, EnemyBombThrower explosion, EnemyDirector", "fidelity": "Dropped-loot steal/throw damages value; explosions damage nearby loot; enemies investigate player/extraction rooms after extraction starts"},
+    {"system": "Player movement", "source": "Human telemetry (actions.jsonl / human_takeover.jsonl)", "fidelity": "Walk 2.1 m/s, carry 2.0 m/s, sprint 4.7 m/s, crouch stationary; human medians ~1.9/2.0/4.9 m/s"},
     {"system": "Upgrades", "source": "ItemUpgradePlayer* (not modeled in sim)", "fidelity": "Pending; Dec 23 human telemetry includes pickup data"},
 ]
 
@@ -73,7 +87,9 @@ LIMITATIONS = [
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "v8/v9 train across 8 real Desert dumps with different nav/door/extraction/loot snapshots to address overfitting. v9 fixes MOVE_TO_COVER/FLEE decision chattering, limits passive far-enemy options to CONTINUE, and penalizes timeout no-delivery (-0.5). Still the same Desert level and no distinct held-out level; v8/v9 scores are not comparable with earlier versions.",
+    "v10 trains on 18 valid Desert dumps and evaluates on 5 held-out valid dumps (4 partial dumps rejected: <95% extraction-reachable navmesh). Still the same Desert level and no distinct held-out level. v10 adds 10 ported enemy state machines (17 total) and changes movement speeds/mechanics, so v10 scores are not comparable with v9 or earlier versions.",
+    "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
+    "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; live C# still needs the v2 adapter before shadow/canary.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending.",
 ]

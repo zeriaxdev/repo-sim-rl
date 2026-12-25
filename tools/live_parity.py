@@ -76,7 +76,7 @@ def summarize_human(episodes, enemy):
     }
 
 
-def simulate_scenario(scenario, policy, episodes=6, seed_base=9100, max_t=75.0):
+def simulate_scenario(scenario, policy, episodes=6, seed_base=9100, max_t=90.0):
     import sim_repo as S
     speeds, crouch, sprint, stop, damaged, durations, min_dists = [], [], [], [], [], [], []
     first_alert, chase_frac, state_durs = [], [], collections.Counter()

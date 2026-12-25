@@ -90,7 +90,7 @@ def synth_case(typ, alerted=False, aiming=False, cover=False, los=True, crouch=F
     return state, enemy, env
 
 
-def build_sequences(policy_path=None, max_sequences=4, max_steps=20):
+def build_sequences(policy_path=None, max_sequences=6, max_steps=20):
     """Golden multi-decision trajectories (raw inputs at each decision point).
 
     These preserve consecutive state/env inputs across decision ticks so the live
@@ -135,7 +135,7 @@ def build_sequences(policy_path=None, max_sequences=4, max_steps=20):
                 "scenario": sc, "seed": seed, "steps": steps}
 
     # Prefer diversity: one sequence per scenario first, then more seeds if room.
-    for sc in ("hard_mix", "mixed", "cleanup", "huntsman"):
+    for sc in ("hard_mix", "mixed", "cleanup", "huntsman", "hard_mix_v10", "tick", "rugrat", "shadow_child"):
         if len(seqs) >= max_sequences:
             break
         for seed in range(4):
@@ -143,7 +143,7 @@ def build_sequences(policy_path=None, max_sequences=4, max_steps=20):
             if seq:
                 seqs.append(seq)
                 break
-    for sc in ("hard_mix", "mixed", "cleanup", "huntsman"):
+    for sc in ("hard_mix", "mixed", "cleanup", "huntsman", "hard_mix_v10", "tick", "rugrat", "shadow_child"):
         for seed in range(4):
             if len(seqs) >= max_sequences:
                 break
@@ -155,7 +155,7 @@ def build_sequences(policy_path=None, max_sequences=4, max_steps=20):
     return seqs
 
 
-def build_fixtures(policy_path=None, max_cases=48):
+def build_fixtures(policy_path=None, max_cases=160):
     policy_path = Path(policy_path or (ROOT / "data" / "decision_policy.json"))
     doc = json.loads(policy_path.read_text())
     policy = T.RLPolicy(path=policy_path)
@@ -172,8 +172,10 @@ def build_fixtures(policy_path=None, max_cases=48):
         return [float(v) for v in st]
 
     for seed in range(2):
-        for sc in ("trudge", "robe", "headman", "huntsman", "snatcher", "gnomes", "cleanup", "mixed", "hard_mix"):
-            if len(raw) >= 200:
+        for sc in ("trudge", "robe", "headman", "huntsman", "snatcher", "gnomes", "cleanup", "mixed",
+                   "hard_mix", "animal", "reaper", "rugrat", "spewer", "apex", "tick",
+                   "shadow_child", "peeper", "elsa", "oogly", "hard_mix_v10"):
+            if len(raw) >= 260:
                 break
             try:
                 S.run_episode(seed, S.SCENARIOS[sc], Recorder(), use_veto=False, max_t=30.0)
@@ -235,7 +237,7 @@ def build_fixtures(policy_path=None, max_cases=48):
         cases.append(expected_case(f"case-synth-{len(cases):03d}-{typ}", "synthetic-edge",
                                    state, enemy, env, policy))
     sha = hashlib.sha256(policy_path.read_bytes()).hexdigest()
-    sequences = build_sequences(policy_path, max_sequences=max(1, min(4, max_cases // 8)))
+    sequences = build_sequences(policy_path, max_sequences=max(1, min(6, max_cases // 8)))
     return {
         "schema": "repo.feature_parity_fixtures.v1",
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -260,7 +262,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--policy", default=str(ROOT / "data" / "decision_policy.json"))
     ap.add_argument("--out", default=str(ROOT / "docs" / "feature_parity_fixtures.json"))
-    ap.add_argument("--max-cases", type=int, default=48)
+    ap.add_argument("--max-cases", type=int, default=160)
     args = ap.parse_args()
     doc = build_fixtures(args.policy, args.max_cases)
     out = Path(args.out)

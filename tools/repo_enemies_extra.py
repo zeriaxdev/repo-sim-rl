@@ -324,6 +324,14 @@ class HunterSM(_BaseSM):
         self.shoot_hit_done = False
         self.hit_radius = 1.0
 
+    def hear_noise(self, x, z):
+        # Huntsman investigates noise / grabbed objects / players (ErnemyHunter).
+        if self.state in ("Idle", "Roam", "InvestigateWalk"):
+            self.investigate_point = (x, z)
+            self.enter("Investigate")
+        elif self.state == "Investigate":
+            self.investigate_point = (x, z)
+
     def _on_vision(self, ctx):
         px, pz = ctx["px"], ctx["pz"]
         self.shoot_fast = ctx["dist"] < 4.0
@@ -509,6 +517,8 @@ class BombThrowerSM(_BaseSM):
         elif h["state"] == "Explode":
             if h["impulse"]:
                 h["impulse"] = False; h["timer"] = self.HEAD_EXPLODE_TIME
+                if ctx.get("explosion"):
+                    ctx["explosion"](h["x"], h["z"])
                 if _dist(h["x"], h["z"], px, pz) <= self.EXPLOSION_RADIUS:
                     dmg += self.EXPLOSION_DAMAGE
             h["timer"] -= dt

@@ -18,7 +18,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v9")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v10")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -83,7 +83,7 @@ def _start_proc(kind):
             ]
             logf = open(LOG_PATH, "a", encoding="utf-8")
             env = os.environ.copy()
-            multi_dir = ROOT / "maps_multi"
+            multi_dir = ROOT / "maps_train" if (ROOT / "maps_train").exists() else ROOT / "maps_multi"
             if multi_dir.exists():
                 env.setdefault("REPO_SIM_MULTI_MAPS_DIR", str(multi_dir))
             proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT, env=env)
@@ -97,7 +97,7 @@ def _start_proc(kind):
             cmd = [sys.executable, str(ROOT / "tools" / "sim_live.py"), "--speed", "8", "--seed", "3", "--no-batch"]
             logf = open(SHOWCASE_LOG, "a", encoding="utf-8")
             env = os.environ.copy()
-            multi_dir = ROOT / "maps_multi"
+            multi_dir = ROOT / "maps_train" if (ROOT / "maps_train").exists() else ROOT / "maps_multi"
             if multi_dir.exists():
                 env.setdefault("REPO_SIM_MULTI_MAPS_DIR", str(multi_dir))
             proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT, env=env)

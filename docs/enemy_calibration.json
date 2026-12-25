@@ -1,0 +1,1043 @@
+{
+  "schema": "repo.enemy_calibration.v1",
+  "generated_at": "2026-12-25T22:28:51+02:00",
+  "telemetry_files": {
+    "entities": {
+      "path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/entities.jsonl",
+      "size_mb": 136.4,
+      "mtime": "2026-12-24T00:27:05"
+    },
+    "events": {
+      "path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/events.jsonl",
+      "size_mb": 3.2,
+      "mtime": "2026-12-24T00:27:06"
+    },
+    "bot_events": {
+      "path": "/Users/zeriax/Library/Application Support/metalport/repo-bot/bot_events.jsonl",
+      "size_mb": 38.7
+    }
+  },
+  "map_dumps": 27,
+  "enemy_names_observed": 22,
+  "state_machine_coverage_by_instances": 0.941,
+  "state_machine_coverage_by_map_presence": 0.966,
+  "mapped_enemy_keys": [
+    "animal",
+    "banger",
+    "bella",
+    "birthday",
+    "bowtie",
+    "cleanup",
+    "duck",
+    "elsa",
+    "gambit",
+    "gnome",
+    "headgrab",
+    "headman",
+    "heart",
+    "hidden",
+    "huntsman",
+    "loom",
+    "mentalist",
+    "oogly",
+    "peeper",
+    "reaper",
+    "robe",
+    "rugrat",
+    "shadow",
+    "snatcher",
+    "spewer",
+    "tick",
+    "trudge",
+    "tumbler",
+    "unknown",
+    "upscream",
+    "virus"
+  ],
+  "enemies": [
+    {
+      "enemy_name": "Gnome",
+      "mapped_key": "gnome",
+      "port_status": "GnomeSM (repo_enemies)",
+      "state_machine": true,
+      "instances": 8,
+      "snapshots_non_despawn": 2417,
+      "map_dump_presence": 8,
+      "bot_decisions": 256,
+      "health_max": {
+        "20": 15568
+      },
+      "enemy_type": {
+        "VeryLight": 15568
+      },
+      "prefab": {
+        "Enemy - Gnome": 15568
+      },
+      "levels": {
+        "Level - Arctic": 10664,
+        "Level - Manor": 4828,
+        "Level - Shop Wasteland": 56,
+        "Level - Shop Suburb": 20
+      },
+      "states": {
+        "Despawn": 13151,
+        "Roaming": 2214,
+        "Spawn": 153,
+        "Stunned": 50
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 2208,
+          "median": 2.12,
+          "p90": 3.5,
+          "p99": 6.04
+        },
+        "Spawn": {
+          "n": 120,
+          "median": 0.08,
+          "p90": 2.65,
+          "p99": 13.21
+        },
+        "Stunned": {
+          "n": 50,
+          "median": 3.1,
+          "p90": 6.96,
+          "p99": 8.92
+        }
+      },
+      "damage_events": {
+        "10": 1
+      }
+    },
+    {
+      "enemy_name": "Headman",
+      "mapped_key": "headman",
+      "port_status": "HeadmanSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 3,
+      "snapshots_non_despawn": 1687,
+      "map_dump_presence": 4,
+      "bot_decisions": 40,
+      "health_max": {
+        "250": 1738
+      },
+      "enemy_type": {
+        "Heavy": 1738
+      },
+      "prefab": {
+        "Enemy - Head": 1738
+      },
+      "levels": {
+        "Level - Arctic": 1092,
+        "Level - Wizard": 642,
+        "Level - Shop Suburb": 4
+      },
+      "states": {
+        "Roaming": 1347,
+        "Chase": 120,
+        "Investigate": 87,
+        "ChaseSlow": 53,
+        "Despawn": 51,
+        "ChaseEnd": 33,
+        "LookUnder": 25,
+        "Spawn": 16
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1347,
+          "median": 0.41,
+          "p90": 1.08,
+          "p99": 1.11
+        },
+        "Chase": {
+          "n": 120,
+          "median": 3.89,
+          "p90": 4.29,
+          "p99": 4.32
+        },
+        "Investigate": {
+          "n": 87,
+          "median": 0.76,
+          "p90": 1.05,
+          "p99": 1.09
+        },
+        "ChaseSlow": {
+          "n": 53,
+          "median": 3.98,
+          "p90": 4.28,
+          "p99": 4.31
+        },
+        "ChaseEnd": {
+          "n": 33,
+          "median": 0.15,
+          "p90": 4.28,
+          "p99": 4.35
+        },
+        "LookUnder": {
+          "n": 25,
+          "median": 1.27,
+          "p90": 3.85,
+          "p99": 4.5
+        },
+        "Spawn": {
+          "n": 15,
+          "median": 0.19,
+          "p90": 0.27,
+          "p99": 0.27
+        },
+        "ChaseBegin": {
+          "n": 6,
+          "median": 1.05,
+          "p90": 2.85,
+          "p99": 2.85
+        }
+      },
+      "damage_events": {
+        "50": 1
+      }
+    },
+    {
+      "enemy_name": "Shadow Child",
+      "mapped_key": "shadow",
+      "port_status": "ThinManSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 3,
+      "snapshots_non_despawn": 1012,
+      "map_dump_presence": 1,
+      "bot_decisions": 12,
+      "health_max": {
+        "150": 1032
+      },
+      "enemy_type": {
+        "Medium": 1032
+      },
+      "prefab": {
+        "Enemy - Thin Man": 1032
+      },
+      "levels": {
+        "Level - Wizard": 642,
+        "Level - Museum": 390
+      },
+      "states": {
+        "Roaming": 1000,
+        "Despawn": 20,
+        "Spawn": 12
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 980,
+          "median": 0.0,
+          "p90": 0.0,
+          "p99": 0.12
+        },
+        "Spawn": {
+          "n": 12,
+          "median": 0.0,
+          "p90": 9.85,
+          "p99": 14.36
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Reaper",
+      "mapped_key": "reaper",
+      "port_status": "RunnerSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 2,
+      "snapshots_non_despawn": 2024,
+      "map_dump_presence": 1,
+      "bot_decisions": 60,
+      "health_max": {
+        "250": 2907
+      },
+      "enemy_type": {
+        "Heavy": 2907
+      },
+      "prefab": {
+        "Enemy - Runner": 2907
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Museum": 637,
+        "Level - Shop Suburb": 5,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Roaming": 2004,
+        "Despawn": 883,
+        "Spawn": 20
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 2004,
+          "median": 0.5,
+          "p90": 0.97,
+          "p99": 1.9
+        },
+        "Spawn": {
+          "n": 17,
+          "median": 0.0,
+          "p90": 0.46,
+          "p99": 0.48
+        }
+      },
+      "damage_events": {
+        "10": 6,
+        "1": 1
+      }
+    },
+    {
+      "enemy_name": "Animal",
+      "mapped_key": "animal",
+      "port_status": "AnimalSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 2,
+      "snapshots_non_despawn": 1541,
+      "map_dump_presence": 0,
+      "bot_decisions": 0,
+      "health_max": {
+        "150": 3892
+      },
+      "enemy_type": {
+        "Medium": 3892
+      },
+      "prefab": {
+        "Enemy - Animal": 3892
+      },
+      "levels": {
+        "Level - Arctic": 2666,
+        "Level - Manor": 1207,
+        "Level - Shop Wasteland": 14,
+        "Level - Shop Suburb": 5
+      },
+      "states": {
+        "Despawn": 2351,
+        "Roaming": 1491,
+        "Stunned": 30,
+        "Spawn": 20
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1491,
+          "median": 2.26,
+          "p90": 4.51,
+          "p99": 4.96
+        },
+        "Stunned": {
+          "n": 30,
+          "median": 1.26,
+          "p90": 2.92,
+          "p99": 3.66
+        },
+        "Spawn": {
+          "n": 16,
+          "median": 1.21,
+          "p90": 2.92,
+          "p99": 10.38
+        }
+      },
+      "damage_events": {
+        "2": 2
+      }
+    },
+    {
+      "enemy_name": "Snatcher",
+      "mapped_key": "snatcher",
+      "port_status": "SnatcherSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 2,
+      "snapshots_non_despawn": 1292,
+      "map_dump_presence": 4,
+      "bot_decisions": 222,
+      "health_max": {
+        "400": 3070
+      },
+      "enemy_type": {
+        "Heavy": 3070
+      },
+      "prefab": {
+        "Enemy - Snatcher": 3070
+      },
+      "levels": {
+        "Level - Arctic": 2666,
+        "Level - Museum": 390,
+        "Level - Shop Wasteland": 14
+      },
+      "states": {
+        "Despawn": 1778,
+        "Roaming": 1270,
+        "Spawn": 16,
+        "Stunned": 6
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1270,
+          "median": 0.02,
+          "p90": 3.28,
+          "p99": 5.82
+        },
+        "Spawn": {
+          "n": 14,
+          "median": 0.1,
+          "p90": 0.23,
+          "p99": 10.49
+        },
+        "Stunned": {
+          "n": 6,
+          "median": 2.54,
+          "p90": 7.53,
+          "p99": 7.53
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Bella",
+      "mapped_key": "bella",
+      "port_status": "BeamerSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 2,
+      "snapshots_non_despawn": 1089,
+      "map_dump_presence": 3,
+      "bot_decisions": 258,
+      "health_max": {
+        "200": 1738
+      },
+      "enemy_type": {
+        "Medium": 1731,
+        "Heavy": 7
+      },
+      "prefab": {
+        "Enemy - Tricycle": 1738
+      },
+      "levels": {
+        "Level - Arctic": 1092,
+        "Level - Museum": 637,
+        "Level - Shop Suburb": 9
+      },
+      "states": {
+        "Roaming": 1073,
+        "Despawn": 649,
+        "Spawn": 16
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1073,
+          "median": 0.57,
+          "p90": 3.51,
+          "p99": 4.03
+        },
+        "Spawn": {
+          "n": 14,
+          "median": 0.0,
+          "p90": 4.4,
+          "p99": 7.18
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Gambit",
+      "mapped_key": "gambit",
+      "port_status": "generic conservative profile",
+      "state_machine": false,
+      "instances": 1,
+      "snapshots_non_despawn": 1388,
+      "map_dump_presence": 0,
+      "bot_decisions": 0,
+      "health_max": {
+        "150": 2265
+      },
+      "enemy_type": {
+        "Heavy": 2265
+      },
+      "prefab": {
+        "Enemy - Spinny": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Roaming": 1376,
+        "Despawn": 877,
+        "Spawn": 12
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1376,
+          "median": 1.29,
+          "p90": 1.39,
+          "p99": 5.84
+        },
+        "Spawn": {
+          "n": 9,
+          "median": 0.6,
+          "p90": 1.29,
+          "p99": 1.29
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Heart Hugger",
+      "mapped_key": "heart",
+      "port_status": "generic conservative profile",
+      "state_machine": false,
+      "instances": 1,
+      "snapshots_non_despawn": 1360,
+      "map_dump_presence": 0,
+      "bot_decisions": 0,
+      "health_max": {
+        "300": 2265
+      },
+      "enemy_type": {
+        "Heavy": 2265
+      },
+      "prefab": {
+        "Enemy - Heart Hugger": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Roaming": 1344,
+        "Despawn": 905,
+        "Spawn": 16
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1320,
+          "median": 0.0,
+          "p90": 0.0,
+          "p99": 0.12
+        },
+        "Spawn": {
+          "n": 14,
+          "median": 0.0,
+          "p90": 6.44,
+          "p99": 14.41
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Oogly",
+      "mapped_key": "oogly",
+      "port_status": "OoglySM simplified teleport/dive (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 1204,
+      "map_dump_presence": 0,
+      "bot_decisions": 0,
+      "health_max": {
+        "200": 2265
+      },
+      "enemy_type": {
+        "Heavy": 2265
+      },
+      "prefab": {
+        "Enemy - Oogly": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Roaming": 1191,
+        "Despawn": 1061,
+        "Spawn": 12,
+        "Stunned": 1
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1166,
+          "median": 2.07,
+          "p90": 2.37,
+          "p99": 2.44
+        },
+        "Spawn": {
+          "n": 9,
+          "median": 0.0,
+          "p90": 2.09,
+          "p99": 2.09
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Spewer",
+      "mapped_key": "spewer",
+      "port_status": "SlowMouthSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 1034,
+      "map_dump_presence": 8,
+      "bot_decisions": 143,
+      "health_max": {
+        "65": 2680
+      },
+      "enemy_type": {
+        "Medium": 2680
+      },
+      "prefab": {
+        "Enemy - Slow Mouth": 2680
+      },
+      "levels": {
+        "Level - Arctic": 2666,
+        "Level - Shop Wasteland": 14
+      },
+      "states": {
+        "Despawn": 1646,
+        "Roaming": 1018,
+        "Spawn": 12,
+        "Stunned": 4
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 1017,
+          "median": 1.21,
+          "p90": 3.4,
+          "p99": 5.74
+        },
+        "Spawn": {
+          "n": 9,
+          "median": 0.54,
+          "p90": 0.65,
+          "p99": 0.65
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Apex Predator",
+      "mapped_key": "duck",
+      "port_status": "DuckSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 829,
+      "map_dump_presence": 5,
+      "bot_decisions": 0,
+      "health_max": {
+        "150": 2265
+      },
+      "enemy_type": {
+        "Light": 2265
+      },
+      "prefab": {
+        "Enemy - Duck": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Despawn": 1436,
+        "Roaming": 813,
+        "Spawn": 16
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 813,
+          "median": 1.71,
+          "p90": 3.01,
+          "p99": 3.92
+        },
+        "Spawn": {
+          "n": 14,
+          "median": 0.0,
+          "p90": 10.39,
+          "p99": 11.14
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Robe",
+      "mapped_key": "robe",
+      "port_status": "RobeSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 757,
+      "map_dump_presence": 4,
+      "bot_decisions": 117,
+      "health_max": {
+        "250": 1212
+      },
+      "enemy_type": {
+        "Heavy": 1212
+      },
+      "prefab": {
+        "Enemy - Robe": 1212
+      },
+      "levels": {
+        "Level - Manor": 1207,
+        "Level - Shop Suburb": 5
+      },
+      "states": {
+        "Roaming": 749,
+        "Despawn": 455,
+        "Spawn": 8
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 749,
+          "median": 1.2,
+          "p90": 2.99,
+          "p99": 3.07
+        },
+        "Spawn": {
+          "n": 7,
+          "median": 0.0,
+          "p90": 0.02,
+          "p99": 0.02
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Elsa",
+      "mapped_key": "elsa",
+      "port_status": "ElsaSM big-form approximation (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 745,
+      "map_dump_presence": 1,
+      "bot_decisions": 0,
+      "health_max": {
+        "600": 2265
+      },
+      "enemy_type": {
+        "Heavy": 1519,
+        "Light": 746
+      },
+      "prefab": {
+        "Enemy - Elsa": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Despawn": 1520,
+        "Roaming": 726,
+        "Spawn": 12,
+        "Stunned": 7
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 725,
+          "median": 1.0,
+          "p90": 1.03,
+          "p99": 3.02
+        },
+        "Spawn": {
+          "n": 10,
+          "median": 0.0,
+          "p90": 11.28,
+          "p99": 11.28
+        },
+        "Stunned": {
+          "n": 7,
+          "median": 5.1,
+          "p90": 9.61,
+          "p99": 9.61
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Huntsman",
+      "mapped_key": "huntsman",
+      "port_status": "HunterSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 701,
+      "map_dump_presence": 3,
+      "bot_decisions": 131,
+      "health_max": {
+        "250": 2680
+      },
+      "enemy_type": {
+        "Heavy": 2680
+      },
+      "prefab": {
+        "Enemy - Hunter": 2680
+      },
+      "levels": {
+        "Level - Arctic": 2666,
+        "Level - Shop Wasteland": 14
+      },
+      "states": {
+        "Despawn": 1979,
+        "Roaming": 658,
+        "Stunned": 31,
+        "Spawn": 12
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 658,
+          "median": 0.61,
+          "p90": 1.2,
+          "p99": 1.6
+        },
+        "Stunned": {
+          "n": 31,
+          "median": 1.06,
+          "p90": 2.67,
+          "p99": 4.94
+        },
+        "Spawn": {
+          "n": 11,
+          "median": 0.0,
+          "p90": 0.09,
+          "p99": 7.11
+        }
+      },
+      "damage_events": {
+        "100": 1
+      }
+    },
+    {
+      "enemy_name": "Rugrat",
+      "mapped_key": "rugrat",
+      "port_status": "ValuableThrowerSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 700,
+      "map_dump_presence": 0,
+      "bot_decisions": 0,
+      "health_max": {
+        "150": 2680
+      },
+      "enemy_type": {
+        "Light": 2680
+      },
+      "prefab": {
+        "Enemy - Valuable Thrower": 2680
+      },
+      "levels": {
+        "Level - Arctic": 2666,
+        "Level - Shop Wasteland": 14
+      },
+      "states": {
+        "Despawn": 1980,
+        "Roaming": 674,
+        "Stunned": 14,
+        "Spawn": 12
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 674,
+          "median": 1.82,
+          "p90": 1.98,
+          "p99": 3.3
+        },
+        "Stunned": {
+          "n": 14,
+          "median": 1.15,
+          "p90": 3.13,
+          "p99": 3.68
+        },
+        "Spawn": {
+          "n": 9,
+          "median": 0.0,
+          "p90": 0.0,
+          "p99": 0.0
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Cleanup Crew",
+      "mapped_key": "cleanup",
+      "port_status": "BombThrowerSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 689,
+      "map_dump_presence": 0,
+      "bot_decisions": 17,
+      "health_max": {
+        "350": 2265
+      },
+      "enemy_type": {
+        "Heavy": 2265
+      },
+      "prefab": {
+        "Enemy - Bomb Thrower": 2265
+      },
+      "levels": {
+        "Level - Manor": 2260,
+        "Level - Shop Harbor": 5
+      },
+      "states": {
+        "Despawn": 1576,
+        "Roaming": 671,
+        "Spawn": 12,
+        "Stunned": 6
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 671,
+          "median": 1.0,
+          "p90": 1.02,
+          "p99": 2.43
+        },
+        "Spawn": {
+          "n": 9,
+          "median": 0.0,
+          "p90": 0.02,
+          "p99": 0.02
+        },
+        "Stunned": {
+          "n": 6,
+          "median": 1.06,
+          "p90": 2.62,
+          "p99": 2.62
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Clown",
+      "mapped_key": "bella",
+      "port_status": "BeamerSM (repo_enemies_extra)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 658,
+      "map_dump_presence": 6,
+      "bot_decisions": 123,
+      "health_max": {
+        "250": 1043
+      },
+      "enemy_type": {
+        "VeryHeavy": 1043
+      },
+      "prefab": {
+        "Enemy - Beamer": 1043
+      },
+      "levels": {
+        "Level - Museum": 1033,
+        "Level - Shop Dead Forest": 10
+      },
+      "states": {
+        "Roaming": 650,
+        "Despawn": 385,
+        "Spawn": 8
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 650,
+          "median": 0.01,
+          "p90": 1.51,
+          "p99": 3.07
+        },
+        "Spawn": {
+          "n": 6,
+          "median": 0.0,
+          "p90": 0.0,
+          "p99": 0.0
+        }
+      },
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Tick",
+      "mapped_key": "tick",
+      "port_status": "TickSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 1,
+      "snapshots_non_despawn": 345,
+      "map_dump_presence": 3,
+      "bot_decisions": 117,
+      "health_max": {
+        "10": 1043
+      },
+      "enemy_type": {
+        "Light": 1043
+      },
+      "prefab": {
+        "Enemy - Tick": 1043
+      },
+      "levels": {
+        "Level - Museum": 1033,
+        "Level - Shop Dead Forest": 10
+      },
+      "states": {
+        "Despawn": 698,
+        "Roaming": 337,
+        "Spawn": 8
+      },
+      "speed_by_state": {
+        "Roaming": {
+          "n": 337,
+          "median": 0.0,
+          "p90": 1.33,
+          "p99": 4.57
+        },
+        "Spawn": {
+          "n": 7,
+          "median": 0.0,
+          "p90": 0.19,
+          "p99": 0.19
+        }
+      },
+      "damage_events": {
+        "10": 7
+      }
+    },
+    {
+      "enemy_name": "Trudge",
+      "mapped_key": "trudge",
+      "port_status": "TrudgeSM (repo_enemies)",
+      "state_machine": true,
+      "instances": 0,
+      "snapshots_non_despawn": 0,
+      "map_dump_presence": 4,
+      "bot_decisions": 124,
+      "health_max": {},
+      "enemy_type": {},
+      "prefab": {},
+      "levels": {},
+      "states": {},
+      "speed_by_state": {},
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Peeper",
+      "mapped_key": "peeper",
+      "port_status": "CeilingEyeSM (repo_enemies_new)",
+      "state_machine": true,
+      "instances": 0,
+      "snapshots_non_despawn": 0,
+      "map_dump_presence": 2,
+      "bot_decisions": 2,
+      "health_max": {},
+      "enemy_type": {},
+      "prefab": {},
+      "levels": {},
+      "states": {},
+      "speed_by_state": {},
+      "damage_events": {}
+    },
+    {
+      "enemy_name": "Birthday Boy",
+      "mapped_key": "birthday",
+      "port_status": "generic conservative profile",
+      "state_machine": false,
+      "instances": 0,
+      "snapshots_non_despawn": 0,
+      "map_dump_presence": 2,
+      "bot_decisions": 17,
+      "health_max": {},
+      "enemy_type": {},
+      "prefab": {},
+      "levels": {},
+      "states": {},
+      "speed_by_state": {},
+      "damage_events": {}
+    }
+  ]
+}

@@ -12,8 +12,10 @@ namespace RepoSimParity
     static class Program
     {
         static readonly string[] Options = { "CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW" };
-        static readonly HashSet<string> CoverClass = new() { "headman", "huntsman", "snatcher", "cleanup", "bella" };
-        static readonly HashSet<string> LookUnderClass = new() { "trudge", "robe" };
+        static readonly HashSet<string> CoverClass = new() { "headman", "huntsman", "snatcher", "cleanup", "bella",
+            "rugrat", "peeper", "heart", "mentalist", "birthday", "headgrab" };
+        static readonly HashSet<string> LookUnderClass = new() { "trudge", "robe", "reaper" };
+        static readonly HashSet<string> AvoidHide = new() { "reaper", "shadow", "duck", "elsa", "oogly", "banger", "tumbler", "loom", "unknown" };
         static readonly (double speed, double notice, double rng, bool lookunder, bool explosive) DefaultSpec = (0.0, 0.0, 0.0, false, false);
         static readonly Dictionary<string, (double speed, double notice, double rng, bool lookunder, bool explosive)> Specs = new()
         {
@@ -25,6 +27,29 @@ namespace RepoSimParity
             ["gnome"] = (1.6, 8.0, 1.7, false, false),
             ["cleanup"] = (3.2, 11.0, 5.0, false, true),
             ["bella"] = (2.6, 8.0, 2.2, false, false),
+            ["animal"] = (5.0, 8.0, 2.2, false, false),
+            ["reaper"] = (3.0, 8.0, 2.0, true, false),
+            ["rugrat"] = (2.8, 9.0, 5.0, false, false),
+            ["spewer"] = (4.0, 8.0, 1.8, false, false),
+            ["duck"] = (5.0, 9.0, 1.8, false, false),
+            ["tick"] = (4.0, 7.0, 2.0, false, false),
+            ["shadow"] = (0.0, 20.0, 2.2, false, false),
+            ["peeper"] = (0.0, 20.0, 20.0, false, false),
+            ["elsa"] = (2.8, 9.0, 2.2, false, false),
+            ["oogly"] = (5.0, 20.0, 1.8, false, false),
+            ["gambit"] = (1.3, 3.0, 2.0, false, false),
+            ["heart"] = (2.0, 10.0, 6.0, false, false),
+            ["mentalist"] = (2.5, 11.0, 9.0, false, false),
+            ["banger"] = (3.0, 7.0, 4.5, false, true),
+            ["birthday"] = (2.5, 8.0, 2.2, false, false),
+            ["bowtie"] = (3.0, 8.0, 2.0, false, false),
+            ["hidden"] = (2.5, 7.0, 2.0, false, false),
+            ["upscream"] = (2.5, 7.0, 1.5, false, false),
+            ["virus"] = (2.0, 6.0, 1.8, false, false),
+            ["tumbler"] = (3.5, 8.0, 2.2, false, false),
+            ["headgrab"] = (3.0, 8.0, 2.2, false, false),
+            ["loom"] = (0.0, 4.0, 2.5, false, false),
+            ["unknown"] = (3.0, 10.0, 6.0, false, false),
         };
 
         sealed class Enemy
@@ -148,6 +173,7 @@ namespace RepoSimParity
             bool hardExplosive = spec.explosive && dist <= 7.5;
             bool alerted = e.Alerted;
             bool losNow = env.Los;
+            bool avoidHide = AvoidHide.Contains(nm) && alerted;
             double[] allowed = new double[5];
             for (int opt = 0; opt < 5; opt++)
             {
@@ -159,7 +185,8 @@ namespace RepoSimParity
                 }
                 else if (look && opt != 3 && (alerted || dist <= Math.Max(4.0, spec.rng + 2.0)))
                     final = 3;
-                else if (!alerted && !e.Aiming && !e.Investigating && dist > 3.0)
+                else if (!alerted && !e.Aiming && !e.Investigating && dist > 3.0
+                         && !(look && dist <= Math.Max(4.0, spec.rng + 2.0)))
                     final = 0;
                 else if (hardExplosive)
                 {
@@ -170,10 +197,10 @@ namespace RepoSimParity
                 }
                 else
                 {
-                    bool crouchSafe = !look && !spec.explosive && (!alerted || !losNow);
+                    bool crouchSafe = !look && !spec.explosive && (!alerted || !losNow) && !avoidHide;
                     if ((opt == 1 || opt == 2) && !crouchSafe)
                     {
-                        if (CoverClass.Contains(nm))
+                        if (CoverClass.Contains(nm) && !avoidHide)
                         {
                             if (opt == 2 && coverAvail) final = 2;
                             else if (opt == 1 && !losNow) final = 1;
@@ -186,7 +213,7 @@ namespace RepoSimParity
                     {
                         bool snatcherNear = nm == "snatcher" && dist <= spec.notice;
                         bool hardChase = (alerted && CoverClass.Contains(nm) && dist <= Math.Max(4.0, spec.rng + 1.5)) || snatcherNear;
-                        if (opt == 0 && hardChase) final = coverAvail ? 2 : 3;
+                        if (opt == 0 && hardChase) final = (coverAvail && !avoidHide) ? 2 : 3;
                     }
                 }
                 allowed[opt] = final == opt ? 1.0 : 0.0;

@@ -107,7 +107,7 @@ def test_gate_decision_thresholds():
 
 
 def test_feature_parity_fixtures_cover_schema_and_mask():
-    doc = FPF.build_fixtures(ROOT / "data" / "decision_policy.json", max_cases=48)
+    doc = FPF.build_fixtures(ROOT / "data" / "decision_policy.json", max_cases=160)
     assert doc["schema"] == "repo.feature_parity_fixtures.v1"
     assert doc["feature_schema_version"] == S.FEATURE_SCHEMA_VERSION and doc["feature_count"] == 44
     assert len(doc["feature_names"]) == 44 and len(doc["cases"]) >= 20
@@ -306,6 +306,24 @@ def test_heldout_dump_loader_option():
         assert str(meta.get("source", "")).startswith(str(ROOT / "eval_maps"))
     finally:
         S.load_latest_real_map(map_dir=ROOT / "maps", force=True)
+
+
+def test_map_split_dirs_and_manifest():
+    import json as _json
+    manifest = _json.loads((ROOT / "docs" / "map_split.json").read_text())
+    train = sorted(p.name for p in (ROOT / "maps_train").glob("*.json"))
+    held = sorted(p.name for p in (ROOT / "eval_maps").glob("*.json"))
+    assert len(train) >= 15 and len(held) >= 5, (len(train), len(held))
+    assert not (set(train) & set(held))
+    assert any("160229" in n for n in held)
+    assert all(n in train for n in manifest["train"])
+    assert all(n in held for n in manifest["heldout"])
+    assert len(manifest["rejected"]) >= 1
+    # audited dump validity: every committed train/held-out dump loads with
+    # reachable loot starts (loader filters extraction-unreachable cells)
+    for name in (train[:3] + held[:2]):
+        m, meta = S.load_latest_real_map(map_file=ROOT / "maps_train" / name if name in train else ROOT / "eval_maps" / name, force=True)
+        assert m is not None and len(getattr(m, "real_loot_starts", []) or []) >= 5, name
 
 
 def test_csharp_reference_adapter_matches_fixtures():
