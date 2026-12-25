@@ -239,3 +239,14 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
   - Generator/experiments: v8 protocol/methodology/limitations updated; README path server_v8; **v8 scores not comparable with v7 or earlier**.
 - Tests: `test_parity.py` **15/15** (multi-map rotation/isolation), `test_sim.py`, `test_web.py` 4/4, `test_web_js.mjs` pass. Local v8 smoke (3 batches × 24 eps, eval 2 eps/scenario): base **+0.4941**, best +0.4993, `multi_maps: 8`.
 - Deployed `server_v8` to DollarDeploy while user plays locally; no game/RepoBot/stream processes touched.
+
+
+## Update 2026-12-25 22:15 EET — v9 loop fixes after individual-run audit (cover/flee chattering)
+- Audit of 30 live-candidate episodes across 8 dumps found 6/30 timeouts alive with ~240m paths in 2–5m areas: MOVE_TO_COVER↔CONTINUE flip every 0.35s while cover target 1–3m away; some FLEE↔CONTINUE flips against passive/unaware far enemies; timeout reward only ~-0.18.
+- Fixes in `sim_repo.py`:
+  - **Cover commitment/hysteresis:** once MOVE_TO_COVER chosen, commit to target up to 4s until within 0.4m; 0.8s crouch dwell after reaching; current cover cell allowed in `nearest_cover` (no adjacent-cell bounce).
+  - **Passive far-enemy mask:** unaware, non-aiming, non-investigating enemies >3m only allow CONTINUE (no cover/freeze/flee chattering); lookunder close-range rule still runs first; gnome rules unchanged.
+  - **Timeout penalty:** alive timeout with no delivery and no extraction active now reward **-0.5** (was 0.05) minus time/hp costs.
+- Regression tests added (`test_passive_far_enemy_only_allows_continue`, `test_timeout_no_delivery_is_penalized`, `test_cover_chatter_regression_snatcher`); `test_sim.py` all pass, `test_parity.py` 15/15, `test_web.py` 4/4, JS pass.
+- Re-tested 30 flagged-distribution episodes with old v8 candidate: delivered **13→18/30**, timeouts **6→1/30**, avg reward **+0.023→+0.361**; snatcher/huntsman previously 75s loops now deliver (e.g. snatcher 704000 t=13.9s deliver, huntsman 703262 deliver).
+- **EVAL_VERSION=9**, fresh **`server_v9`**, sim_live path server_v9, README/generator/experiments protocol and limitations updated. Local v9 smoke (multi 8): base +0.4723. Deployed while user not playing.

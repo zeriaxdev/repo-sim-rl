@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 8  # v8: multi-dump training (per-seed real Desert dump rotation) + v7 task/speed fixes
+EVAL_VERSION = 9  # v9: v8 multi-dump rotation + cover commitment/passive-threat mask/timeout penalty loop fixes
 
 
 def scenario_weights():

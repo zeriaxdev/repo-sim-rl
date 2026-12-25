@@ -520,7 +520,10 @@ class Map2D:
             for gz in range(bz - r, bz + r + 1):
                 for px, pz in self.cover_grid.get((gx, gz), ()):
                     d = math.hypot(px - x, pz - z)
-                    if d > max_dist or d < 0.4: continue
+                    if d > max_dist: continue
+                    # Allow the player's current cover cell (d ~ 0): skipping it
+                    # caused MOVE_TO_COVER to pick an adjacent cover cell every
+                    # tick and oscillate forever instead of settling.
                     if self.los(px, pz, ex, ez): continue
                     th = math.hypot(px - ex, pz - ez)
                     sc = d * 0.7 + th * 0.3
@@ -671,6 +674,12 @@ def veto(opt, enemy, state, env, threat_dist):
     # an unaware enemy instead of permanently abandoning it.
     if look and opt != 3 and (alerted or threat_dist <= max(4.0, spec["rng"] + 2.0)):
         return 3, "veto_lookunder"
+    # An unaware, non-attacking, non-investigating enemy far away is not a
+    # reason to stop or take cover (prevents idle cover/freeze chattering).
+    if (not alerted) and (not enemy.get("aiming")) and (not enemy.get("investigating")) and threat_dist > 3.0:
+        # Passive-unaware far enemy: only CONTINUE is needed (no cover/freeze/
+        # flee chattering against an enemy that has not noticed the player).
+        return 0, "passive_threat"
     if hard_explosive:
         # Cover is the counter-play; never allow freezing in the open.
         if opt == 3: return 3, "net"
@@ -821,6 +830,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                 "start": [round(start_px, 2), round(start_pz, 2)],
                 "start_dist": round(start_route, 1)}
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
+    cover_dwell_until = 0.0
     dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
     last_snap = -1.0
     path_cache = {}
@@ -907,7 +917,14 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                "loot_dist": math.hypot(dropped["x"] - px, dropped["z"] - pz) if dropped else None,
                "extraction_active": extraction_active, "extraction_t": extraction_sm.timer, "t": t}
         opt = 0
-        if nearest is not None and t >= hold_until:
+        if nearest is None:
+            cover_target = None; cover_until = 0.0; cover_dwell_until = 0.0
+        if nearest is not None and cover_target is not None and t < cover_until:
+            opt = 2
+            cover_spot = cover_target
+        elif nearest is not None and t < cover_dwell_until:
+            opt = 1
+        elif nearest is not None and t >= hold_until:
             if hasattr(policy, "choose"):
                 env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm)
                 f = features(state, nearest, env)
@@ -932,6 +949,18 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
         opt_time[OPTIONS[opt]] += dt
         # --- execute option ---
         crouch = False; sprint = False; moving_target = None
+        if opt == 2 and nearest is not None:
+            # Commit to the cover target until reached/invalid instead of
+            # re-deciding every 0.35s and chattering between cover and CONTINUE.
+            if cover_spot is not None:
+                cover_target = cover_spot
+                cover_until = t + 4.0
+            else:
+                cover_target = None; cover_until = 0.0
+        elif opt != 1 or t >= cover_dwell_until:
+            # clear cover commitment on non-cover decisions (unless dwelling)
+            if not (opt == 1 and t < cover_dwell_until):
+                cover_target = None; cover_until = 0.0
         if nearest is not None and opt == 4 and nearest["type"] == "gnome" and not carrying and dist <= 2.35:
             enemies.remove(nearest)  # thrown away
             hold_until = t + 0.4
@@ -941,6 +970,7 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             # stay put
         elif nearest is not None and opt == 2:
             if cover_spot is None or not env["cover_available"]:
+                cover_target = None; cover_until = 0.0
                 if nearest["type"] in ("headman", "huntsman") and not ENEMIES[nearest["type"]]["lookunder"]:
                     crouch = True
                 else:
@@ -959,6 +989,8 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             heading = math.atan2(moving_target[0] - px, moving_target[1] - pz)
             if math.hypot(px - moving_target[0], pz - moving_target[1]) < 0.4:
                 crouch = True; moving_target = None
+                cover_target = None; cover_until = 0.0
+                cover_dwell_until = t + 0.8
         elif opt == 3 and nearest is not None:
             speed = (4.2 if sprint else 3.2) if not carrying else 3.0
             px, pz = m.away_step(px, pz, nearest["x"], nearest["z"], speed * dt)
@@ -1154,6 +1186,8 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
             reward = 2.0 * delivered / max(1.0, loot_value)
         elif extraction_active:
             reward = 0.6
+        elif t >= max_t - 1e-6:
+            reward = -0.5  # explicit timeout/no-delivery penalty
         else:
             reward = 0.05
     else:

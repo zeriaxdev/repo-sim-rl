@@ -125,6 +125,41 @@ def test_v6_starts_at_real_valuables_far_from_extraction():
     assert len(seen_starts) >= 3 and len(seen_values) >= 3
 
 
+def test_passive_far_enemy_only_allows_continue():
+    state = [10.0, 10.0, 0.0, 100.0, 1.0, 1000.0, 0.0, 0.0, 3.2, 1.0]
+    e = {"type": "headman", "x": 22.0, "z": 10.0, "alerted": False, "aiming": False,
+         "state": "Idle", "heading": 0.0, "unseen_t": 5.0, "state_t": 0.0,
+         "closing": 0.0, "investigating": False}
+    env = {"cover_available": True, "los": True, "threat_count": 1, "wall_min": 1.0,
+           "ext_dist": 20.0, "on_screen": True, "loot_dist": None,
+           "extraction_active": False, "extraction_t": 0.0, "second": None}
+    mask = [S.veto(o, e, state, env, 12.0)[0] == o for o in range(5)]
+    assert mask == [True, False, False, False, False], mask
+    e["alerted"] = True
+    mask2 = [S.veto(o, e, state, env, 12.0)[0] == o for o in range(5)]
+    assert mask2[0] and mask2[2], mask2
+
+
+def test_timeout_no_delivery_is_penalized():
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    r = S.run_episode(9100, S.SCENARIOS["trudge"], Go(), use_veto=False, max_t=1.0)
+    assert r["alive"] and r["delivered"] == 0 and r["t"] >= 1.0 - 1e-6
+    assert r["reward"] < -0.45, r["reward"]
+
+
+def test_cover_chatter_regression_snatcher():
+    p = T.RLPolicy(); p.sample_mode = False
+    snaps = []
+    def snap(d):
+        pl = d["player"]; snaps.append((pl["x"], pl["z"], pl["option"]))
+    r = S.run_episode(704000, S.SCENARIOS["snatcher"], p, use_veto=False, max_t=75.0, snap_cb=snap)
+    path = sum(math.hypot(snaps[j][0] - snaps[j - 1][0], snaps[j][1] - snaps[j - 1][1]) for j in range(1, len(snaps)))
+    assert r["delivered"] > 0 and r["alive"], (r["t"], r["reward"])
+    assert path < 100.0, f"oscillation path {path:.1f}m"
+
+
 def test_logprobs_match_sampling_distribution():
     p = T.RLPolicy(seed=1, temperature=3.0)
     for seed in range(12):
