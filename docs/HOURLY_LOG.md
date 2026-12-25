@@ -291,3 +291,20 @@
 ### Next action
 - Generalization is now the top issue: train/augment across multiple real dumps/maps (v8) or add domain randomization of extraction/loot layout; evaluate on distinct held-out dump/level before canary.
 - Remaining live-side blockers unchanged (C# v2 adapter per spec, live shadow logger/enable file, exact 10Hz parity, 5+ withheld maps, 1000-ep gate).
+
+
+## 2026-12-25 21:00 EET (intervention; hourly automation had ended after 12:15 Dec 24)
+
+### Live state before change
+- `server_v7` still running unattended: worker + showcase online, **0 restarts**; **1,089,600 episodes / 17,025 batches** (~32h process elapsed); base **+0.6983**, **best +1.1065** (unchanged/plateaued), last **+1.0569**, held-out test **+1.0040**, train EMA **+0.7366**. Validation/test saturated; hard_mix still negative on test (-.635). No commits since `bbc8459`; docs/progress data stale (Dec 24 12:16).
+
+### Change: v8 multi-dump training (fix overfitting)
+- Added `maps_multi/` with **8 real Desert dumps** (varied nav/doors/extraction/loot snapshots), excluding held-out `eval_maps/desert_dump_20261223T160229Z.json`.
+- `sim_repo.set_multi_maps_dir` + `REPO_SIM_MULTI_MAPS_DIR`: per-seed deterministic dump rotation (`seed % len(maps)`); default primary map metadata/UI preserved; snapshots include map_source/map_label; renderer geometry cache keys on map_source.
+- `server.py` default RUN_DIR **server_v8**, passes multi-map env to RL worker and showcase; `sim_live.py` path server_v8; `train_rl_sim.py` **EVAL_VERSION=8** + status `multi_maps`; gate_eval handles multi dumps and isolates `--map-dir` held-out eval.
+- Generator/experiments protocols/methodology/limitations/README updated. Tests: `test_parity.py` 15/15, `test_sim.py`, `test_web.py` 4/4, `test_web_js.mjs` pass. Local smoke: base +0.4941, `multi_maps: 8`.
+- Commit `4cf8722` pushed; DollarDeploy deploy completed. Live verified: worker + showcase online, 0 restarts, run **`server_v8`**, **eval_version 8**, `multi_maps: 8`, **base eval +0.5054**, batch 1 25.3s; showcase rotating dumps (currently Level Desert / bot-20261223T131214Z).
+- Experiments data refreshed (history 24, v8 entry).
+
+### Next
+- Let v8 train across the 8 dumps; evaluate on held-out alternate dump (`gate_eval.py --map-dir eval_maps`) and re-check hard_mix/generalization. Still blocked on C# v2 adapter, live shadow/canary, distinct held-out level, 1000-ep gate.

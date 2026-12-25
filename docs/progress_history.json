@@ -325,5 +325,22 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-25T18:59:03",
+    "fetched_at": "2026-12-25T20:59:23+02:00",
+    "version": "v8",
+    "label": "server_v8 snapshot",
+    "run": "server_v8",
+    "protocol": "v8 multi-dump training: deterministic per-seed rotation across 8 real Desert map dumps (different nav/doors/extraction/loot layouts) + v7 traversal task/speed fixes; held-out eval dump kept separate; masked PPO + GAE, test seeds 500000+ (eval_version 8).",
+    "base": 0.5054,
+    "best": 0.5054,
+    "last": null,
+    "test": null,
+    "episodes": 64,
+    "batches": 1,
+    "eval_episodes": 20,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]
