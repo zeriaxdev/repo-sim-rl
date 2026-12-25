@@ -18,7 +18,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v7")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v8")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -82,7 +82,11 @@ def _start_proc(kind):
                 "--save-every", "10", "--seed", str(BASE_SEED),
             ]
             logf = open(LOG_PATH, "a", encoding="utf-8")
-            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT)
+            env = os.environ.copy()
+            multi_dir = ROOT / "maps_multi"
+            if multi_dir.exists():
+                env.setdefault("REPO_SIM_MULTI_MAPS_DIR", str(multi_dir))
+            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT, env=env)
             WORKER["proc"] = proc
             print(f"[server] started RL worker pid={proc.pid}", flush=True)
             return proc
@@ -92,7 +96,11 @@ def _start_proc(kind):
                 return SHOWCASE["proc"]
             cmd = [sys.executable, str(ROOT / "tools" / "sim_live.py"), "--speed", "8", "--seed", "3", "--no-batch"]
             logf = open(SHOWCASE_LOG, "a", encoding="utf-8")
-            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT)
+            env = os.environ.copy()
+            multi_dir = ROOT / "maps_multi"
+            if multi_dir.exists():
+                env.setdefault("REPO_SIM_MULTI_MAPS_DIR", str(multi_dir))
+            proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=logf, stderr=subprocess.STDOUT, env=env)
             SHOWCASE["proc"] = proc
             print(f"[server] started showcase worker pid={proc.pid}", flush=True)
             return proc

@@ -96,6 +96,8 @@ REAL_MAP_DIR = Path.home() / "Library" / "Application Support" / "metalport" / "
 REAL_MAP = None
 REAL_META = {}
 REAL_MAP_LOADED = False
+MULTI_MAPS = []
+_MULTI_MAPS_INIT = False
 
 ENEMY_ALIASES = {
     "snatcher": "snatcher", "pony": "snatcher", "gnome": "gnome",
@@ -143,11 +145,12 @@ def _nearest_walkable(walls, cx, cz, max_r=10):
     return cx, cz
 
 
-def load_latest_real_map(map_dir=None, force=False):
+def load_latest_real_map(map_dir=None, force=False, map_file=None):
     """Load the newest real map dump written by RepoBot MapDump.cs, if any.
 
-    map_dir overrides the map source (used by held-out-dump evaluation); force
-    clears the module cache so a different dump can be loaded in-process.
+    map_dir overrides the map source (used by held-out-dump evaluation);
+    map_file loads a specific dump; force clears the module cache so a
+    different dump can be loaded in-process.
     """
     global REAL_MAP, REAL_META, REAL_MAP_LOADED
     if force:
@@ -156,18 +159,21 @@ def load_latest_real_map(map_dir=None, force=False):
         return REAL_MAP, REAL_META
     REAL_MAP_LOADED = True
     try:
-        # Map dumps: explicit map_dir, env override, repo-local maps/ (server
-        # deployment), then local home maps/.
+        # Map dumps: explicit file, explicit map_dir, env override, repo-local
+        # maps/ (server deployment), then local home maps/.
         files = []
-        dirs = []
-        if map_dir:
-            dirs.append(str(map_dir))
-        for d in (os.environ.get("REPO_SIM_MAP_DIR"), str(ROOT_DIR / "maps"), str(REAL_MAP_DIR)):
-            if d and d not in dirs:
-                dirs.append(d)
-        for d in dirs:
-            files = glob.glob(os.path.join(d, "*.json"))
-            if files: break  # never pool dirs: a new game dump would silently change eval
+        if map_file:
+            files = [str(map_file)]
+        else:
+            dirs = []
+            if map_dir:
+                dirs.append(str(map_dir))
+            for d in (os.environ.get("REPO_SIM_MAP_DIR"), str(ROOT_DIR / "maps"), str(REAL_MAP_DIR)):
+                if d and d not in dirs:
+                    dirs.append(d)
+            for d in dirs:
+                files = glob.glob(os.path.join(d, "*.json"))
+                if files: break  # never pool dirs: a new game dump would silently change eval
         if not files:
             return None, {}
         files = sorted(files, key=os.path.getmtime)
@@ -301,8 +307,43 @@ def load_latest_real_map(map_dir=None, force=False):
         return None, REAL_META
 
 
+def set_multi_maps_dir(map_dir=None):
+    """Load real map dumps from a directory for per-seed multi-dump sampling.
+
+    Passing None disables multi-map mode. Primary load_latest_real_map() is
+    restored to the default single dump afterwards so metadata/UI stay stable.
+    """
+    global MULTI_MAPS, _MULTI_MAPS_INIT
+    _MULTI_MAPS_INIT = True
+    if not map_dir:
+        MULTI_MAPS = []
+        return []
+    paths = sorted(glob.glob(os.path.join(str(map_dir), "*.json")))
+    maps = []
+    for path in paths:
+        m, _meta = load_latest_real_map(force=True, map_file=path)
+        if m is None:
+            continue
+        if not getattr(m, "real_loot_starts", None):
+            continue
+        m.real_dump_id = os.path.basename(path)
+        maps.append(m)
+    MULTI_MAPS = maps
+    load_latest_real_map(force=True)  # restore primary single map for metadata
+    return maps
+
+
 def get_map(seed, size=64):
-    """Real game map when a MapDump is available; otherwise synthetic fallback."""
+    """Real game map when a MapDump is available; otherwise synthetic fallback.
+
+    When REPO_SIM_MULTI_MAPS_DIR is set (or set_multi_maps_dir was called), a
+    deterministic per-seed dump is chosen from the multi-dump collection.
+    """
+    global _MULTI_MAPS_INIT
+    if not _MULTI_MAPS_INIT and os.environ.get("REPO_SIM_MULTI_MAPS_DIR"):
+        set_multi_maps_dir(os.environ["REPO_SIM_MULTI_MAPS_DIR"])
+    if MULTI_MAPS:
+        return MULTI_MAPS[int(seed) % len(MULTI_MAPS)]
     real, _meta = load_latest_real_map()
     if real is not None:
         return real
@@ -1091,6 +1132,8 @@ def run_episode(map_seed, scenario, policy, max_t=75.0, use_veto=True, snap_cb=N
                 "extraction_state": extraction_sm.state, "extraction_t": round(extraction_sm.timer, 1),
                 "extraction": [ex_x, ex_z], "trail": list(trail), "map_seed": map_seed,
                 "cell": CELL, "size": m.n,
+                "map_source": getattr(m, "real_source", ""),
+                "map_label": (getattr(m, "real_level", "?") + " / " + getattr(m, "real_session", "?")) if getattr(m, "real", False) else "synthetic grid",
             })
         if hp <= 0:
             break

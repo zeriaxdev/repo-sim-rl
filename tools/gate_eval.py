@@ -111,8 +111,12 @@ def summarize(rows_by_scenario):
 
 def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_base=500000, map_dir=None):
     if map_dir:
+        S.set_multi_maps_dir(None)  # held-out dump evaluation is single-map
         S.load_latest_real_map(map_dir=map_dir, force=True)
+    elif S.os.environ.get("REPO_SIM_MULTI_MAPS_DIR"):
+        S.get_map(0)  # initialise multi-dump collection
     _m, meta = S.load_latest_real_map()
+    multi_n = len(S.MULTI_MAPS)
     scenarios = list(S.SCENARIOS.items())
     t0 = time.time()
     raw = {
@@ -162,10 +166,13 @@ def run_paired_eval(candidate, bc=DEFAULT_BC, rules="rules", episodes=20, seed_b
         "bc_sha256": sha(bc),
         "rules": "RulesPolicy",
         "seed_base": seed_base,
-        "map_source": str(meta.get("source") or ""),
+        "map_source": f"multi:{multi_n} dumps" if multi_n > 1 and not map_dir else str(meta.get("source") or ""),
         "map_level": str(meta.get("level") or ""),
         "map_dir": str(map_dir) if map_dir else None,
-        "map_loot_starts": len(getattr(S.load_latest_real_map()[0], "real_loot_starts", []) or []),
+        "multi_maps": multi_n if not map_dir else 0,
+        "map_loot_starts": (sum(len(getattr(mm, "real_loot_starts", []) or []) for mm in S.MULTI_MAPS)
+                            if multi_n > 1 and not map_dir
+                            else len(getattr(S.load_latest_real_map()[0], "real_loot_starts", []) or [])),
         "episodes_per_scenario": episodes,
         "episodes_total": episodes * len(scenarios) * 3,
         "elapsed_s": round(time.time() - t0, 2),

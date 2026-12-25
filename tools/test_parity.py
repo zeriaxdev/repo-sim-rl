@@ -282,6 +282,20 @@ def test_csharp_adapter_spec_covers_all_features_and_gates():
         assert phrase in txt, f"missing spec detail: {phrase}"
 
 
+def test_multi_map_rotation_and_isolation():
+    maps = S.set_multi_maps_dir(ROOT / "maps_multi")
+    try:
+        assert len(maps) >= 8
+        assert all(getattr(m, "real_loot_starts", None) for m in maps)
+        ids = {S.get_map(500000 + i).real_dump_id for i in range(len(maps))}
+        assert len(ids) == len(maps)
+        # held-out dump is not in the training collection
+        assert not any("160229" in i for i in ids)
+    finally:
+        S.set_multi_maps_dir(None)
+        S.load_latest_real_map(force=True)
+
+
 def test_heldout_dump_loader_option():
     m, meta = S.load_latest_real_map(map_dir=ROOT / "eval_maps", force=True)
     try:

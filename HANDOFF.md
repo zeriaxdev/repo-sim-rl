@@ -227,3 +227,15 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Added `eval_maps/desert_dump_20261223T160229Z.json` (alternate real Desert dump from local bot maps: different nav/door snapshot, extraction (5,-12.5), 26 loot starts 21–72.5m) and `load_latest_real_map(map_dir, force)` + `gate_eval.py --map-dir/--out-prefix`.
 - **Critical result:** 50 paired seeds/scenario on alternate dump (1500 eps, 46.8s; `docs/gate_eval_heldout_dump_report.md/.json`): candidate aggregate Δreward **-0.024 vs BC** (only 6/10 scenarios better; headman -0.350, actual_map_roster -0.334), +0.016 vs rules; Δsurvival +0.040 vs BC (worst scenario -4 pts) / +0.062 vs rules. Candidate does **not** beat BC on this alternate dump — clear overfit to the training dump/extraction layout; gate fails both numerically and on sample size/held-out level. Next simulation work should train/augment across multiple dumps or maps.
 - Tests: `test_parity.py` **14/14** (held-out dump loader test), `test_web.py` 4/4, `test_web_js.mjs`, `test_sim.py` pass. No EVAL change; live remains server_v7.
+
+
+## Update 2026-12-25 21:00 EET — v8 multi-dump training intervention (while user plays)
+- Live v7 unattended state at 20:55 EET: worker+showcase online, 0 restarts, **1,089,600 episodes / 17,025 batches** (~32h process elapsed), base +0.6983, **best +1.1065 (unchanged, plateaued)**, last +1.0569, **held-out test +1.0040**, train EMA +0.7366; hard_mix still weakest (val .70/.40 +.072; test .50/.25 -.635). Hourly automation ended after 12:15 EET Dec24; no commits since `bbc8459`.
+- Root issue from Dec24 audit: v7 overfits the single training dump (on alternate eval_maps dump: Δreward -0.024 vs BC, only 6/10 better). Started **v8 multi-dump training**:
+  - Added `maps_multi/` with **8 real Desert dumps** (`desert_01..08`), excluding held-out `eval_maps/desert_dump_20261223T160229Z.json` and using varied nav/doors/extraction/loot snapshots (loot starts 8–21 per dump, grid 126–185 cells).
+  - `sim_repo.set_multi_maps_dir(dir)` + lazy `REPO_SIM_MULTI_MAPS_DIR`: `get_map(seed)` deterministically rotates `seed % len(maps)`; `load_latest_real_map()` still returns primary default map for metadata/UI; snapshots include `map_source`, `map_label`; map-renderer geometry cache keys include `map_source`.
+  - `server.py`: default RUN_DIR **`server_v8`**, passes `REPO_SIM_MULTI_MAPS_DIR=maps_multi` to RL worker and showcase subprocesses; `sim_live.py` best_policy path `server_v8`.
+  - `train_rl_sim.py`: **`EVAL_VERSION=8`**, status adds `multi_maps`; gate_eval handles multi maps (`multi:N dumps`) and disables multi for held-out dump (`--map-dir`).
+  - Generator/experiments: v8 protocol/methodology/limitations updated; README path server_v8; **v8 scores not comparable with v7 or earlier**.
+- Tests: `test_parity.py` **15/15** (multi-map rotation/isolation), `test_sim.py`, `test_web.py` 4/4, `test_web_js.mjs` pass. Local v8 smoke (3 batches × 24 eps, eval 2 eps/scenario): base **+0.4941**, best +0.4993, `multi_maps: 8`.
+- Deployed `server_v8` to DollarDeploy while user plays locally; no game/RepoBot/stream processes touched.

@@ -203,7 +203,8 @@ export class MapRenderer {
     const walls = (sim && sim.walls) || (mapInfo && mapInfo.walls) || [];
     const first = walls.length ? walls[0].join(",") : "";
     const last = walls.length ? walls[walls.length - 1].join(",") : "";
-    const key = [size, cell, walls.length, first, last, (mapInfo && mapInfo.source) || ""].join("|");
+    const key = [size, cell, walls.length, first, last,
+      (sim && sim.map_source) || (mapInfo && mapInfo.source) || ""].join("|");
     if (key !== this.geomKey || !this.geom) {
       this.geomKey = key;
       this.geom = computeWalkableGeometry(walls, size, cell);

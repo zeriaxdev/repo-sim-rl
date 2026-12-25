@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 7  # v7: v6 real-valuable traversal task + actual per-tick movement speed (fixes stale speed feature)
+EVAL_VERSION = 8  # v8: multi-dump training (per-seed real Desert dump rotation) + v7 task/speed fixes
 
 
 def scenario_weights():
@@ -332,6 +332,7 @@ def main():
                   "scenario_weights": weights,
                   "base_eval": base_eval,
                   "real_map": meta.get("source") if real is not None else "synthetic",
+                  "multi_maps": len(S.MULTI_MAPS),
                   "scenarios": scenarios}
         (run / "status.json").write_text(json.dumps(status, indent=2))
         (ROOT / "data" / "rl_status.json").write_text(json.dumps(status, indent=2))
