@@ -1,28 +1,28 @@
 {
-  "generated_at": "2026-12-25T20:59:23+02:00",
+  "generated_at": "2026-12-25T22:02:12+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-25T20:59:23+02:00",
+  "status_fetched_at": "2026-12-25T22:02:12+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 3951372,
+    "worker_pid": 3990081,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 3951374,
+    "showcase_pid": 3990083,
     "showcase_restarts": 0,
-    "server_time": 1798225164.02099,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v8",
+    "server_time": 1798228932.8143628,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v9",
     "status": {
-      "updated": "2026-12-25T18:59:03",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v8",
-      "episodes": 64,
-      "batches": 1,
-      "elapsed_s": 25.3,
-      "eval_version": 8,
+      "updated": "2026-12-25T20:02:03",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v9",
+      "episodes": 320,
+      "batches": 5,
+      "elapsed_s": 51.5,
+      "eval_version": 9,
       "eval_episodes": 20,
-      "base_eval_mean": 0.5054,
-      "rl_start_eval_mean": 0.5054,
-      "best_eval_mean": 0.5054,
+      "base_eval_mean": 0.5925,
+      "rl_start_eval_mean": 0.5925,
+      "best_eval_mean": 0.5925,
       "last_eval_mean": null,
       "eval": null,
       "test_eval_mean": null,
@@ -30,7 +30,7 @@
       "eval_history": [],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
-      "train_reward_ema": 0.0374,
+      "train_reward_ema": 0.2062,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -45,64 +45,64 @@
       },
       "base_eval": {
         "trudge": {
-          "survival": 0.65,
+          "survival": 0.7,
           "delivered": 0.6,
-          "reward": 0.423,
-          "avg_hp": 65.0
+          "reward": 0.461,
+          "avg_hp": 70.0
         },
         "robe": {
           "survival": 0.65,
           "delivered": 0.65,
-          "reward": 0.516,
+          "reward": 0.527,
           "avg_hp": 65.0
         },
         "headman": {
           "survival": 0.8,
           "delivered": 0.8,
-          "reward": 1.139,
+          "reward": 1.14,
           "avg_hp": 80.0
         },
         "huntsman": {
           "survival": 0.65,
-          "delivered": 0.6,
-          "reward": 0.43,
+          "delivered": 0.65,
+          "reward": 0.532,
           "avg_hp": 62.0
         },
         "snatcher": {
-          "survival": 0.95,
-          "delivered": 0.65,
-          "reward": 1.103,
-          "avg_hp": 95.0
+          "survival": 0.9,
+          "delivered": 0.75,
+          "reward": 1.115,
+          "avg_hp": 85.0
         },
         "gnomes": {
           "survival": 1.0,
           "delivered": 0.95,
-          "reward": 1.808,
+          "reward": 1.78,
           "avg_hp": 95.5
         },
         "cleanup": {
-          "survival": 0.55,
-          "delivered": 0.55,
-          "reward": 0.1,
-          "avg_hp": 55.0
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.331,
+          "avg_hp": 60.0
         },
         "mixed": {
           "survival": 0.75,
           "delivered": 0.75,
-          "reward": 0.933,
+          "reward": 0.935,
           "avg_hp": 73.5
         },
         "hard_mix": {
-          "survival": 0.25,
-          "delivered": 0.15,
-          "reward": -1.285,
-          "avg_hp": 22.0
+          "survival": 0.35,
+          "delivered": 0.25,
+          "reward": -0.951,
+          "avg_hp": 29.2
         },
         "actual_map_roster": {
-          "survival": 0.55,
+          "survival": 0.7,
           "delivered": 0.45,
-          "reward": -0.113,
-          "avg_hp": 49.8
+          "reward": 0.055,
+          "avg_hp": 66.5
         }
       },
       "real_map": "/app/repo-sim-rl/maps/desert.json",
@@ -120,7 +120,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v8 real_map=Level - Desert base_eval=+0.505 start_eval=+0.505\nbatch 1 eps 64 mean_r=+0.374 steps=2008 kl=0.0050 elapsed=25.3s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v9 real_map=Level - Desert base_eval=+0.593 start_eval=+0.593\nbatch 1 eps 64 mean_r=+0.677 steps=1229 kl=0.0037 elapsed=20.1s\nbatch 5 eps 320 mean_r=+0.369 steps=1681 kl=0.0033 elapsed=51.5s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -467,6 +467,23 @@
       "eval_episodes": 20,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-25T20:02:03",
+      "fetched_at": "2026-12-25T22:02:12+02:00",
+      "version": "v9",
+      "label": "server_v9 snapshot",
+      "run": "server_v9",
+      "protocol": "v9: v8 multi-dump rotation + loop fixes (cover-target commitment/hysteresis, passive far-enemy only CONTINUE mask, explicit timeout -0.5 reward); masked PPO + GAE, test seeds 500000+ (eval_version 9).",
+      "base": 0.5925,
+      "best": 0.5925,
+      "last": null,
+      "test": null,
+      "episodes": 320,
+      "batches": 5,
+      "eval_episodes": 20,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -518,6 +535,16 @@
   },
   "recent_commits": [
     {
+      "hash": "2a281a5",
+      "date": "2026-12-25T22:00:37+02:00",
+      "subject": "v9: fix decision chattering (cover commitment, passive-threat mask, timeout penalty); fresh server_v9"
+    },
+    {
+      "hash": "748c8df",
+      "date": "2026-12-25T20:59:24+02:00",
+      "subject": "docs: record v8 multi-dump intervention and refresh experiment data"
+    },
+    {
       "hash": "4cf8722",
       "date": "2026-12-25T20:57:57+02:00",
       "subject": "v8: multi-dump training across 8 real Desert dumps; fresh server_v8 to fix generalization plateau"
@@ -546,16 +573,6 @@
       "hash": "d2f1b23",
       "date": "2026-12-24T10:16:30+02:00",
       "subject": "docs: hourly log 10:15 EET"
-    },
-    {
-      "hash": "5392b22",
-      "date": "2026-12-24T10:16:29+02:00",
-      "subject": "shadow: simulator shadow-mode replay pipeline + report/sample; recompute masked candidate action"
-    },
-    {
-      "hash": "56aa783",
-      "date": "2026-12-24T09:16:35+02:00",
-      "subject": "docs: hourly log 09:15 EET"
     }
   ],
   "environment": [
@@ -627,7 +644,7 @@
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "v8 trains across 8 real Desert dumps with different nav/door/extraction/loot snapshots to address overfitting (v7 failed to beat BC on an alternate dump). Still the same Desert level and no distinct held-out level; v8 scores are not comparable with v7 or earlier versions.",
+    "v8/v9 train across 8 real Desert dumps with different nav/door/extraction/loot snapshots to address overfitting. v9 fixes MOVE_TO_COVER/FLEE decision chattering, limits passive far-enemy options to CONTINUE, and penalizes timeout no-delivery (-0.5). Still the same Desert level and no distinct held-out level; v8/v9 scores are not comparable with earlier versions.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."
   ]

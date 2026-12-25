@@ -308,3 +308,27 @@
 
 ### Next
 - Let v8 train across the 8 dumps; evaluate on held-out alternate dump (`gate_eval.py --map-dir eval_maps`) and re-check hard_mix/generalization. Still blocked on C# v2 adapter, live shadow/canary, distinct held-out level, 1000-ep gate.
+
+
+## 2026-12-25 22:15 EET (intervention: v9 loop fixes after run audit)
+
+### Live v8 state before fix (21:53 EET)
+- `server_v8`, eval_version 8, multi_maps 8, worker+showcase online, 0 restarts; ~23,680 eps / 370 batches; base +0.5054 → best +0.7244, last +0.7063, test +0.6833; train EMA +0.7417. Roughly 1h in; early progress but hard_mix/cleanup/actual_map_roster weak.
+
+### Individual-run audit (30 episodes across 8 dumps, live candidate 18c57b9e)
+- **6/30 timeouts alive with no delivery**, 11/30 dead, 13/30 delivered.
+- Root cause: **MOVE_TO_COVER ↔ CONTINUE flip every 0.35s** while cover target 1–3m away; position shuttled 0.3m for 75s (path ~240m over 2–5m area) against even unaware/idle enemies; plus FLEE↔CONTINUE chatter and weak timeout reward (~-0.18).
+
+### Fixes (v9)
+- **Cover commitment/hysteresis:** commit to cover target up to 4s until within 0.4m; 0.8s crouch dwell after reaching; allow current cover cell in `nearest_cover` (stop adjacent-cell bounce).
+- **Passive far-enemy mask:** unaware, non-aiming, non-investigating enemies >3m only allow CONTINUE (no cover/freeze/flee chattering); lookunder close-range rule still precedes; gnome rules unchanged.
+- **Timeout penalty:** alive timeout without delivery/extraction now **-0.5** (was ~0.05 base) minus time/hp costs.
+- Regression tests added (passive mask, timeout penalty, snatcher cover-chatter); `test_sim.py` all pass, `test_parity.py` 15/15, `test_web.py` 4/4, JS pass.
+- Re-test on same 30 episodes with old v8 candidate: **delivered 13→18/30, timeouts 6→1/30, avg reward +0.023→+0.361**; flagged snatcher/huntsman loops now deliver.
+- **EVAL_VERSION=9**, fresh **`server_v9`**, sim_live path server_v9; README/generator/experiments protocols updated. Local v9 smoke (multi 8): base +0.4723.
+- Commit `2a281a5` pushed; DollarDeploy deployed; live verified worker+showcase online, 0 restarts, run `server_v9`, eval_version 9, multi_maps 8, **base +0.5925**, batch 1 +0.677 in 20.1s; showcase rotating dumps and reaching extraction Warning.
+- Experiments data refreshed (history 25, v9 entry); `/`, `/progress` 200.
+
+### Next
+- v9 should train without the cover/flee oscillation trap; judge generalization on held-out dump after a few thousand batches.
+- Still to port for live combination: C# 44-feature adapter + exact mask/hold from `docs/CSHARP_ADAPTER_SPEC.md`, shadow logger + canary enable file, 5+ held-out maps/1000-ep gate.
