@@ -387,3 +387,11 @@
 ## 2026-12-26 20:35 EET (v12 Snatcher mask + warm-start)
 - Latest v11 policy (119,744 eps) fetched via new `/api/latest_policy`; val +0.4445, heldout test +0.4594, but guard rejected due to Snatcher survival 0.50 vs BC 0.70 (FLEE 74% of alerted ticks vs BC crouch/cover). Added Snatcher FLEE→MOVE_TO_COVER veto when cover reachable; 100-seed Snatcher test survival 58→70 (BC 72), reward +0.21→+0.349 (BC +0.368). C# parity 0 failures (127 cases + 97 steps).
 - v12 warm-starts from v11 latest candidate (`data/candidates/server_v12_init.json`), BC baseline unchanged; guard 1.5 SE; server_v12; sim_live path; `--init-policy` added; docs/web/protocol updated. Local smoke: BC +0.076, rules +0.049, warm start +0.173 (2 eps/sc). Full 21-scenario 1000-ep 5-heldout gate running on init candidate.
+
+
+## 2026-12-26 20:33 EET (v12 full 21-scenario 1000-ep held-out gate: numeric PASS)
+- Full gate on `data/candidates/server_v12_init.json` (v11 latest weights + Snatcher FLEE→cover mask), 21 scenarios × 1000 paired eps × 5 held-out dumps = 63,000 eps, 341s -> `docs/gate_eval_v12_init_report.{md,json}`:
+  - **All numeric checks PASS**: delivered 0.671 vs BC 0.652 / Rules 0.562; reward +0.584 vs BC +0.512 / Rules +0.217; worst survival drop vs BC/Rules 2.0 pts (limit 2; borderline Oogly 0.61 vs BC 0.63, reward -0.094); 16/21 scenarios better than BC, 20/21 vs Rules; held-out maps 5/5.
+  - PASS vs BC highlights: Tick +0.561 reward/+15.8 pts survival, Rugrat +0.313/+14.7, Gnomes +0.153/+3.0, Apex +0.131/+3.6, Peeper +0.128/+1.7, hard_mix_v10 +0.090/+7.0, Elsa +0.074/+2.4, Headman +0.012/+0.4, Snatcher +0.013/+1.1, Huntsman +0.039/+0.8, Cleanup +0.041/+1.6.
+  - Only failures: `live_log_parity_ok` and `shadow_reviewed` (expected: live C# is still v1/28 features, no live shadow logger/enable file).
+- Live `server_v12` up: base BC +0.3902, Rules +0.1285, warm start +0.4916, guard 0.137, 0 restarts; training continues from candidate.

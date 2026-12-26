@@ -427,5 +427,22 @@
     "eval_episodes": 30,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-26T18:32:36",
+    "fetched_at": "2026-12-26T20:33:08+02:00",
+    "version": "v12",
+    "label": "server_v12 snapshot",
+    "run": "server_v12",
+    "protocol": "v12: Snatcher safety mask (FLEE becomes MOVE_TO_COVER when cover is reachable; open-field FLEE only without cover), warm-start from v11 latest candidate (119,744 eps, val +0.445), 1.5 SE survival guard, rules baseline + held-out-dump test eval; masked PPO + GAE (eval_version 12).",
+    "base": 0.3902,
+    "best": 0.4916,
+    "last": null,
+    "test": null,
+    "episodes": 256,
+    "batches": 4,
+    "eval_episodes": 30,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

@@ -1,29 +1,30 @@
 {
-  "generated_at": "2026-12-26T12:57:22+02:00",
+  "generated_at": "2026-12-26T20:33:08+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-26T12:57:22+02:00",
+  "status_fetched_at": "2026-12-26T20:33:08+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 246332,
+    "worker_pid": 483245,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 246334,
+    "showcase_pid": 483247,
     "showcase_restarts": 0,
-    "server_time": 1798282643.034228,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v11",
+    "server_time": 1798309988.8533702,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v12",
     "status": {
-      "updated": "2026-12-26T10:56:59",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v11",
-      "episodes": 64,
-      "batches": 1,
-      "elapsed_s": 67.9,
-      "eval_version": 11,
+      "updated": "2026-12-26T18:32:36",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v12",
+      "episodes": 256,
+      "batches": 4,
+      "elapsed_s": 130.5,
+      "eval_version": 12,
       "eval_episodes": 30,
-      "base_eval_mean": 0.3861,
+      "init_policy": "/app/repo-sim-rl/data/candidates/server_v12_init.json",
+      "base_eval_mean": 0.3902,
       "rules_eval_mean": 0.1285,
-      "rl_start_eval_mean": 0.3861,
-      "best_eval_mean": 0.3861,
+      "rl_start_eval_mean": 0.4916,
+      "best_eval_mean": 0.4916,
       "last_eval_mean": null,
       "eval": null,
       "test_eval_mean": null,
@@ -32,8 +33,8 @@
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
       "test_eval_maps": "eval_maps (5 held-out dumps)",
-      "eval_guard_drop": 0.091,
-      "train_reward_ema": 0.028,
+      "eval_guard_drop": 0.137,
+      "train_reward_ema": 0.1628,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -87,10 +88,10 @@
           "n": 30
         },
         "snatcher": {
-          "survival": 0.7,
+          "survival": 0.733,
           "delivered": 0.467,
-          "reward": 0.046,
-          "avg_hp": 60.8,
+          "reward": 0.09,
+          "avg_hp": 64.2,
           "n": 30
         },
         "gnomes": {
@@ -115,10 +116,10 @@
           "n": 30
         },
         "hard_mix": {
-          "survival": 0.033,
+          "survival": 0.067,
           "delivered": 0.033,
-          "reward": -1.901,
-          "avg_hp": 2.0,
+          "reward": -1.859,
+          "avg_hp": 5.3,
           "n": 30
         },
         "animal": {
@@ -382,7 +383,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v11 real_map=Level - Desert base_eval=+0.386 rules_eval=+0.128 start_eval=+0.386\nbatch 1 eps 64 mean_r=+0.280 steps=1784 kl=0.0052 elapsed=67.9s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v12 real_map=Level - Desert base_eval=+0.390 rules_eval=+0.128 start_eval=+0.492\nbatch 1 eps 64 mean_r=+0.268 steps=2386 kl=0.0030 elapsed=90.7s\nbatch 5 eps 320 mean_r=+0.683 steps=1957 kl=0.0013 elapsed=141.8s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -814,6 +815,23 @@
       "eval_episodes": 30,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-26T18:32:36",
+      "fetched_at": "2026-12-26T20:33:08+02:00",
+      "version": "v12",
+      "label": "server_v12 snapshot",
+      "run": "server_v12",
+      "protocol": "v12: Snatcher safety mask (FLEE becomes MOVE_TO_COVER when cover is reachable; open-field FLEE only without cover), warm-start from v11 latest candidate (119,744 eps, val +0.445), 1.5 SE survival guard, rules baseline + held-out-dump test eval; masked PPO + GAE (eval_version 12).",
+      "base": 0.3902,
+      "best": 0.4916,
+      "last": null,
+      "test": null,
+      "episodes": 256,
+      "batches": 4,
+      "eval_episodes": 30,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -865,6 +883,21 @@
   },
   "recent_commits": [
     {
+      "hash": "134f5ee",
+      "date": "2026-12-26T20:27:09+02:00",
+      "subject": "v12: Snatcher FLEE->cover safety mask; warm-start from v11 latest candidate (+0.445 val / +0.459 heldout); guard 1.5 SE; server_v12"
+    },
+    {
+      "hash": "7a28f74",
+      "date": "2026-12-26T20:24:57+02:00",
+      "subject": "server: expose /api/latest_policy for diagnosing current candidate"
+    },
+    {
+      "hash": "a4ed949",
+      "date": "2026-12-26T12:57:23+02:00",
+      "subject": "docs: refresh experiments data for v11 (base +0.386, rules +0.128 baseline)"
+    },
+    {
       "hash": "54adcc3",
       "date": "2026-12-26T12:52:35+02:00",
       "subject": "v11: realism audit fixes (Huntsman 100 dmg, real noise events only, calibrated speeds, Tick 100 cap, recorded dump roster) + honest eval (rules baseline, survival guard, held-out-dump test eval)"
@@ -888,21 +921,6 @@
       "hash": "f7b0e70",
       "date": "2026-12-25T22:03:25+02:00",
       "subject": "docs: log C# reference port validation"
-    },
-    {
-      "hash": "f51c62f",
-      "date": "2026-12-25T22:03:25+02:00",
-      "subject": "parity: validated C# reference adapter for 44-feature schema v2 + v9 mask; refresh fixtures"
-    },
-    {
-      "hash": "9824930",
-      "date": "2026-12-25T22:02:12+02:00",
-      "subject": "docs: record v9 loop-fix intervention and refresh experiment data"
-    },
-    {
-      "hash": "2a281a5",
-      "date": "2026-12-25T22:00:37+02:00",
-      "subject": "v9: fix decision chattering (cover commitment, passive-threat mask, timeout penalty); fresh server_v9"
     }
   ],
   "environment": [
@@ -1045,6 +1063,7 @@
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
     "v11 fixes realism issues found by audit: Huntsman shot 100 damage (telemetry), removed invented walking noise in favour of real extraction/impact investigate events, telemetry-calibrated speeds, Tick 100 health cap, actual_map_roster at recorded dump positions. Still the same Desert level (no distinct held-out level) and 2D grid approximation; v11 scores are not comparable with v10 or earlier.",
+    "v12 changes the safety mask (Snatcher FLEE -> MOVE_TO_COVER when cover is reachable, grounded in Snatcher punch/kick ranges and cover counter-play), warm-starts from the v11 latest candidate, and relaxes the checkpoint survival guard from 1.0 to 1.5 SE (the 1000-episode held-out gate remains the honest promotion check). v12 scores are not comparable with v11.",
     "Honest evaluation: v11 saves Rules baseline alongside BC, best-checkpoint selection has a per-scenario survival guard vs BC/Rules, and periodic test_eval runs on the 5 held-out dumps (not training maps). Validation/test episodes default to 30/scenario on the server; 1000-episode held-out gate pilots remain the promotion criterion.",
     "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
     "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; live C# still needs the v2 adapter before shadow/canary.",
