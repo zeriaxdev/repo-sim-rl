@@ -1,28 +1,29 @@
 {
-  "generated_at": "2026-12-25T22:38:06+02:00",
+  "generated_at": "2026-12-26T12:57:22+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-25T22:38:06+02:00",
+  "status_fetched_at": "2026-12-26T12:57:22+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 4010070,
+    "worker_pid": 246332,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 4010072,
+    "showcase_pid": 246334,
     "showcase_restarts": 0,
-    "server_time": 1798231086.4350412,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v10",
+    "server_time": 1798282643.034228,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v11",
     "status": {
-      "updated": "2026-12-25T20:37:57",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v10",
-      "episodes": 1280,
-      "batches": 20,
-      "elapsed_s": 315.4,
-      "eval_version": 10,
-      "eval_episodes": 20,
-      "base_eval_mean": 0.1766,
-      "rl_start_eval_mean": 0.1766,
-      "best_eval_mean": 0.1766,
+      "updated": "2026-12-26T10:56:59",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v11",
+      "episodes": 64,
+      "batches": 1,
+      "elapsed_s": 67.9,
+      "eval_version": 11,
+      "eval_episodes": 30,
+      "base_eval_mean": 0.3861,
+      "rules_eval_mean": 0.1285,
+      "rl_start_eval_mean": 0.3861,
+      "best_eval_mean": 0.3861,
       "last_eval_mean": null,
       "eval": null,
       "test_eval_mean": null,
@@ -30,7 +31,9 @@
       "eval_history": [],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
-      "train_reward_ema": 0.1737,
+      "test_eval_maps": "eval_maps (5 held-out dumps)",
+      "eval_guard_drop": 0.091,
+      "train_reward_ema": 0.028,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -56,130 +59,300 @@
       },
       "base_eval": {
         "trudge": {
-          "survival": 0.55,
-          "delivered": 0.35,
-          "reward": -0.387,
-          "avg_hp": 55.0
+          "survival": 0.7,
+          "delivered": 0.567,
+          "reward": 0.362,
+          "avg_hp": 70.0,
+          "n": 30
         },
         "robe": {
-          "survival": 0.5,
-          "delivered": 0.5,
-          "reward": -0.1,
-          "avg_hp": 50.0
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.167,
+          "avg_hp": 55.5,
+          "n": 30
         },
         "headman": {
-          "survival": 0.3,
-          "delivered": 0.3,
-          "reward": -0.843,
-          "avg_hp": 30.0
+          "survival": 0.367,
+          "delivered": 0.367,
+          "reward": -0.582,
+          "avg_hp": 36.7,
+          "n": 30
         },
         "huntsman": {
-          "survival": 0.45,
-          "delivered": 0.35,
-          "reward": -0.574,
-          "avg_hp": 39.0
+          "survival": 0.367,
+          "delivered": 0.333,
+          "reward": -0.661,
+          "avg_hp": 36.7,
+          "n": 30
         },
         "snatcher": {
-          "survival": 0.65,
-          "delivered": 0.4,
-          "reward": -0.188,
-          "avg_hp": 58.2
+          "survival": 0.7,
+          "delivered": 0.467,
+          "reward": 0.046,
+          "avg_hp": 60.8,
+          "n": 30
         },
         "gnomes": {
-          "survival": 0.95,
-          "delivered": 0.95,
-          "reward": 1.571,
-          "avg_hp": 62.0
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.519,
+          "avg_hp": 63.0,
+          "n": 30
         },
         "cleanup": {
-          "survival": 0.55,
-          "delivered": 0.55,
-          "reward": 0.113,
-          "avg_hp": 55.0
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.287,
+          "avg_hp": 57.3,
+          "n": 30
         },
         "mixed": {
           "survival": 0.5,
           "delivered": 0.5,
-          "reward": -0.122,
-          "avg_hp": 32.5
+          "reward": -0.115,
+          "avg_hp": 36.3,
+          "n": 30
         },
         "hard_mix": {
-          "survival": 0.05,
-          "delivered": 0.0,
-          "reward": -1.999,
-          "avg_hp": 5.0
+          "survival": 0.033,
+          "delivered": 0.033,
+          "reward": -1.901,
+          "avg_hp": 2.0,
+          "n": 30
         },
         "animal": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.581,
-          "avg_hp": 80.5
+          "reward": 1.568,
+          "avg_hp": 81.0,
+          "n": 30
         },
         "reaper": {
           "survival": 1.0,
-          "delivered": 0.65,
-          "reward": 0.924,
-          "avg_hp": 96.5
+          "delivered": 0.7,
+          "reward": 1.121,
+          "avg_hp": 96.3,
+          "n": 30
         },
         "rugrat": {
-          "survival": 0.55,
-          "delivered": 0.55,
-          "reward": -0.205,
-          "avg_hp": 46.9
+          "survival": 0.633,
+          "delivered": 0.6,
+          "reward": -0.025,
+          "avg_hp": 49.1,
+          "n": 30
         },
         "spewer": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.89,
-          "avg_hp": 96.0
+          "reward": 1.888,
+          "avg_hp": 95.5,
+          "n": 30
         },
         "apex": {
-          "survival": 0.4,
-          "delivered": 0.4,
-          "reward": -0.377,
-          "avg_hp": 40.0
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.024,
+          "avg_hp": 46.0,
+          "n": 30
         },
         "tick": {
-          "survival": 0.85,
-          "delivered": 0.85,
-          "reward": 1.279,
-          "avg_hp": 76.0
+          "survival": 0.833,
+          "delivered": 0.833,
+          "reward": 1.194,
+          "avg_hp": 71.0,
+          "n": 30
         },
         "shadow_child": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.672,
-          "avg_hp": 52.5
+          "reward": 1.667,
+          "avg_hp": 51.7,
+          "n": 30
         },
         "peeper": {
           "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.903,
-          "avg_hp": 99.8
+          "delivered": 0.933,
+          "reward": 1.724,
+          "avg_hp": 99.8,
+          "n": 30
         },
         "elsa": {
-          "survival": 0.35,
-          "delivered": 0.35,
-          "reward": -0.659,
-          "avg_hp": 35.0
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.447,
+          "avg_hp": 40.0,
+          "n": 30
         },
         "oogly": {
-          "survival": 0.5,
-          "delivered": 0.5,
-          "reward": -0.161,
-          "avg_hp": 18.8
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": -0.02,
+          "avg_hp": 20.8,
+          "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.15,
-          "delivered": 0.1,
-          "reward": -1.444,
-          "avg_hp": 12.5
+          "survival": 0.233,
+          "delivered": 0.167,
+          "reward": -1.309,
+          "avg_hp": 15.3,
+          "n": 30
         },
         "actual_map_roster": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.649,
+          "avg_hp": 93.3,
+          "n": 30
+        }
+      },
+      "rules_eval": {
+        "trudge": {
+          "survival": 0.633,
+          "delivered": 0.4,
+          "reward": -0.165,
+          "avg_hp": 63.3,
+          "n": 30
+        },
+        "robe": {
           "survival": 0.6,
-          "delivered": 0.45,
-          "reward": -0.166,
-          "avg_hp": 46.5
+          "delivered": 0.567,
+          "reward": 0.196,
+          "avg_hp": 58.8,
+          "n": 30
+        },
+        "headman": {
+          "survival": 0.333,
+          "delivered": 0.333,
+          "reward": -0.714,
+          "avg_hp": 33.3,
+          "n": 30
+        },
+        "huntsman": {
+          "survival": 0.4,
+          "delivered": 0.367,
+          "reward": -0.532,
+          "avg_hp": 40.0,
+          "n": 30
+        },
+        "snatcher": {
+          "survival": 0.633,
+          "delivered": 0.467,
+          "reward": -0.025,
+          "avg_hp": 57.0,
+          "n": 30
+        },
+        "gnomes": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.8,
+          "avg_hp": 78.0,
+          "n": 30
+        },
+        "cleanup": {
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.179,
+          "avg_hp": 56.7,
+          "n": 30
+        },
+        "mixed": {
+          "survival": 0.5,
+          "delivered": 0.467,
+          "reward": -0.189,
+          "avg_hp": 41.7,
+          "n": 30
+        },
+        "hard_mix": {
+          "survival": 0.033,
+          "delivered": 0.033,
+          "reward": -1.902,
+          "avg_hp": 2.0,
+          "n": 30
+        },
+        "animal": {
+          "survival": 0.733,
+          "delivered": 0.5,
+          "reward": 0.079,
+          "avg_hp": 53.1,
+          "n": 30
+        },
+        "reaper": {
+          "survival": 1.0,
+          "delivered": 0.433,
+          "reward": 0.44,
+          "avg_hp": 99.7,
+          "n": 30
+        },
+        "rugrat": {
+          "survival": 0.567,
+          "delivered": 0.533,
+          "reward": -0.196,
+          "avg_hp": 45.8,
+          "n": 30
+        },
+        "spewer": {
+          "survival": 1.0,
+          "delivered": 0.933,
+          "reward": 1.715,
+          "avg_hp": 94.1,
+          "n": 30
+        },
+        "apex": {
+          "survival": 0.433,
+          "delivered": 0.433,
+          "reward": -0.352,
+          "avg_hp": 41.8,
+          "n": 30
+        },
+        "tick": {
+          "survival": 1.0,
+          "delivered": 0.9,
+          "reward": 1.625,
+          "avg_hp": 99.7,
+          "n": 30
+        },
+        "shadow_child": {
+          "survival": 1.0,
+          "delivered": 0.933,
+          "reward": 1.494,
+          "avg_hp": 55.0,
+          "n": 30
+        },
+        "peeper": {
+          "survival": 1.0,
+          "delivered": 0.867,
+          "reward": 1.548,
+          "avg_hp": 99.8,
+          "n": 30
+        },
+        "elsa": {
+          "survival": 0.367,
+          "delivered": 0.367,
+          "reward": -0.634,
+          "avg_hp": 34.0,
+          "n": 30
+        },
+        "oogly": {
+          "survival": 0.167,
+          "delivered": 0.1,
+          "reward": -1.66,
+          "avg_hp": 11.7,
+          "n": 30
+        },
+        "hard_mix_v10": {
+          "survival": 0.167,
+          "delivered": 0.1,
+          "reward": -1.657,
+          "avg_hp": 10.8,
+          "n": 30
+        },
+        "actual_map_roster": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.648,
+          "avg_hp": 93.3,
+          "n": 30
         }
       },
       "real_map": "/app/repo-sim-rl/maps/desert.json",
@@ -209,7 +382,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v10 real_map=Level - Desert base_eval=+0.177 start_eval=+0.177\nbatch 1 eps 64 mean_r=-0.078 steps=2131 kl=0.0074 elapsed=48.4s\nbatch 5 eps 320 mean_r=+0.666 steps=2404 kl=0.0061 elapsed=111.4s\nbatch 10 eps 640 mean_r=+0.533 steps=2052 kl=0.0004 elapsed=182.3s\nbatch 15 eps 960 mean_r=-0.046 steps=3088 kl=0.0026 elapsed=248.6s\nbatch 20 eps 1280 mean_r=-0.037 steps=2802 kl=0.0012 elapsed=315.4s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v11 real_map=Level - Desert base_eval=+0.386 rules_eval=+0.128 start_eval=+0.386\nbatch 1 eps 64 mean_r=+0.280 steps=1784 kl=0.0052 elapsed=67.9s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -624,6 +797,23 @@
       "eval_episodes": 20,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-26T10:56:59",
+      "fetched_at": "2026-12-26T12:57:22+02:00",
+      "version": "v11",
+      "label": "server_v11 snapshot",
+      "run": "server_v11",
+      "protocol": "v11 realism + honest eval: Huntsman shot 100 (telemetry), removed invented walking noise (real extraction 20 m / impact investigate events), telemetry-calibrated enemy speeds + player speeds (walk 2.0/carry 2.0/sprint 4.9), Tick stolen-health cap 100, actual_map_roster spawns each dump's recorded enemies at recorded positions, rules baseline + survival-guarded best selection + held-out-dump test eval; masked PPO + GAE, test seeds 500000+ (eval_version 11).",
+      "base": 0.3861,
+      "best": 0.3861,
+      "last": null,
+      "test": null,
+      "episodes": 64,
+      "batches": 1,
+      "eval_episodes": 30,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -675,6 +865,21 @@
   },
   "recent_commits": [
     {
+      "hash": "54adcc3",
+      "date": "2026-12-26T12:52:35+02:00",
+      "subject": "v11: realism audit fixes (Huntsman 100 dmg, real noise events only, calibrated speeds, Tick 100 cap, recorded dump roster) + honest eval (rules baseline, survival guard, held-out-dump test eval)"
+    },
+    {
+      "hash": "f988d9c",
+      "date": "2026-12-26T12:40:59+02:00",
+      "subject": "gate: v10 candidate 1000-ep held-out pilot (beats BC/Rules on reward+delivery, fails survival-drop on Huntsman/Snatcher + parity/shadow)"
+    },
+    {
+      "hash": "9164967",
+      "date": "2026-12-25T22:38:06+02:00",
+      "subject": "docs: v10 calibration/map/gate reports, C# spec update, 1000-ep held-out gate pilot (fail-closed), refresh experiments data"
+    },
+    {
       "hash": "d12d814",
       "date": "2026-12-25T22:31:15+02:00",
       "subject": "v10: port 10 more enemy SMs, fail-safe unknown mapping, telemetry calibration, noise/loot/extraction mechanics, human-calibrated speeds, 18/5 map split"
@@ -698,21 +903,6 @@
       "hash": "2a281a5",
       "date": "2026-12-25T22:00:37+02:00",
       "subject": "v9: fix decision chattering (cover commitment, passive-threat mask, timeout penalty); fresh server_v9"
-    },
-    {
-      "hash": "748c8df",
-      "date": "2026-12-25T20:59:24+02:00",
-      "subject": "docs: record v8 multi-dump intervention and refresh experiment data"
-    },
-    {
-      "hash": "4cf8722",
-      "date": "2026-12-25T20:57:57+02:00",
-      "subject": "v8: multi-dump training across 8 real Desert dumps; fresh server_v8 to fix generalization plateau"
-    },
-    {
-      "hash": "bbc8459",
-      "date": "2026-12-24T12:16:55+02:00",
-      "subject": "docs: hourly log 12:15 EET"
     }
   ],
   "environment": [
@@ -818,23 +1008,28 @@
     },
     {
       "system": "Shared vision / noise",
-      "source": "EnemyVision + noise model",
-      "fidelity": "0.25 s ticks, 4/10/20 sightings, facing cone; sprint 8 m / walk 4.5 m / crouch 1 m noise triggers investigate"
+      "source": "EnemyVision + SemiFunc.EnemyInvestigate callers",
+      "fidelity": "0.25 s ticks, 4/10/20 sightings, facing cone; v11 removed invented walking noise \u2014 real noise events only: extraction activation 20 m, loot drop 3 m, throw impact 5 m, explosion 10 m"
     },
     {
-      "system": "Map / v10 split",
-      "source": "27 Desert dumps audited -> 23 valid: 18 train (maps_train/) + 5 held-out (eval_maps/); 4 partial dumps rejected",
-      "fidelity": "0.5 m grid from real geometry per dump; loot starts restricted to extraction-reachable cells; doors passable"
+      "system": "Map / v11 split + roster",
+      "source": "27 Desert dumps audited -> 23 valid: 18 train (maps_train/) + 5 held-out (eval_maps/); 4 partial dumps rejected; actual_map_roster uses each dump's recorded enemies_at_dump",
+      "fidelity": "0.5 m grid from real geometry per dump; loot starts restricted to extraction-reachable cells; doors passable; scenario mixes place enemies near route as a test harness"
     },
     {
       "system": "Loot / extraction mechanics",
-      "source": "EnemyValuableThrower, EnemyBombThrower explosion, EnemyDirector",
-      "fidelity": "Dropped-loot steal/throw damages value; explosions damage nearby loot; enemies investigate player/extraction rooms after extraction starts"
+      "source": "EnemyValuableThrower, EnemyBombThrower explosion, ExtractionPoint.StateWarning",
+      "fidelity": "Dropped-loot steal/throw damages value; explosions damage nearby loot; extraction activation triggers 20 m investigate noise (code literal), no artificial convergence bias"
+    },
+    {
+      "system": "Realism audit",
+      "source": "docs/REALISM_EXAMPLES.md (8 deterministic example traces vs decompiled code + telemetry)",
+      "fidelity": "Damage grounded for Tick/Reaper/Animal/Headman/Gnome/Huntsman/Shadow/Peeper; other damage/value-loss APPROX; known deviations listed (2D grid, no verticality/props/upgrades/projectiles/head-scan)"
     },
     {
       "system": "Player movement",
-      "source": "Human telemetry (actions.jsonl / human_takeover.jsonl)",
-      "fidelity": "Walk 2.1 m/s, carry 2.0 m/s, sprint 4.7 m/s, crouch stationary; human medians ~1.9/2.0/4.9 m/s"
+      "source": "Human telemetry (actions.jsonl, 250k sample)",
+      "fidelity": "Walk 2.0 m/s, carry 2.0 m/s, sprint 4.9 m/s, crouch stationary; human medians 1.86/1.91/4.96 m/s"
     },
     {
       "system": "Upgrades",
@@ -849,7 +1044,8 @@
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
     "Upgrades (health, energy, sprint speed, grab strength, tumble wings, extra jump, tumble launch, crouch rest) are not modeled in the simulator. Dec 23 human telemetry records real pickups for future calibration.",
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
-    "v10 trains on 18 valid Desert dumps and evaluates on 5 held-out valid dumps (4 partial dumps rejected: <95% extraction-reachable navmesh). Still the same Desert level and no distinct held-out level. v10 adds 10 ported enemy state machines (17 total) and changes movement speeds/mechanics, so v10 scores are not comparable with v9 or earlier versions.",
+    "v11 fixes realism issues found by audit: Huntsman shot 100 damage (telemetry), removed invented walking noise in favour of real extraction/impact investigate events, telemetry-calibrated speeds, Tick 100 health cap, actual_map_roster at recorded dump positions. Still the same Desert level (no distinct held-out level) and 2D grid approximation; v11 scores are not comparable with v10 or earlier.",
+    "Honest evaluation: v11 saves Rules baseline alongside BC, best-checkpoint selection has a per-scenario survival guard vs BC/Rules, and periodic test_eval runs on the 5 held-out dumps (not training maps). Validation/test episodes default to 30/scenario on the server; 1000-episode held-out gate pilots remain the promotion criterion.",
     "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
     "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; live C# still needs the v2 adapter before shadow/canary.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",

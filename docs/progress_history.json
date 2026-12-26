@@ -410,5 +410,22 @@
     "eval_episodes": 20,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-26T10:56:59",
+    "fetched_at": "2026-12-26T12:57:22+02:00",
+    "version": "v11",
+    "label": "server_v11 snapshot",
+    "run": "server_v11",
+    "protocol": "v11 realism + honest eval: Huntsman shot 100 (telemetry), removed invented walking noise (real extraction 20 m / impact investigate events), telemetry-calibrated enemy speeds + player speeds (walk 2.0/carry 2.0/sprint 4.9), Tick stolen-health cap 100, actual_map_roster spawns each dump's recorded enemies at recorded positions, rules baseline + survival-guarded best selection + held-out-dump test eval; masked PPO + GAE, test seeds 500000+ (eval_version 11).",
+    "base": 0.3861,
+    "best": 0.3861,
+    "last": null,
+    "test": null,
+    "episodes": 64,
+    "batches": 1,
+    "eval_episodes": 30,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]
