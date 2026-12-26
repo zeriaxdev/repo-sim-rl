@@ -317,6 +317,19 @@ def test_rugrat_steals_loot_value():
     assert damaged, "Rugrat never reduced delivered loot value"
 
 
+def test_snatcher_flee_becomes_cover_when_available():
+    state = [10.0, 10.0, 0.0, 100.0, 1.0, 1000.0, 0.0, 0.0, 1.0, 1.0]
+    e = {"type": "snatcher", "x": 13.0, "z": 10.0, "alerted": True, "aiming": False,
+         "state": "Chase", "heading": 0.0, "unseen_t": 0.0, "state_t": 0.2,
+         "closing": 0.0, "investigating": False}
+    env = {"cover_available": True, "los": True, "threat_count": 1, "wall_min": 1.0,
+           "ext_dist": 20.0, "on_screen": True, "loot_dist": None,
+           "extraction_active": False, "extraction_t": 0.0, "second": None}
+    assert S.veto(3, e, state, env, 3.0) == (2, "veto_snatcher_flee_cover")
+    env["cover_available"] = False
+    assert S.veto(3, e, state, env, 3.0)[0] == 3
+
+
 def test_realism_calibrated_constants():
     import repo_enemies_extra as RX
     import repo_enemies_new as RN

@@ -188,6 +188,8 @@ namespace RepoSimParity
                 else if (!alerted && !e.Aiming && !e.Investigating && dist > 3.0
                          && !(look && dist <= Math.Max(4.0, spec.rng + 2.0)))
                     final = 0;
+                else if (nm == "snatcher" && alerted && coverAvail && opt == 3)
+                    final = 2;
                 else if (hardExplosive)
                 {
                     if (opt == 3) final = 3;

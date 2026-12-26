@@ -770,6 +770,12 @@ def veto(opt, enemy, state, env, threat_dist):
         # Passive-unaware far enemy: only CONTINUE is needed (no cover/freeze/
         # flee chattering against an enemy that has not noticed the player).
         return 0, "passive_threat"
+    # Snatcher: cover / breaking LOS is the documented counter-play; fleeing in
+    # the open gets you punched/kicked (front punch ~5 m, back kick ~2.2 m).
+    # When a cover cell is reachable, turn FLEE into MOVE_TO_COVER instead of
+    # letting the policy sprint away in the open.
+    if nm == "snatcher" and alerted and cover_avail and opt == 3:
+        return 2, "veto_snatcher_flee_cover"
     if hard_explosive:
         # Cover is the counter-play; never allow freezing in the open.
         if opt == 3: return 3, "net"

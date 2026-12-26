@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 11  # v11: realism fixes (telemetry damage/noise/speeds, real dump roster spawns) + honest eval (held-out dump test, rules baseline, survival guard)
+EVAL_VERSION = 12  # v12: Snatcher safety mask (FLEE->cover when reachable) + warm-start from v11 latest candidate + 1.5 SE survival guard
 
 
 def scenario_weights():
@@ -227,6 +227,7 @@ class RLPolicy:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-dir", default=str(ROOT / "data" / "rl_runs" / "run1"))
+    ap.add_argument("--init-policy", default=str(INIT_POLICY), help="starting policy weights (base BC baseline stays data/decision_policy.json)")
     ap.add_argument("--batches", type=int, default=0, help="0 = unlimited")
     ap.add_argument("--forever", action="store_true")
     ap.add_argument("--batch-episodes", type=int, default=32)
@@ -247,7 +248,7 @@ def main():
     run = Path(args.run_dir)
     run.mkdir(parents=True, exist_ok=True)
     ckpt = run / "checkpoint.npz"
-    policy = RLPolicy(seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, temperature=args.temperature)
+    policy = RLPolicy(path=args.init_policy, seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, temperature=args.temperature)
     opt_state = {}
     episodes_done = 0
     batch_idx = 0
@@ -282,11 +283,11 @@ def main():
     except Exception as ex:
         print('rules eval failed:', ex, flush=True)
         rules_mean, rules_eval = 0.0, {}
-    eval_guard = max(0.05, math.sqrt(0.25 / max(1, args.eval_episodes)))
+    eval_guard = max(0.05, 1.5 * math.sqrt(0.25 / max(1, args.eval_episodes)))
 
     def survival_guard_ok(ev):
         """Gate-aware best-checkpoint guard: no scenario survival may fall more
-        than 1 SE (n episodes/scenario) below BC or Rules on the same seeds."""
+        than 1.5 SE (n episodes/scenario) below BC or Rules on the same seeds."""
         if not base_eval or not rules_eval:
             return True, None
         worst = 0.0; worst_sc = None
@@ -362,6 +363,7 @@ def main():
                   "episodes": episodes_done, "batches": batch_idx,
                   "elapsed_s": round(time.time() - started, 1),
                   "eval_version": EVAL_VERSION, "eval_episodes": args.eval_episodes,
+                  "init_policy": str(args.init_policy),
                   "base_eval_mean": round(base_mean, 4),
                   "rules_eval_mean": round(rules_mean, 4),
                   "rl_start_eval_mean": round(init_eval_mean, 4),

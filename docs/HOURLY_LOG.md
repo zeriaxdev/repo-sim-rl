@@ -382,3 +382,8 @@
 - Honest eval: rules baseline in status, survival guard on best selection, held-out-dump periodic test eval, status saved at start, server eval 30 eps/scenario every 50 batches.
 - EVAL_VERSION=11, fresh server_v11; tests 17/17 parity + C# 0 failures (127 cases + 105 steps) + sim/web/JS pass; local smoke base +0.243 / rules +0.086 / heldout test +0.359 (3 eps/sc).
 - v10 candidate gate pilot archived (`gate_eval_v10_candidate_report`): close fail on survival drop; v11 must retrain fresh.
+
+
+## 2026-12-26 20:35 EET (v12 Snatcher mask + warm-start)
+- Latest v11 policy (119,744 eps) fetched via new `/api/latest_policy`; val +0.4445, heldout test +0.4594, but guard rejected due to Snatcher survival 0.50 vs BC 0.70 (FLEE 74% of alerted ticks vs BC crouch/cover). Added Snatcher FLEE→MOVE_TO_COVER veto when cover reachable; 100-seed Snatcher test survival 58→70 (BC 72), reward +0.21→+0.349 (BC +0.368). C# parity 0 failures (127 cases + 97 steps).
+- v12 warm-starts from v11 latest candidate (`data/candidates/server_v12_init.json`), BC baseline unchanged; guard 1.5 SE; server_v12; sim_live path; `--init-policy` added; docs/web/protocol updated. Local smoke: BC +0.076, rules +0.049, warm start +0.173 (2 eps/sc). Full 21-scenario 1000-ep 5-heldout gate running on init candidate.
