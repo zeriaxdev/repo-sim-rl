@@ -235,7 +235,8 @@ class RunnerSM(_BaseSM):
                 self.impulse = False; self.timer = self.ROAM_TIME
                 self.target_pos = ctx["random_goal"]()
             if self.target_pos is not None:
-                ctx["move_to"](self.target_pos[0], self.target_pos[1], 2.0, dt)
+                # telemetry Roaming median 0.50 / p90 0.97 m/s
+                ctx["move_to"](self.target_pos[0], self.target_pos[1], 1.0, dt)
                 if self.moving_timer > 2.0:
                     self.timer -= dt
                 if self.timer <= 0 or ctx["dist_to"](self.target_pos) < 1.0:
@@ -247,7 +248,7 @@ class RunnerSM(_BaseSM):
                 self.impulse = False; self.timer = self.INVESTIGATE_TIME
             if self.agent_destination is not None:
                 ctx["move_to"](self.agent_destination[0], self.agent_destination[1],
-                               self.SPEED * 0.6, dt)
+                               1.0, dt)
                 if self.moving_timer > 2.0:
                     self.timer -= dt
                 if self.timer <= 0 or ctx["dist_to"](self.agent_destination) < 2.0:
@@ -506,7 +507,7 @@ class ValuableThrowerSM(_BaseSM):
 # ---------------------------------------------------------------------------
 class SlowMouthSM(_BaseSM):
     SPEED_ROAM = 1.5           # APPROX (telemetry Roaming med ~1.2)
-    SPEED_GOTO = 4.0           # StateGoToPlayer OverrideAgent(8f, 8f, 0.1f); clamped APPROX
+    SPEED_GOTO = 8.0           # StateGoToPlayer OverrideAgent(8f, 8f, 0.1f) code literal
     NOTICE_TIME = 1.0          # StateNotice stateTimer = 1f
     GOTO_TIME = 5.0            # StateGoToPlayer stateTimer = 5f
     ATTACH_RANGE = 1.8         # AttachToPlayer: center distance < 1.8f
@@ -810,6 +811,7 @@ class TickSM(_BaseSM):
     TUMBLE_END_TIME = 2.0      # StateTumbleEnd stateTimer = 2f
     RUN_AWAY_TIME = 5.0        # StateRunAway stateTimer = 5f
     LEAVE_TIME = 5.0
+    MAX_STOLEN_HEALTH = 100    # EnemyTickAnim.maxHealth default 100 (violates cap when full)
 
     def __init__(self, rng=None):
         super().__init__(rng)
@@ -817,6 +819,7 @@ class TickSM(_BaseSM):
         self.suck_timer = 0.0
         self.agent_destination = None
         self.latched = False
+        self.stolen = 0
 
     def hear_noise(self, x, z):
         if self.state in ("Idle", "Roam", "Investigate"):
@@ -894,12 +897,13 @@ class TickSM(_BaseSM):
                 self.impulse = False; self.timer = self.BITE_TIME; self.suck_timer = 0.0
             if self.suck_timer <= 0.0:
                 dmg += self.SUCK_DAMAGE
+                self.stolen += self.SUCK_DAMAGE
                 self.suck_timer = self.SUCK_INTERVAL
             else:
                 self.suck_timer -= dt
             # EnemyTick.StateBite ends if the player is no longer using the grab
             # beam (dropped loot) or the tick is shaken off (> 4 m).
-            if not ctx.get("carrying"):
+            if not ctx.get("carrying") or self.stolen >= self.MAX_STOLEN_HEALTH:
                 self.enter("TumbleEnd")
             elif ctx.get("teleport"):
                 ctx["teleport"](px, pz)  # latched/riding the player

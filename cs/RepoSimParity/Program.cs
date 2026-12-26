@@ -30,7 +30,7 @@ namespace RepoSimParity
             ["animal"] = (5.0, 8.0, 2.2, false, false),
             ["reaper"] = (3.0, 8.0, 2.0, true, false),
             ["rugrat"] = (2.8, 9.0, 5.0, false, false),
-            ["spewer"] = (4.0, 8.0, 1.8, false, false),
+            ["spewer"] = (8.0, 8.0, 1.8, false, false),
             ["duck"] = (5.0, 9.0, 1.8, false, false),
             ["tick"] = (4.0, 7.0, 2.0, false, false),
             ["shadow"] = (0.0, 20.0, 2.2, false, false),

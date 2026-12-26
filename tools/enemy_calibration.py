@@ -173,8 +173,38 @@ def main():
     sm_inst = sum(e["instances"] for e in enemies if e["state_machine"])
     total_maps = sum(e["map_dump_presence"] for e in enemies)
     sm_maps = sum(e["map_dump_presence"] for e in enemies if e["state_machine"])
+    # Human movement calibration from actions.jsonl (local-only raw telemetry).
+    human = {}
+    act = TELEMETRY / "actions.jsonl"
+    if act.exists():
+        buckets = collections.defaultdict(list)
+        seen = 0
+        for line in open(act, errors="replace"):
+            seen += 1
+            if seen > 250000:
+                break
+            try:
+                d = json.loads(line)
+            except Exception:
+                continue
+            x = d.get("data") or {}
+            if not x.get("is_local"):
+                continue
+            sp = x.get("speed") or 0.0
+            if not (0.0 < sp <= 10.0):
+                continue
+            key = ("crouch" if x.get("crouching") else
+                   ("sprint" if x.get("sprinting") else
+                    ("carry" if x.get("grabbing") else "walk")))
+            buckets[key].append(float(sp))
+        for k, arr in buckets.items():
+            if len(arr) >= 100:
+                arr.sort()
+                human[k] = {"n": len(arr), "median": round(statistics.median(arr), 2),
+                            "p90": round(arr[int(0.9 * (len(arr) - 1))], 2)}
     summary = {
         "schema": "repo.enemy_calibration.v1",
+        "human_movement": human,
         "generated_at": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
         "telemetry_files": files,
         "map_dumps": len(map_files),
@@ -211,6 +241,8 @@ def main():
         "", "## Notes", "",
         "- Speed stats exclude >15 m/s teleport/spawn spikes and Despawn state.",
         "- `player_damaged` events usually lack `enemy_name` (only 18/75 include it in the current telemetry); those with names are listed.",
+        "- Human movement samples (local actions.jsonl, first 250k lines, speed 0-10 m/s): " +
+        ", ".join(f"{k} median {v['median']} / p90 {v['p90']} m/s (n={v['n']})" for k, v in human.items()) + ".",
         "- Map dumps (`maps/*.json`) are all Desert; telemetry covers Arctic/Manor/Museum/Wizard sessions, hence different rosters.",
         "- Remaining roster entries without a dedicated state machine still map to a conservative armed/cover-class profile; unknown names map to `unknown`, never `headman`.",
         "",

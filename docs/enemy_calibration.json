@@ -1,6 +1,28 @@
 {
   "schema": "repo.enemy_calibration.v1",
-  "generated_at": "2026-12-25T22:28:51+02:00",
+  "human_movement": {
+    "walk": {
+      "n": 26207,
+      "median": 1.86,
+      "p90": 2.36
+    },
+    "sprint": {
+      "n": 7092,
+      "median": 4.96,
+      "p90": 7.0
+    },
+    "crouch": {
+      "n": 14785,
+      "median": 0.83,
+      "p90": 3.29
+    },
+    "carry": {
+      "n": 18008,
+      "median": 1.91,
+      "p90": 2.0
+    }
+  },
+  "generated_at": "2026-12-26T12:51:08+02:00",
   "telemetry_files": {
     "entities": {
       "path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/entities.jsonl",

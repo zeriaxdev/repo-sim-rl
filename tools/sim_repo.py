@@ -39,7 +39,7 @@ ENEMIES = {
     "trudge":   dict(speed=0.8, notice=7.0,  rng=5.2, dmg=100, cd=5.0, lookunder=True,  drop=True,  crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
     "robe":     dict(speed=0.8, notice=5.0,  rng=2.4, dmg=35,  cd=2.0, lookunder=True,  drop=False, crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
     "headman":  dict(speed=3.0, notice=8.0,  rng=2.2, dmg=50,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
-    "huntsman": dict(speed=2.2, notice=14.0, rng=25.0, dmg=60, cd=3.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.8, kind="huntsman"),
+    "huntsman": dict(speed=2.2, notice=14.0, rng=25.0, dmg=100, cd=3.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.8, kind="huntsman"),
     "snatcher": dict(speed=4.7, notice=9.0,  rng=2.8, dmg=45,  cd=1.8, lookunder=False, drop=True,  crouch_hit=True,  cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="snatcher"),
     "gnome":    dict(speed=1.6, notice=8.0,  rng=1.7, dmg=10,  cd=0.4, lookunder=False, drop=False, crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gnome"),
     "cleanup":  dict(speed=3.2, notice=11.0, rng=5.0, dmg=80,  cd=2.4, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=True,  ranged=True,  aim=0.5, kind="explosive"),
@@ -50,7 +50,7 @@ ENEMIES = {
     "animal":   dict(speed=5.0, notice=8.0,  rng=2.2, dmg=2,   cd=1.0, lookunder=False, drop=False, crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "reaper":   dict(speed=3.0, notice=8.0,  rng=2.0, dmg=10,  cd=1.0, lookunder=True,  drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
     "rugrat":   dict(speed=2.8, notice=9.0,  rng=5.0, dmg=15,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.5, kind="chaser", avoid_hide=False, steals=True),
-    "spewer":   dict(speed=4.0, notice=8.0,  rng=1.8, dmg=8,   cd=1.0, lookunder=False, drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "spewer":   dict(speed=8.0, notice=8.0,  rng=1.8, dmg=8,   cd=1.0, lookunder=False, drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "duck":     dict(speed=5.0, notice=9.0,  rng=1.8, dmg=15,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
     "tick":     dict(speed=4.0, notice=7.0,  rng=2.0, dmg=10,  cd=0.9, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "shadow":   dict(speed=0.0, notice=20.0, rng=2.2, dmg=50,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=True,  aim=1.0, kind="shadow", avoid_hide=True),
@@ -77,12 +77,13 @@ ENEMIES = {
 CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "bella", "rugrat", "peeper",
                "heart", "mentalist", "birthday", "headgrab"}
 CLASS_LOOKUNDER = {"trudge", "robe", "reaper"}
-WALK_SPEED = 2.1        # telemetry human walk median ~1.86-1.98 m/s (actions.jsonl)
+ACTUAL_ROSTER_KEY = "__actual_roster__"  # spawn each dump's recorded enemies at recorded positions
+WALK_SPEED = 2.0        # telemetry human walk median 1.86 m/s (actions.jsonl)
 CARRY_SPEED = 2.0       # telemetry human carry median ~1.98 m/s
 COVER_SPEED = 2.4
 COVER_CARRY_SPEED = 2.1
 FLEE_CARRY_SPEED = 2.6
-SPRINT_SPEED = 4.7      # telemetry human sprint median ~4.95 m/s
+SPRINT_SPEED = 4.9      # telemetry human sprint median 4.96 m/s
 DEFAULT_MAX_T = 90.0
 
 CELL = 0.5
@@ -906,14 +907,22 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "heading": era.uniform(-math.pi, math.pi), "unseen_t": 5.0, "state_t": 0.0,
                 "investigating": False, "los_lost": 0.0, "sm": sm, "state": sm.state if sm else ""}
 
+    scenario = list(scenario)
+    real_positions = None
+    if scenario and scenario[0] == ACTUAL_ROSTER_KEY:
+        roster = [(e.get("type"), float(e.get("x", 0.0)), float(e.get("z", 0.0)))
+                  for e in (getattr(m, "real_enemies", []) or [])
+                  if e.get("type") and e.get("type") != "unknown"]
+        if roster:
+            scenario = [r[0] for r in roster]
+            real_positions = [(r[1], r[2]) for r in roster]
+        else:
+            scenario = ["trudge"]
     spawn_pts = list(getattr(m, "enemy_spawns", []) or [])
-    if getattr(m, "real", False) and spawn_pts:
-        # Real navmesh spawn candidates, but shuffle/choose per episode instead
-        # of always using spawn_pts[0], [1], ...
+    if getattr(m, "real", False) and spawn_pts and real_positions is None:
+        # Scenario test placement: real NavMesh spawn candidates near the route.
         near_pts = [p for p in spawn_pts if 5.0 <= math.hypot(p[0] - px, p[1] - pz) <= 18.0
                     and math.hypot(p[0] - ex_x, p[1] - ex_z) > 3.0]
-        # Prefer spawn candidates ahead of the player on the route to extraction,
-        # so scenarios actually test an encounter instead of spawning behind.
         if near_pts:
             fdx, fdz = ex_x - px, ex_z - pz
             forward = [p for p in near_pts
@@ -924,6 +933,17 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     used_spawn = []
     for i, typ in enumerate(scenario):
         placed = False
+        if real_positions is not None and i < len(real_positions):
+            # actual_map_roster: real enemies_at_dump positions from THIS dump.
+            rx, rz = real_positions[i]
+            gx, gz = _nearest_walkable(m.walls, rx / CELL, rz / CELL, 20)
+            x, z = gx * CELL, gz * CELL
+            if m.walkable(x, z):
+                enemies.append(new_enemy(typ, x, z, math.hypot(x - px, z - pz)))
+                used_spawn.append((x, z))
+                placed = True
+        if placed:
+            continue
         if getattr(m, "real", False) and spawn_pts:
             cands = [q for q in spawn_pts if all(math.hypot(q[0] - u[0], q[1] - u[1]) > 2.5 for u in used_spawn)]
             rng.shuffle(cands)
@@ -946,6 +966,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "hp": 0.0, "loot_value": loot_value, "loot_name": loot_name,
                 "start": [round(start_px, 2), round(start_pz, 2)],
                 "start_dist": round(start_route, 1)}
+    def emit_noise(nx, nz, radius):
+        """SemiFunc.EnemyInvestigate(position, range): only real game noise events."""
+        for e in list(enemies):
+            sm = e.get("sm")
+            if sm is not None and hasattr(sm, "hear_noise"):
+                if math.hypot(e["x"] - nx, e["z"] - nz) <= radius:
+                    sm.hear_noise(nx, nz)
+
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
     cover_dwell_until = 0.0
     dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
@@ -962,6 +990,8 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         dropped = {"x": px, "z": pz, "value": value}
         carrying = False
         value = 0.0
+        # PhysGrabObjectImpactDetector: light impact noise radius 3 m.
+        emit_noise(px, pz, 3.0)
 
     def damage_loot(frac):
         nonlocal value
@@ -1011,6 +1041,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         gx, gz = _nearest_walkable(m.walls, (px + math.cos(ang) * r) / CELL, (pz + math.sin(ang) * r) / CELL, 8)
         wx, wz = gx * CELL, gz * CELL
         dropped = {"x": wx, "z": wz, "value": max(0.0, v * (0.75 if hit else 0.9))}
+        emit_noise(wx, wz, 5.0)  # valuable impact (BreakMedium radius 5 m)
 
     def explosion_at(ex, ez):
         # Explosions damage valuables (docs: cleanup crew / banger can destroy
@@ -1019,6 +1050,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             damage_loot(0.3)
         elif dropped is not None and math.hypot(dropped["x"] - ex, dropped["z"] - ez) <= 4.0:
             damage_loot(0.5)
+        emit_noise(ex, ez, 10.0)  # BreakHeavy / explosion impact noise
 
     def follow_path(key, x, z, tx, tz, speed, step_dt):
         ent = path_cache.get(key)
@@ -1199,6 +1231,8 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             dropped = None
             extraction_active = True
             extraction_sm.activate()
+            # ExtractionPoint.StateWarning: SemiFunc.EnemyInvestigate(transform.position, 20f)
+            emit_noise(ex_x, ex_z, 20.0)
         if extraction_active:
             d_ep = math.hypot(ex_x - px, ex_z - pz)
             if d_ep < 4.8:
@@ -1216,8 +1250,6 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         # Actual movement speed this tick (fixes stale speed after CROUCH_FREEZE,
         # loot recovery, or blocked movement; used by features and enemy SM ctx).
         speed = math.hypot(px - tick_px, pz - tick_pz) / max(dt, 1e-6)
-        moving_now = math.hypot(px - tick_px, pz - tick_pz) > 0.02
-        noise_r = (1.0 if crouch else (8.0 if sprint else (3.5 if carrying else 4.5))) if moving_now else 0.0
         # --- enemy update ---
         for e in list(enemies):
             spec = ENEMIES[e["type"]]
@@ -1233,12 +1265,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 def _rand_goal(ex=e["x"], ez=e["z"]):
                     for _ in range(12):
                         a = rng.uniform(0, 6.283); r = rng.uniform(3, 9)
-                        if extraction_active:
-                            # EnemyDirector: after extraction completes, enemies
-                            # investigate player/extraction rooms more often.
-                            gx, gz = px + math.cos(a) * r, pz + math.sin(a) * r
-                        else:
-                            gx, gz = ex + math.cos(a) * r, ez + math.sin(a) * r
+                        gx, gz = ex + math.cos(a) * r, ez + math.sin(a) * r
                         if m.walkable(gx, gz): return (gx, gz)
                     return None
                 def _rand_goal_near_player():
@@ -1258,19 +1285,11 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 def _teleport(tx, tz, _e=e):
                     _e["x"] = float(tx); _e["z"] = float(tz)
                     _e["path"] = None; _e["path_key"] = None
-                e["noise_cd"] = max(0.0, e.get("noise_cd", 0.0) - dt)
-                e["conv_cd"] = max(0.0, e.get("conv_cd", 0.0) - dt)
-                if (not e["alerted"]) and noise_r > 0.0 and d <= noise_r and e["noise_cd"] <= 0 and hasattr(sm, "hear_noise"):
-                    sm.hear_noise(px, pz)
-                    e["noise_cd"] = 1.2
-                if extraction_active and (not e["alerted"]) and d <= 35.0 and e["conv_cd"] <= 0 and hasattr(sm, "hear_noise"):
-                    sm.hear_noise(ex_x, ex_z)
-                    e["conv_cd"] = 3.0
                 ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
                        "player_visible": bool(los), "dist": d, "on_screen": on_screen, "culled": culled,
                        "facing": math.cos(e["heading"] - math.atan2(dx, dz)),
                        "carrying": bool(carrying), "player_speed": speed, "player_sprinting": bool(sprint),
-                       "extraction_active": extraction_active, "noise": noise_r,
+                       "extraction_active": extraction_active,
                        "move_to": (lambda tx, tz, sp, step_dt, _e=e, _t=t: sm_move(_e, tx, tz, sp, step_dt, _t)),
                        "move_away": (lambda sp, step_dt, _e=e, _t=t: sm_away(_e, px, pz, sp, step_dt, _t)),
                        "random_goal": _rand_goal,
@@ -1356,6 +1375,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
                            "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint),
                            "stamina": round(stamina, 2), "option": OPTIONS[opt], "speed": round(speed, 2)},
+                "loot": {"carried_value": round(value, 1),
+                         "dropped": ({"x": round(dropped["x"], 2), "z": round(dropped["z"], 2),
+                                      "value": round(dropped["value"], 1)} if dropped else None)},
                 "enemies": [{"type": e["type"], "x": round(e["x"], 2), "z": round(e["z"], 2),
                              "heading": round(float(e.get("heading", 0.0)), 3),
                              "alerted": bool(e["alerted"]), "aiming": bool(e["aiming"]),
@@ -1423,14 +1445,9 @@ SCENARIOS = {
     "elsa": ["elsa"],
     "oogly": ["oogly"],
     "hard_mix_v10": ["reaper", "spewer", "rugrat", "tick", "duck", "gnome"],
+    "actual_map_roster": [ACTUAL_ROSTER_KEY],
 }
 _REAL, _REAL_META = load_latest_real_map()
-if _REAL is not None and _REAL.enemies_at_dump if False else False:
-    pass
-if _REAL is not None and getattr(_REAL, "real_enemies", None):
-    _roster = [e["type"] for e in _REAL.real_enemies if e.get("type") and e.get("type") != "unknown"][:5]
-    if _roster:
-        SCENARIOS["actual_map_roster"] = _roster
 
 
 def evaluate(policy_name, episodes, seed=1, out=None):

@@ -317,6 +317,68 @@ def test_rugrat_steals_loot_value():
     assert damaged, "Rugrat never reduced delivered loot value"
 
 
+def test_realism_calibrated_constants():
+    import repo_enemies_extra as RX
+    import repo_enemies_new as RN
+    assert RX.HunterSM.SHOT_DAMAGE == 100.0  # telemetry player_damaged event
+    assert S.ENEMIES["huntsman"]["dmg"] == 100
+    assert RN.SlowMouthSM.SPEED_GOTO == 8.0  # EnemySlowMouth OverrideAgent(8f)
+    assert S.ENEMIES["spewer"]["speed"] == 8.0
+    assert RX.BombThrowerSM.SPEED == 1.0 and RX.BombThrowerSM.SPEED_FAST == 2.0
+    assert RX.HeadmanSM.SPEED_CHASE == 4.2
+    assert RN.RunnerSM.SPEED == 3.0  # EnemyRunner agentSpeed literal
+    assert S.SCENARIOS["actual_map_roster"] == [S.ACTUAL_ROSTER_KEY]
+
+
+def test_noise_investigate_handlers_on_ported_sms():
+    import random
+    import repo_enemies_extra as RX
+    for cls in (RX.RobeSM, RX.BombThrowerSM, RX.BeamerSM):
+        sm = cls(random.Random(1))
+        sm.enter("Roam")
+        sm.hear_noise(7.0, 8.0)
+        assert sm.state == "Investigate" and sm.noise_pos == (7.0, 8.0), cls.__name__
+
+
+def test_actual_map_roster_spawns_recorded_enemy_positions():
+    maps = S.set_multi_maps_dir(S.ROOT / "maps_train")
+    try:
+        seed = 11
+        m = S.get_map(seed)
+        real = [(e["type"], e["x"], e["z"]) for e in (m.real_enemies or [])
+                if e.get("type") and e.get("type") != "unknown"]
+        assert real, "dump has recorded enemies"
+        seen = {}
+        def snap(d):
+            if not seen:
+                for e in d.get("enemies") or []:
+                    seen[e["type"]] = (e["x"], e["z"])
+        S.run_episode(seed, S.SCENARIOS["actual_map_roster"], S.RulesPolicy(), use_veto=False,
+                      max_t=5.0, snap_cb=snap)
+        assert set(seen) == {r[0] for r in real}, (seen, real)
+        for typ, x, z in real:
+            ex, ez = seen[typ]
+            assert min(math.hypot(ex - x, ez - z) for t, x, z in real if t == typ) < 3.0
+    finally:
+        S.set_multi_maps_dir(S.ROOT / "maps_train")
+
+
+def test_tick_total_stolen_health_caps_at_100():
+    import repo_enemies_new as RN
+    sm = RN.TickSM(random.Random(1))
+    ctx = {"px": 0.0, "pz": 0.0, "pos": (0.5, 0.0), "dist": 0.5,
+           "player_visible": True, "player_crouch": False, "carrying": True,
+           "facing": 1.0, "on_screen": True, "move_to": lambda tx, tz, sp, dt: None,
+           "teleport": lambda tx, tz: None, "dist_to": lambda p: 0.5,
+           "far_goal": lambda: (5.0, 0.0)}
+    sm.enter("Notice")
+    dmg = 0.0
+    for _ in range(200):
+        dmg += sm.update(0.1, ctx)
+    assert dmg == 100.0, dmg
+    assert sm.state != "Bite"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

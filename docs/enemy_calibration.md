@@ -1,6 +1,6 @@
 # Enemy calibration from real telemetry and map dumps
 
-Generated: 2026-12-25T22:28:51+02:00 (read-only local telemetry, not shipped).
+Generated: 2026-12-26T12:51:08+02:00 (read-only local telemetry, not shipped).
 
 - Map dumps scanned: 27
 - Enemy names observed: 22
@@ -36,5 +36,6 @@ Generated: 2026-12-25T22:28:51+02:00 (read-only local telemetry, not shipped).
 
 - Speed stats exclude >15 m/s teleport/spawn spikes and Despawn state.
 - `player_damaged` events usually lack `enemy_name` (only 18/75 include it in the current telemetry); those with names are listed.
+- Human movement samples (local actions.jsonl, first 250k lines, speed 0-10 m/s): walk median 1.86 / p90 2.36 m/s (n=26207), sprint median 4.96 / p90 7.0 m/s (n=7092), crouch median 0.83 / p90 3.29 m/s (n=14785), carry median 1.91 / p90 2.0 m/s (n=18008).
 - Map dumps (`maps/*.json`) are all Desert; telemetry covers Arctic/Manor/Museum/Wizard sessions, hence different rosters.
 - Remaining roster entries without a dedicated state machine still map to a conservative armed/cover-class profile; unknown names map to `unknown`, never `headman`.

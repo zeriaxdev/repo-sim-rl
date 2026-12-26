@@ -374,3 +374,11 @@
   - Fails survival-drop rule: worst -5.7 pts on Huntsman (0.45 vs 0.51), -4.6 on Snatcher (0.60 vs 0.64); reward also -0.037 / -0.055 vs BC on those two.
   - Still open: live C# v2 adapter parity + shadow review; checkpoint selection eval still 20 eps/scenario (noisy).
 - Next concrete fixes: stop candidate over-fleeing/covering on Huntsman/Snatcher (survival regression), increase eval sample for best checkpoint selection, then re-run gate; keep history/experiments data updated.
+
+
+## 2026-12-26 13:00 EET (v11 realism audit + honest eval)
+- Audited concrete examples (`docs/REALISM_EXAMPLES.md/.json`, 8 traces): found and fixed fake/incorrect mechanics: Huntsman 60→100 dmg (telemetry), invented sprint/walk noise removed (only real extraction 20 m / loot impact / explosion `SemiFunc.EnemyInvestigate` events), Spewer GoToPlayer 8 m/s code literal, Headman 4.2 m/s chase, Cleanup 1.0/2.0, Beamer 0.8, Runner roam 1.0, Hunter 1.2, player 2.0/2.0/4.9 m/s, Tick stolen cap 100, actual_map_roster now recorded dump positions.
+- Documented known deviations honestly (2D grid, no verticality/props/upgrades/projectiles/head-scan, APPROX damage table, generic profiles).
+- Honest eval: rules baseline in status, survival guard on best selection, held-out-dump periodic test eval, status saved at start, server eval 30 eps/scenario every 50 batches.
+- EVAL_VERSION=11, fresh server_v11; tests 17/17 parity + C# 0 failures (127 cases + 105 steps) + sim/web/JS pass; local smoke base +0.243 / rules +0.086 / heldout test +0.359 (3 eps/sc).
+- v10 candidate gate pilot archived (`gate_eval_v10_candidate_report`): close fail on survival drop; v11 must retrain fresh.

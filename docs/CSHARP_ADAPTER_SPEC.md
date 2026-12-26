@@ -109,7 +109,7 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 
 ## 6. Acceptance before shadow/canary
 
-1. Load `docs/feature_parity_fixtures.json` (v10: 127 cases across 31 enemy types + 6 sequences / 118 steps); replay all:
+1. Load `docs/feature_parity_fixtures.json` (v11: 127 cases across 31 enemy types + 6 sequences / 105 steps); replay all:
    - features within `1e-4` on every case/step; mask 100% equal; logits within `1e-4`; probs/action match.
 2. Recompute the same cases in Python via `tools/live_parity.py` and compare live C# shadow logs (checked/matched/mismatched must be 0 mismatches, max logit err < 1e-4).
 3. `tools/shadow_manifest.py --require-ready` must exit 0 (currently exits 1 because C# is v1/28).

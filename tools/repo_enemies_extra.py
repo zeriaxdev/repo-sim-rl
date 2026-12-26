@@ -154,6 +154,16 @@ class RobeSM(_BaseSM):
         self.look_pos = None
         self.attack_hit = False
         self.seek_dest = None
+        self.noise_pos = None
+
+    def hear_noise(self, x, z):
+        # OnInvestigate (SemiFunc.EnemyInvestigate -> EnemyRobe.OnInvestigate)
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.noise_pos = (x, z)
+            if self.state != "Investigate":
+                self.enter("Investigate")
+            else:
+                self.target_pos = (x, z); self.timer = 5.0
 
     def _on_vision(self, ctx):
         if self.state in ("Idle", "Roam", "Investigate", "SeekPlayer", "Leave"):
@@ -204,7 +214,8 @@ class RobeSM(_BaseSM):
         elif s == "Investigate":
             if self.impulse:
                 self.impulse = False; self.timer = 5.0
-                self.target_pos = ctx["random_goal"]()
+                self.target_pos = self.noise_pos if self.noise_pos is not None else ctx["random_goal"]()
+                self.noise_pos = None
             if self.target_pos is not None:
                 ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_ROAM, dt)
                 if self.moving_timer > 2.0 or ctx["dist_to"](self.target_pos) < 2.0:
@@ -305,10 +316,10 @@ class RobeSM(_BaseSM):
 # Huntsman (EnemyHunter.cs)
 # ---------------------------------------------------------------------------
 class HunterSM(_BaseSM):
-    SPEED = 1.8                 # APPROX patrol speed
+    SPEED = 1.2                 # telemetry Roaming p90 1.2 m/s (APPROX patrol)
     MAX_SHOTS = 4               # shotsFiredMax = 4
     SHOT_RANGE = 50.0           # SphereCastAll(..., 50f)
-    SHOT_DAMAGE = 60.0          # APPROX docs/ENEMIES (Huntsman shotgun)
+    SHOT_DAMAGE = 100.0         # telemetry player_damaged event: Huntsman damage=100
     SHOT_RADIUS = 1.0
     SHOT_RADIUS_FAST = 1.5
     AIM_FAST = 0.5              # StateAim: shootFast -> 0.5f
@@ -454,8 +465,8 @@ class HunterSM(_BaseSM):
 # Cleanup Crew (EnemyBombThrower.cs + EnemyBombThrowerHead.cs)
 # ---------------------------------------------------------------------------
 class BombThrowerSM(_BaseSM):
-    SPEED = 3.2                 # APPROX docs/ENEMIES
-    SPEED_FAST = 4.2            # AgentMoveFast APPROX
+    SPEED = 1.0                 # telemetry Roaming median/p90 ~1.0 m/s
+    SPEED_FAST = 2.0            # EnemyBombThrower.AgentMoveFast OverrideAgent(2f, 15f, 0.1f)
     NOTICE_TIME = 2.0           # StateNotice stateTimer = 2f
     GOTO_TIMEOUT = 5.0          # StateGotoPlayer stateTimer = 5f (ticks when vision blocked)
     BACKAWAY_TIME = 1.0         # StateBackAwayPlayer stateTimer = 1f
@@ -486,6 +497,16 @@ class BombThrowerSM(_BaseSM):
         self.head_grown = True
         self.head = None       # dict(pos, state, timer, active)
         self.throw_done = False
+        self.noise_pos = None
+
+    def hear_noise(self, x, z):
+        # OnInvestigate (SemiFunc.EnemyInvestigate -> EnemyBombThrower.OnInvestigate)
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.noise_pos = (x, z)
+            if self.state != "Investigate":
+                self.enter("Investigate")
+            else:
+                self.target_pos = (x, z); self.timer = 5.0
 
     def _spawn_head(self, ctx):
         self.head = {"x": ctx["pos"][0], "z": ctx["pos"][1], "state": "Spawn",
@@ -583,7 +604,8 @@ class BombThrowerSM(_BaseSM):
         elif s == "Investigate":
             if self.impulse:
                 self.impulse = False; self.timer = 5.0
-                self.target_pos = ctx["random_goal"]()
+                self.target_pos = self.noise_pos if self.noise_pos is not None else ctx["random_goal"]()
+                self.noise_pos = None
             if self.target_pos is not None:
                 ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
                 if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
@@ -663,7 +685,7 @@ class BombThrowerSM(_BaseSM):
 # Clown / Beamer (EnemyBeamer.cs)
 # ---------------------------------------------------------------------------
 class BeamerSM(_BaseSM):
-    SPEED = 2.4                 # APPROX patrol
+    SPEED = 0.8                 # APPROX (telemetry Roaming p90 1.51 with Seek fast 2x -> default ~0.75)
     LASER_RANGE = 10.0          # laserRange = 10f
     LASER_COOLDOWN = 3.0        # LaserLogic: laserCooldown = 3f while Attack
     ATTACK_START = 1.5          # StateAttackStart stateTimer = 1.5f
@@ -686,6 +708,16 @@ class BeamerSM(_BaseSM):
         self.laser_hit_done = False
         self.melee_hit_done = False
         self.move_fast = False
+        self.noise_pos = None
+
+    def hear_noise(self, x, z):
+        # OnInvestigate (SemiFunc.EnemyInvestigate -> EnemyBeamer.OnInvestigate)
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.noise_pos = (x, z)
+            if self.state != "Investigate":
+                self.enter("Investigate")
+            else:
+                self.target_pos = (x, z); self.timer = 5.0
 
     def _on_vision(self, ctx):
         px, pz = ctx["px"], ctx["pz"]
@@ -737,7 +769,8 @@ class BeamerSM(_BaseSM):
         elif s == "Investigate":
             if self.impulse:
                 self.impulse = False; self.timer = 5.0
-                self.target_pos = ctx["random_goal"]()
+                self.target_pos = self.noise_pos if self.noise_pos is not None else ctx["random_goal"]()
+                self.noise_pos = None
             if self.target_pos is not None:
                 ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED, dt)
                 if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
@@ -822,9 +855,9 @@ class BeamerSM(_BaseSM):
 # Headman (shared Enemy state machine: ChaseBegin / Chase / ChaseSlow / Sneak / LookUnder)
 # ---------------------------------------------------------------------------
 class HeadmanSM(_BaseSM):
-    SPEED_ROAM = 1.8            # APPROX
-    SPEED_CHASE = 3.0           # APPROX docs/ENEMIES
-    SPEED_CHASESLOW = 2.0       # APPROX
+    SPEED_ROAM = 1.0            # telemetry Roaming p90 1.08 m/s
+    SPEED_CHASE = 4.2           # telemetry Chase median 3.89 / p90 4.29 m/s
+    SPEED_CHASESLOW = 4.2       # telemetry ChaseSlow median 3.98 / p90 4.28 m/s
     SPEED_SNEAK = 1.5           # APPROX
     SPEED_LOOKUNDER = 1.5       # APPROX (EnemyStateLookUnder Speed)
     CHASE_BEGIN_MIN, CHASE_BEGIN_MAX = 0.6, 1.4   # APPROX StateTimeMin/Max

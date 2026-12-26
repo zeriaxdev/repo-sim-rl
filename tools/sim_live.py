@@ -141,7 +141,7 @@ def main():
     ep_idx = 0
     # Prefer the latest RL candidate for the showcase so viewers see the actual
     # learned policy; fall back to pure neural until the first candidate exists.
-    best_path = ROOT / "data" / "rl_runs" / "server_v10" / "best_policy.json"
+    best_path = ROOT / "data" / "rl_runs" / "server_v11" / "best_policy.json"
     best_cache = {"mtime": 0.0, "pol": None}
     def load_best_policy():
         try:

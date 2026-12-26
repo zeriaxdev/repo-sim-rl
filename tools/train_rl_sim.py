@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 10  # v10: +10 ported enemy SMs (17 total), 23-dump split (18 train/5 heldout), noise/extraction/loot mechanics, human-calibrated speeds
+EVAL_VERSION = 11  # v11: realism fixes (telemetry damage/noise/speeds, real dump roster spawns) + honest eval (held-out dump test, rules baseline, survival guard)
 
 
 def scenario_weights():
@@ -43,6 +43,40 @@ def scenario_weights():
         else:
             w[name] = 1.0
     return w
+
+
+def eval_fixed_policy(policy, episodes=20, seed_base=9100, map_dir=None):
+    """Deterministic fixed-seed eval, optionally on a map-dump directory.
+
+    Restores sim_repo's map globals exactly so a held-out-map test eval never
+    leaks into training map selection.
+    """
+    old_multi = S.MULTI_MAPS
+    old_primary = (S.REAL_MAP, S.REAL_META, S.REAL_MAP_LOADED)
+    old_init = S._MULTI_MAPS_INIT
+    if map_dir is not None:
+        S.set_multi_maps_dir(str(map_dir))
+    out = {}
+    try:
+        for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
+            rs = []
+            for i in range(max(1, episodes)):
+                r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, policy, use_veto=False, max_t=S.DEFAULT_MAX_T)
+                rs.append(r)
+            out[name] = {
+                "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
+                "delivered": round(sum(1 for r in rs if r["delivered"] > 0) / len(rs), 3),
+                "reward": round(sum(float(r["reward"]) for r in rs) / len(rs), 3),
+                "avg_hp": round(sum(float(r.get("hp", 0)) for r in rs) / len(rs), 1),
+                "n": len(rs),
+            }
+    finally:
+        if map_dir is not None:
+            S.MULTI_MAPS = old_multi
+            S.REAL_MAP, S.REAL_META, S.REAL_MAP_LOADED = old_primary
+            S._MULTI_MAPS_INIT = old_init
+    mean = sum(v["reward"] for v in out.values()) / max(1, len(out))
+    return mean, out
 
 
 class RLPolicy:
@@ -159,26 +193,13 @@ class RLPolicy:
             v = opt[f"{key}_v{i}"] = 0.999 * opt.get(f"{key}_v{i}", 0.0) + 0.001 * g * g
             param += self.lr * (m / (1 - 0.9 ** t)) / (np.sqrt(v / (1 - 0.999 ** t)) + 1e-8)
 
-    def deterministic_eval(self, episodes=20, seed_base=9100):
-        """Robust held-out deterministic eval (fixed seeds, same for base/RL)."""
+    def deterministic_eval(self, episodes=20, seed_base=9100, map_dir=None):
+        """Robust fixed-seed eval (same seeds for base/RL; optional map dir)."""
         self.sample_mode = False
-        out = {}
         try:
-            for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
-                rs = []
-                for i in range(max(1, episodes)):
-                    r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, self, use_veto=False, max_t=S.DEFAULT_MAX_T)
-                    rs.append(r)
-                out[name] = {
-                    "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
-                    "delivered": round(sum(1 for r in rs if r["delivered"] > 0) / len(rs), 3),
-                    "reward": round(sum(float(r["reward"]) for r in rs) / len(rs), 3),
-                    "avg_hp": round(sum(float(r.get("hp", 0)) for r in rs) / len(rs), 1),
-                }
+            return eval_fixed_policy(self, episodes, seed_base, map_dir=map_dir)
         finally:
             self.sample_mode = True
-        mean = sum(v["reward"] for v in out.values()) / max(1, len(out))
-        return mean, out
 
     def to_doc(self, extra_metrics=None):
         return {
@@ -256,6 +277,26 @@ def main():
     except Exception as ex:
         print('base eval failed:', ex, flush=True)
         base_mean, base_eval = 0.0, {}
+    try:
+        rules_mean, rules_eval = eval_fixed_policy(S.RulesPolicy(), args.eval_episodes)
+    except Exception as ex:
+        print('rules eval failed:', ex, flush=True)
+        rules_mean, rules_eval = 0.0, {}
+    eval_guard = max(0.05, math.sqrt(0.25 / max(1, args.eval_episodes)))
+
+    def survival_guard_ok(ev):
+        """Gate-aware best-checkpoint guard: no scenario survival may fall more
+        than 1 SE (n episodes/scenario) below BC or Rules on the same seeds."""
+        if not base_eval or not rules_eval:
+            return True, None
+        worst = 0.0; worst_sc = None
+        for sc, row in ev.items():
+            floor = max(base_eval.get(sc, {}).get("survival", 0.0),
+                        rules_eval.get(sc, {}).get("survival", 0.0)) - eval_guard
+            diff = row.get("survival", 0.0) - floor
+            if diff < worst:
+                worst = diff; worst_sc = sc
+        return worst >= -1e-9, worst_sc
     rng = random.Random(args.seed + 17)
     started = time.time()
     last_status = 0.0
@@ -322,6 +363,7 @@ def main():
                   "elapsed_s": round(time.time() - started, 1),
                   "eval_version": EVAL_VERSION, "eval_episodes": args.eval_episodes,
                   "base_eval_mean": round(base_mean, 4),
+                  "rules_eval_mean": round(rules_mean, 4),
                   "rl_start_eval_mean": round(init_eval_mean, 4),
                   "best_eval_mean": round(best_eval, 4),
                   "last_eval_mean": round(last_eval_mean, 4) if last_eval_mean is not None else None,
@@ -330,9 +372,12 @@ def main():
                   "test_eval": last_test_eval,
                   "eval_history": eval_history[-30:],
                   "eval_seed_base": 9100, "test_seed_base": 500000,
+                  "test_eval_maps": "eval_maps (5 held-out dumps)" if (ROOT / "eval_maps").exists() else "held-out seeds (train maps)",
+                  "eval_guard_drop": round(eval_guard, 3),
                   "train_reward_ema": round(train_reward_ema, 4),
                   "scenario_weights": weights,
                   "base_eval": base_eval,
+                  "rules_eval": rules_eval,
                   "real_map": meta.get("source") if real is not None else "synthetic",
                   "multi_maps": len(S.MULTI_MAPS),
                   "enemy_types": len(S.ENEMIES),
@@ -340,7 +385,8 @@ def main():
         (run / "status.json").write_text(json.dumps(status, indent=2))
         (ROOT / "data" / "rl_status.json").write_text(json.dumps(status, indent=2))
 
-    print(f"RL run {run} real_map={meta.get('level', 'synthetic')} base_eval={base_mean:+.3f} start_eval={init_eval_mean:+.3f}", flush=True)
+    save()
+    print(f"RL run {run} real_map={meta.get('level', 'synthetic')} base_eval={base_mean:+.3f} rules_eval={rules_mean:+.3f} start_eval={init_eval_mean:+.3f}", flush=True)
     deadline = started + args.max_minutes * 60.0 if args.max_minutes > 0 else None
     while True:
         if args.batches and batch_idx >= args.batches: break
@@ -363,14 +409,19 @@ def main():
         if batch_idx % args.eval_every == 0:
             ev_mean, ev = policy.deterministic_eval(args.eval_episodes)
             last_eval_mean, last_eval = ev_mean, ev
-            if ev_mean > best_eval:
+            guard_ok, guard_sc = survival_guard_ok(ev)
+            if ev_mean > best_eval and guard_ok:
                 best_eval = ev_mean
                 best_eval_obj = ev
                 best_params = (policy.W1.copy(), policy.b1.copy(), policy.W2.copy(), policy.b2.copy())
                 doc = policy.to_doc({"episodes": episodes_done, "eval_mean": round(ev_mean, 4),
-                                     "base_eval_mean": round(base_mean, 4), "eval_version": EVAL_VERSION,
+                                     "base_eval_mean": round(base_mean, 4),
+                                     "rules_eval_mean": round(rules_mean, 4),
+                                     "eval_version": EVAL_VERSION,
                                      "eval_episodes": args.eval_episodes, "eval": ev})
                 (run / "best_policy.json").write_text(json.dumps(doc))
+            elif ev_mean > best_eval and not guard_ok:
+                print(f"GUARD batch {batch_idx} eval={ev_mean:+.3f} skipped as best: scenario survival below BC/Rules floor ({guard_sc})", flush=True)
             elif best_params is not None and ev_mean < best_eval - args.rollback_delta:
                 # Training noise can collapse a good policy; revert to the best
                 # held-out checkpoint and keep climbing from there (overnight safety).
@@ -387,10 +438,11 @@ def main():
                                  "ts": dt.datetime.now().isoformat(timespec="seconds"),
                                  "val": round(ev_mean, 4), "test": None})
             if args.test_every > 0 and (batch_idx // max(1, args.eval_every)) % args.test_every == 0:
-                tmean, tev = policy.deterministic_eval(args.eval_episodes, seed_base=500000)
+                held_dir = ROOT / "eval_maps" if (ROOT / "eval_maps").exists() else None
+                tmean, tev = policy.deterministic_eval(args.eval_episodes, seed_base=500000, map_dir=held_dir)
                 last_test_eval_mean, last_test_eval = tmean, tev
                 eval_history[-1]["test"] = round(tmean, 4)
-                print(f"TEST batch {batch_idx} mean={tmean:+.3f} (held-out seeds; not used for selection)", flush=True)
+                print(f"TEST batch {batch_idx} mean={tmean:+.3f} (held-out dumps; not used for selection)", flush=True)
             save()
         elif batch_idx % args.save_every == 0:
             save()
@@ -398,11 +450,15 @@ def main():
             # persist status even between evals
             if time.time() - last_status > 30:
                 last_status = time.time(); save()
-    ev_mean, ev = policy.deterministic_eval(args.eval_episodes)
+    if batch_idx > 0:
+        ev_mean, ev = policy.deterministic_eval(args.eval_episodes)
+    else:
+        ev_mean, ev = init_eval_mean, init_eval
     last_eval_mean, last_eval = ev_mean, ev
-    if ev_mean > best_eval:
+    guard_ok, _guard_sc = survival_guard_ok(ev)
+    if ev_mean > best_eval and guard_ok:
         best_eval = ev_mean
-        (run / "best_policy.json").write_text(json.dumps(policy.to_doc({"episodes": episodes_done, "eval_mean": round(ev_mean, 4), "base_eval_mean": round(base_mean, 4), "eval_version": EVAL_VERSION, "eval_episodes": args.eval_episodes, "eval": ev})))
+        (run / "best_policy.json").write_text(json.dumps(policy.to_doc({"episodes": episodes_done, "eval_mean": round(ev_mean, 4), "base_eval_mean": round(base_mean, 4), "rules_eval_mean": round(rules_mean, 4), "eval_version": EVAL_VERSION, "eval_episodes": args.eval_episodes, "eval": ev})))
     save()
     print(f"DONE batches={batch_idx} episodes={episodes_done} eval={ev_mean:+.3f} base={base_mean:+.3f}", flush=True)
 
