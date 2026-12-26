@@ -363,3 +363,14 @@
 ### Live v10
 - `EVAL_VERSION=10`, fresh `server_v10`, 18 train dumps, 21 scenarios, 31 enemy types. Local smoke base +0.169; deployed commit `d12d814`; live verified worker+showcase online 0 restarts, `server_v10`, eval_version 10, multi_maps 18, enemy_types 31, base_eval **+0.1766** (harder calibrated mechanics/speeds, not comparable with v9). Experiments data refreshed (`history` 27).
 - 1000-paired-episode gate pilot on 5 held-out dumps with v8 candidate (8 key scenarios, 24k eps, 138s, workers=8) -> `docs/gate_eval_v10_heldout_report.*`: **FAIL closed** (as expected). Candidate (old v8 policy) loses to BC: Δreward -0.055, 0/8 scenarios better; worst survival -9.5 pts on actual_map_roster. Beats RulesPolicy on 6/8 (Δreward +0.119) but RulesPolicy beats it on Tick (1.00/0.92 vs 0.83/0.83). `held_out_maps_available` now PASSES (5 held-out dumps, n=1000); parity/shadow still fail. Takeaway: old v8 candidate overfit; wait for v10-trained candidate before retrying gate; Tick/FLEE behavior needs policy work.
+
+
+## 2026-12-26 12:41 EET (v10 candidate 1000-ep held-out gate pilot)
+
+- Overnight v10: 230,592 eps / 3,603 batches, 0 restarts, base +0.1766, best +0.2956 (128k eps), last +0.1891, test +0.2208.
+- v10 best candidate `4e80960a` (saved to `data/candidates/server_v10_best_4e80960a.json`) on 5 held-out dumps, 8 scenarios, 1000 paired eps/scenario, 24k eps in 149.6s -> `docs/gate_eval_v10_candidate_report.{md,json}`:
+  - **FAIL closed, but close**: PASS delivered (0.583 vs BC 0.541 / rules 0.487), PASS reward (0.272 vs 0.121 / -0.053), PASS held-out maps (5), 7/8 scenarios better than Rules.
+  - Gains vs BC: Rugrat +0.509 reward/+21.5 pts survival, Tick +0.587/+16.5 pts, actual_map_roster +0.172/+8.6 pts, Headman +0.060/+1.7 pts; trudge identical (mask forces same behavior).
+  - Fails survival-drop rule: worst -5.7 pts on Huntsman (0.45 vs 0.51), -4.6 on Snatcher (0.60 vs 0.64); reward also -0.037 / -0.055 vs BC on those two.
+  - Still open: live C# v2 adapter parity + shadow review; checkpoint selection eval still 20 eps/scenario (noisy).
+- Next concrete fixes: stop candidate over-fleeing/covering on Huntsman/Snatcher (survival regression), increase eval sample for best checkpoint selection, then re-run gate; keep history/experiments data updated.

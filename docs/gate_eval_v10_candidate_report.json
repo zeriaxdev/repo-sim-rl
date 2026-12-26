@@ -1,0 +1,521 @@
+{
+  "schema": "repo.gate_eval_report.v1",
+  "generated_at": "2026-12-26T12:40:54+02:00",
+  "candidate": "data/candidates/server_v10_best_4e80960a.json",
+  "candidate_sha256": "4e80960a8d48b3081b0021fa42965e9d63b20d15832a880c3886e481ac389974",
+  "bc": "/Users/zeriax/src/repo-sim-rl/data/decision_policy.json",
+  "bc_sha256": "610b55ff1f4b6fdc53116a89040abd055e84af0c97faac16cd6bb668e036905a",
+  "rules": "RulesPolicy",
+  "seed_base": 500000,
+  "map_source": "heldout:5 dumps",
+  "map_level": "Level - Desert",
+  "map_dir": "eval_maps",
+  "multi_maps": 5,
+  "heldout_maps": 5,
+  "map_loot_starts": 62,
+  "episodes_per_scenario": 1000,
+  "episodes_total": 24000,
+  "elapsed_s": 149.56,
+  "per_scenario": {
+    "trudge": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.613,
+        "delivered": 0.492,
+        "delivered_value": 881.1,
+        "reward": 0.0288,
+        "avg_hp": 61.3,
+        "avg_t": 43.44
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.613,
+        "delivered": 0.492,
+        "delivered_value": 881.1,
+        "reward": 0.0288,
+        "avg_hp": 61.3,
+        "avg_t": 43.44
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.599,
+        "delivered": 0.405,
+        "delivered_value": 707.3,
+        "reward": -0.2202,
+        "avg_hp": 59.9,
+        "avg_t": 47.76
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.249,
+        "lo": 0.149,
+        "hi": 0.3465
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.014,
+        "lo": -0.015,
+        "hi": 0.044
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      }
+    },
+    "headman": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.543,
+        "delivered": 0.542,
+        "delivered_value": 948.5,
+        "reward": 0.1068,
+        "avg_hp": 54.15,
+        "avg_t": 20.93
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.526,
+        "delivered": 0.525,
+        "delivered_value": 928.4,
+        "reward": 0.0463,
+        "avg_hp": 52.5,
+        "avg_t": 19.56
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.493,
+        "delivered": 0.491,
+        "delivered_value": 875.0,
+        "reward": -0.0876,
+        "avg_hp": 49.2,
+        "avg_t": 19.1
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.0605,
+        "lo": 0.0307,
+        "hi": 0.0931
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.1944,
+        "lo": 0.1432,
+        "hi": 0.2521
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.017,
+        "lo": 0.009,
+        "hi": 0.026
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.05,
+        "lo": 0.036,
+        "hi": 0.065
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.017,
+        "lo": 0.009,
+        "hi": 0.026
+      }
+    },
+    "huntsman": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.453,
+        "delivered": 0.431,
+        "delivered_value": 812.4,
+        "reward": -0.3247,
+        "avg_hp": 40.5,
+        "avg_t": 24.5
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.51,
+        "delivered": 0.423,
+        "delivered_value": 776.5,
+        "reward": -0.288,
+        "avg_hp": 43.44,
+        "avg_t": 29.98
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.464,
+        "delivered": 0.415,
+        "delivered_value": 755.7,
+        "reward": -0.3476,
+        "avg_hp": 40.82,
+        "avg_t": 24.8
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.0367,
+        "lo": -0.0949,
+        "hi": 0.0193
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.0229,
+        "lo": -0.0314,
+        "hi": 0.0803
+      },
+      "cand_minus_bc_survival": {
+        "mean": -0.057,
+        "lo": -0.079,
+        "hi": -0.036
+      },
+      "cand_minus_rules_survival": {
+        "mean": -0.011,
+        "lo": -0.03,
+        "hi": 0.007
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.008,
+        "lo": -0.007,
+        "hi": 0.024
+      }
+    },
+    "snatcher": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.598,
+        "delivered": 0.494,
+        "delivered_value": 938.3,
+        "reward": 0.0279,
+        "avg_hp": 58.42,
+        "avg_t": 32.41
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.644,
+        "delivered": 0.496,
+        "delivered_value": 942.6,
+        "reward": 0.0826,
+        "avg_hp": 60.08,
+        "avg_t": 33.92
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.639,
+        "delivered": 0.5,
+        "delivered_value": 944.3,
+        "reward": 0.09,
+        "avg_hp": 60.38,
+        "avg_t": 33.64
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.0548,
+        "lo": -0.0799,
+        "hi": -0.0329
+      },
+      "cand_minus_rules_reward": {
+        "mean": -0.0621,
+        "lo": -0.0943,
+        "hi": -0.0311
+      },
+      "cand_minus_bc_survival": {
+        "mean": -0.046,
+        "lo": -0.063,
+        "hi": -0.029
+      },
+      "cand_minus_rules_survival": {
+        "mean": -0.041,
+        "lo": -0.063,
+        "hi": -0.021
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.002,
+        "lo": -0.007,
+        "hi": 0.003
+      }
+    },
+    "rugrat": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.865,
+        "delivered": 0.765,
+        "delivered_value": 1116.04,
+        "reward": 0.7314,
+        "avg_hp": 67.86,
+        "avg_t": 44.08
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.65,
+        "delivered": 0.625,
+        "delivered_value": 994.74,
+        "reward": 0.2225,
+        "avg_hp": 55.92,
+        "avg_t": 36.59
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.593,
+        "delivered": 0.578,
+        "delivered_value": 932.85,
+        "reward": 0.0753,
+        "avg_hp": 52.65,
+        "avg_t": 34.81
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.5088,
+        "lo": 0.4273,
+        "hi": 0.5997
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.6561,
+        "lo": 0.5655,
+        "hi": 0.7446
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.215,
+        "lo": 0.186,
+        "hi": 0.246
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.272,
+        "lo": 0.242,
+        "hi": 0.304
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.14,
+        "lo": 0.109,
+        "hi": 0.171
+      }
+    },
+    "tick": {
+      "candidate": {
+        "n": 1000,
+        "survival": 1.0,
+        "delivered": 1.0,
+        "delivered_value": 1820.5,
+        "reward": 1.8186,
+        "avg_hp": 81.79,
+        "avg_t": 30.13
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.835,
+        "delivered": 0.835,
+        "delivered_value": 1493.8,
+        "reward": 1.2315,
+        "avg_hp": 76.56,
+        "avg_t": 24.75
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 1.0,
+        "delivered": 0.915,
+        "delivered_value": 1670.7,
+        "reward": 1.6777,
+        "avg_hp": 99.97,
+        "avg_t": 36.55
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.5871,
+        "lo": 0.5052,
+        "hi": 0.672
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.1409,
+        "lo": 0.0989,
+        "hi": 0.1838
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.165,
+        "lo": 0.143,
+        "hi": 0.188
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.165,
+        "lo": 0.142,
+        "hi": 0.188
+      }
+    },
+    "hard_mix_v10": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.324,
+        "delivered": 0.269,
+        "delivered_value": 465.2,
+        "reward": -0.9598,
+        "avg_hp": 24.8,
+        "avg_t": 29.39
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.303,
+        "delivered": 0.288,
+        "delivered_value": 474.87,
+        "reward": -0.929,
+        "avg_hp": 22.75,
+        "avg_t": 25.05
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.19,
+        "delivered": 0.126,
+        "delivered_value": 210.75,
+        "reward": -1.5148,
+        "avg_hp": 15.25,
+        "avg_t": 30.44
+      },
+      "cand_minus_bc_reward": {
+        "mean": -0.0308,
+        "lo": -0.0868,
+        "hi": 0.0234
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.555,
+        "lo": 0.4714,
+        "hi": 0.6464
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.021,
+        "lo": 0.0,
+        "hi": 0.041
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.134,
+        "lo": 0.109,
+        "hi": 0.16
+      },
+      "cand_minus_bc_delivered": {
+        "mean": -0.019,
+        "lo": -0.036,
+        "hi": -0.002
+      }
+    },
+    "actual_map_roster": {
+      "candidate": {
+        "n": 1000,
+        "survival": 0.841,
+        "delivered": 0.673,
+        "delivered_value": 1180.2,
+        "reward": 0.7465,
+        "avg_hp": 68.5,
+        "avg_t": 40.57
+      },
+      "bc": {
+        "n": 1000,
+        "survival": 0.755,
+        "delivered": 0.641,
+        "delivered_value": 1129.4,
+        "reward": 0.5751,
+        "avg_hp": 65.57,
+        "avg_t": 36.76
+      },
+      "rules": {
+        "n": 1000,
+        "survival": 0.581,
+        "delivered": 0.47,
+        "delivered_value": 820.9,
+        "reward": -0.096,
+        "avg_hp": 51.52,
+        "avg_t": 39.85
+      },
+      "cand_minus_bc_reward": {
+        "mean": 0.1715,
+        "lo": 0.1195,
+        "hi": 0.2256
+      },
+      "cand_minus_rules_reward": {
+        "mean": 0.8425,
+        "lo": 0.7485,
+        "hi": 0.9345
+      },
+      "cand_minus_bc_survival": {
+        "mean": 0.086,
+        "lo": 0.06,
+        "hi": 0.111
+      },
+      "cand_minus_rules_survival": {
+        "mean": 0.26,
+        "lo": 0.229,
+        "hi": 0.29
+      },
+      "cand_minus_bc_delivered": {
+        "mean": 0.032,
+        "lo": 0.018,
+        "hi": 0.045
+      }
+    }
+  },
+  "aggregate": {
+    "cand_minus_bc_reward": {
+      "mean": 0.1507,
+      "scenarios_candidate_better": 4
+    },
+    "cand_minus_bc_survival": {
+      "mean": 0.0501,
+      "worst_scenario": -0.057
+    },
+    "cand_minus_rules_reward": {
+      "mean": 0.3248,
+      "scenarios_candidate_better": 7
+    },
+    "cand_minus_rules_survival": {
+      "mean": 0.0848,
+      "worst_scenario": -0.041
+    }
+  },
+  "gate": {
+    "pass": false,
+    "checks": [
+      {
+        "name": "scenario_sets_match",
+        "pass": true,
+        "detail": "8 scenarios"
+      },
+      {
+        "name": "delivered_rate_beats_bc_and_rules",
+        "pass": true,
+        "detail": "candidate 0.583 vs BC 0.541 vs rules 0.487"
+      },
+      {
+        "name": "reward_beats_bc_and_rules",
+        "pass": true,
+        "detail": "candidate 0.272 vs BC 0.121 vs rules -0.053"
+      },
+      {
+        "name": "no_scenario_survival_more_than_2pts_worse",
+        "pass": false,
+        "detail": "worst survival drop vs BC/rules 5.7 pts (limit 2); min n=1000"
+      },
+      {
+        "name": "held_out_maps_available",
+        "pass": true,
+        "detail": "requires held-out map evaluation, not only held-out seeds"
+      },
+      {
+        "name": "live_log_parity_ok",
+        "pass": false,
+        "detail": "parity replay thresholds must pass and C# schema must match"
+      },
+      {
+        "name": "shadow_reviewed",
+        "pass": false,
+        "detail": "shadow-mode disagreements reviewed by enemy type"
+      }
+    ],
+    "reasons": [
+      "no_scenario_survival_more_than_2pts_worse: worst survival drop vs BC/rules 5.7 pts (limit 2); min n=1000",
+      "live_log_parity_ok: parity replay thresholds must pass and C# schema must match",
+      "shadow_reviewed: shadow-mode disagreements reviewed by enemy type"
+    ]
+  },
+  "notes": [
+    "Paired seeds are identical across candidate, BC and rules for every scenario.",
+    "Gate requires 1000 paired episodes/scenario, 5+ held-out maps, live-log parity and shadow review; a pilot below that always fails closed.",
+    "Bootstrap CIs resample per-episode paired differences (2000 resamples, fixed RNG seed)."
+  ]
+}
