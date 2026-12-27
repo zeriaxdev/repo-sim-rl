@@ -1,6 +1,6 @@
 # Live C# adapter spec (44-feature schema v2 + mechanics mask)
 
-Handoff for porting the v7 candidate into the live RepoBot `NeuralDecision` layer (repo-telemetry, **not edited by this repo**). The Python reference is `tools/sim_repo.py` (`FEATURE_NAMES`, `ENEMIES`, `CLASS_COVER`, `CLASS_LOOKUNDER`, `rank_threats`, `danger_score`, `is_chasing`, `features`, `veto`) and `tools/train_rl_sim.py` (`RLPolicy._mask_for`, `_probs`, `choose`). Acceptance fixtures: `docs/feature_parity_fixtures.json` (39 single-state cases + 4 multi-decision sequences).
+**Status 2026-12-27: ported, shadow only** — `repo-telemetry/bot/RepoBot/RepoSimPolicyV2.cs` (features, mask, ranking, loader) and `ShadowPolicy.cs` (live inputs + logger). No v2 control path exists. The v1 `NeuralDecision` path is unchanged and separate. The Python reference is `tools/sim_repo.py` (`FEATURE_NAMES`, `ENEMIES`, `CLASS_COVER`, `CLASS_LOOKUNDER`, `rank_threats`, `danger_score`, `is_chasing`, `features`, `veto`) and `tools/train_rl_sim.py` (`RLPolicy._mask_for`, `_probs`, `choose`). Acceptance fixtures: `docs/feature_parity_fixtures.json` (127 cases + 6 sequences / 97 steps) and `docs/feature_parity_v12_candidate.json`. The first file's logits come from `decision_policy.json`, a v1/28 net padded with zeros, so it never exercises v12 weights or weights on features 28-43. The second scores the real v12 candidate on the same inputs plus 712 random and threshold-boundary inputs, 200 threat rankings, enemy names and state flags.
 
 ## 1. Policy file loading
 
@@ -25,8 +25,8 @@ Schema: `repo.decision_option_policy.v2`, `feature_schema_version: 2`, `feature_
 
 Enemy aliases/classes:
 - `ENEMY_ALIASES` in `sim_repo.py` (e.g. Snatcher/Pony, Trudge/Slow Walker, etc.).
-- `CLASS_COVER = {headman, huntsman, snatcher, cleanup, bella}`
-- `CLASS_LOOKUNDER = {trudge, robe}`
+- `CLASS_COVER = {headman, huntsman, snatcher, cleanup, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`
+- `CLASS_LOOKUNDER = {trudge, robe, reaper}`
 - `ENEMIES` spec fields (explosive/ranged/notice/rng/lookunder/drop/cover/slow) are the lab approximations from `docs/ENEMIES.md`; mark prefab-unknown constants APPROX as in Python.
 
 ## 3. Ordered 44 features (exact formulas)
@@ -108,10 +108,30 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 - Option execution semantics in sim (must match live port before canary): CONTINUE/GRAB_THROW walks to extraction or re-grabs dropped loot; CROUCH_FREEZE stationary crouch; MOVE_TO_COVER moves to `nearest_cover`; FLEE drops held loot for drop-class enemies and moves away; GRAB_THROW on gnome within 2.35 m while empty-handed removes it; extraction activates at <=1.3 m carrying and runs Warning 3 s → Extracting 5 s.
 - Prefab-unknown constants in `ENEMIES`/speed/vision are APPROX from `docs/ENEMIES.md`; keep same values or mark differences explicitly.
 
-## 6. Acceptance before shadow/canary
+## 6. Live inputs (`ShadowPolicy.cs`)
 
-1. Load `docs/feature_parity_fixtures.json` (v12: 127 cases across 31 enemy types + 6 sequences / 97 steps); replay all:
-   - features within `1e-4` on every case/step; mask 100% equal; logits within `1e-4`; probs/action match.
-2. Recompute the same cases in Python via `tools/live_parity.py` and compare live C# shadow logs (checked/matched/mismatched must be 0 mismatches, max logit err < 1e-4).
-3. `tools/shadow_manifest.py --require-ready` must exit 0 (currently exits 1 because C# is v1/28).
-4. Then shadow mode + canary per `docs/PROMOTION_GATE.md`; no automatic promotion.
+Scan every 0.1 s, decide every 0.35 s, only while the bot is driving and a threat is ranked. Everything is read-only.
+
+| Input | Live source | Match with the simulator |
+|---|---|---|
+| Enemy state flags | `currentState` of the enemy's own component (`Enemy.CurrentState` for Headman), mapped by `RepoSimV2.StateTable` | Exact for the 17 ported enemies. Any other state uses a name heuristic, **APPROX**, logged as `state_known: false` |
+| LOS, `unseen_t` | Ray from `EnemyVision.VisionTransform` to `PlayerVisionTarget.VisionTransform`, the game's own mask, triggers ignored | Same rule as `EnemyVision.cs`, minus its 1 cm overlap test |
+| `on_screen` | `EnemyOnScreen.OnScreenLocal` | The game's value; the simulator's 45° half-FOV is APPROX |
+| `closing`, `state_t`, player `speed` | Differences between scans | Same formulas; real scan steps are 0.1 s or slightly longer |
+| Distances | Horizontal x/z | Height is ignored, so another floor looks close. Review rows by `delta_y` |
+| `wall_min` | `NavMesh.Raycast` along world x/z, rounded up to 0.5 m | **APPROX** |
+| `cover_available` | NavMesh points within 7 m, at most 0.5 m from an edge, hidden from the enemy eye | **APPROX**: 1 m grid, 48 rays (`cover_capped`) |
+| `extraction_active`, `extraction_t` | `ExtractionPoint` state `Warning` or `Extracting` and its `stateTimer` | Same meaning. The game's `Active` state is not active here |
+| `ext_dist` | Straight line to that point, else to the bot's target point, else 30 m (`extraction_found`) | Same formula |
+| `loot_dist` | Last valuable carried, until regrabbed, stowed, extracted or destroyed | **APPROX** |
+
+Known gaps: real "Bella" is `EnemyTricycle`, but the simulator models that name with the `EnemyBeamer` (Clown) state machine, so its flags are heuristic. Stunned enemies are skipped as in the live bot; the simulator has no stun. Option execution (section 5) is not ported, because nothing executes the candidate.
+
+`live_final` is what the bot did that frame: Hide → MOVE_TO_COVER, GnomeThrow → GRAB_THROW, Flee → FLEE, stationary crouch → CROUCH_FREEZE, anything else → CONTINUE. `live_raw`, `live_net_final` and `veto_reason` are set only on frames where the v1 net ran.
+
+## 7. Acceptance before shadow/canary
+
+1. **Done offline.** `cd ~/src/repo-telemetry/bot/tests/RepoBot.Tests && dotnet run -c Release -- ~/src/repo-sim-rl "/Applications/R.E.P.O.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll"` compiles the bot's own `RepoSimPolicyV2.cs`. Features, logits within `1e-4`, probs within `1e-5`, mask and action 100%. It also checks that every field and state name read by reflection exists in the installed game. `tools/test_parity.py` runs it when the bot and game are present.
+2. **Done offline.** `python tools/shadow_manifest.py --require-ready` exits 0. That means eligible for shadow, not control.
+3. **Open.** Play with `AI/EnableShadowPolicy = true`, then run `python tools/live_parity.py --write`. Replay from raw input and from features must show 0 mismatches.
+4. **Open.** Shadow review, then canary, per `docs/PROMOTION_GATE.md`; no automatic promotion.

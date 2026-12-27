@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import live_parity as LP  # noqa: E402
 import sim_repo as S  # noqa: E402
 
-DEFAULT_POLICY = ROOT / "data" / "rl_runs" / "server_v7" / "best_policy.json"
+DEFAULT_POLICY = LP.DEFAULT_POLICY
 DEFAULT_OUT = ROOT / "docs" / "shadow_candidate_manifest.json"
 
 
@@ -71,7 +71,7 @@ def build_manifest(policy_path, canary_enemy=None, expires_at=None, cs_file=LP.D
         "shadow": {
             "log_path": "~/src/repo-telemetry/data/bot_shadow_decisions.jsonl",
             "log_schema_doc": "docs/PROMOTION_GATE.md#2-shadow-mode-no-control",
-            "fixture_file": "docs/feature_parity_fixtures.json",
+            "fixture_file": "docs/feature_parity_v12_candidate.json",
         },
         "canary_template": {
             "enabled": False,

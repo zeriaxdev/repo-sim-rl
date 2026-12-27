@@ -10,14 +10,19 @@ the live integration work).
 
 Usage:
   python tools/feature_parity_fixtures.py --out docs/feature_parity_fixtures.json
+  # Same inputs scored by a real v2 candidate, plus ranking/naming/state cases:
+  python tools/feature_parity_fixtures.py --rescore data/candidates/server_v12_best_e24ec35f.json \
+      --out docs/feature_parity_v12_candidate.json
 """
 from __future__ import annotations
 
 import argparse
+import ast
 import datetime as dt
 import hashlib
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -258,12 +263,129 @@ def build_fixtures(policy_path=None, max_cases=160):
     }
 
 
+# Simulator state machine -> the game component whose currentState it ports.
+SM_COMPONENTS = {
+    "RobeSM": "EnemyRobe", "HunterSM": "EnemyHunter", "BombThrowerSM": "EnemyBombThrower",
+    "BeamerSM": "EnemyBeamer", "HeadmanSM": "Enemy", "SnatcherSM": "EnemySnatcher",
+    "AnimalSM": "EnemyAnimal", "RunnerSM": "EnemyRunner", "ValuableThrowerSM": "EnemyValuableThrower",
+    "SlowMouthSM": "EnemySlowMouth", "DuckSM": "EnemyDuck", "TickSM": "EnemyTick",
+    "ThinManSM": "EnemyThinMan", "CeilingEyeSM": "EnemyCeilingEye", "OoglySM": "EnemyOogly",
+}
+
+
+def state_flag_sets():
+    """Read `self.<flag> = s in (...)` straight from the simulator source."""
+    out = {}
+    for name in ("repo_enemies_extra.py", "repo_enemies_new.py"):
+        for cls in ast.parse((ROOT / "tools" / name).read_text()).body:
+            if not isinstance(cls, ast.ClassDef) or cls.name not in SM_COMPONENTS:
+                continue
+            flags = {"alerted": [], "aiming": [], "investigating": []}
+            for node in ast.walk(cls):
+                if not (isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Attribute)
+                        and node.targets[0].attr in flags and isinstance(node.value, ast.Compare)):
+                    continue
+                v = ast.literal_eval(node.value.comparators[0])
+                flags[node.targets[0].attr] = sorted([v] if isinstance(v, str) else v)
+            out[SM_COMPONENTS[cls.name]] = flags
+    missing = set(SM_COMPONENTS.values()) - set(out)
+    if missing:
+        raise ValueError(f"no state flags found for {sorted(missing)}")
+    return out
+
+
+def ranking_cases(n=200, seed=12):
+    rng = random.Random(seed)
+    states = ["Roam", "Chase", "Investigate", "Sneak", "Leave", "LeaveStart", "Attack", ""]
+    out = []
+    for _ in range(n):
+        enemies = [{"type": rng.choice(list(S.ENEMIES)), "x": rng.uniform(-14, 14), "z": rng.uniform(-14, 14),
+                    "alerted": rng.random() < 0.4, "aiming": rng.random() < 0.2, "state": rng.choice(states)}
+                   for _ in range(rng.randint(1, 6))]
+        los = [rng.random() < 0.5 for _ in enemies]
+        seen = {(e["x"], e["z"]): v for e, v in zip(enemies, los)}
+        ranked = S.rank_threats(enemies, 0.0, 0.0, lambda _x, _z, ex, ez: seen[(ex, ez)])
+        out.append({"enemies": enemies, "los": los,
+                    "order": [next(i for i, e in enumerate(enemies) if e is r) for r, _d in ranked]})
+    return out
+
+
+def random_inputs(per_type=10, seed=12):
+    """Mask/feature branch coverage the episode fixtures miss: random states plus
+    distances just inside and outside every threshold used by S.veto."""
+    rng = random.Random(seed)
+    r = lambda a, b: round(rng.uniform(a, b), 3)
+    flip = lambda p=0.5: rng.random() < p
+
+    def enemy(typ, d):
+        a = r(-math.pi, math.pi)
+        return {"type": typ, "x": d * math.sin(a), "z": d * math.cos(a), "alerted": flip(),
+                "aiming": flip(0.3), "state": rng.choice(["Roam", "Chase", "Investigate", "Sneak", "Leave"]),
+                "heading": r(-math.pi, math.pi), "unseen_t": r(0, 8), "state_t": r(0, 5), "closing": r(-1, 1),
+                "investigating": flip(0.3)}
+
+    for typ, spec in S.ENEMIES.items():
+        edges = {2.35, 2.5, 3.0, 7.5, max(4.0, spec["rng"] + 2.0), max(4.0, spec["rng"] + 1.5), spec["notice"]}
+        dists = [e + side for e in sorted(edges) for side in (-0.02, 0.02)]
+        dists += [r(0.2, 4.0 if k % 2 else 15.0) for k in range(per_type)]
+        for k, d in enumerate(dists):
+            active = flip(0.2)
+            yield f"rand-{typ}-{k}", {
+                "player_state": [0.0, 0.0, r(-math.pi, math.pi), r(1, 100), float(typ != "gnome" and flip()), r(0, 9000),
+                                 float(flip(0.3)), float(flip(0.3)), r(0, 9), r(0, 1)],
+                "enemy": enemy(typ, d),
+                "env": {"threat_count": rng.randint(0, 5), "wall_min": r(0, 1), "ext_dist": r(0, 60),
+                        "cover_available": flip(), "los": flip(), "on_screen": flip(),
+                        "loot_dist": r(0, 50) if flip(0.3) else None, "extraction_active": active,
+                        "extraction_t": r(0, 5) if active else 0.0,
+                        "second": enemy(rng.choice(list(S.ENEMIES)), r(0.2, 15.0)) if flip() else None}}
+
+
+def rescore(policy_path, base_path):
+    """Expected outputs of a real v2 policy on the frozen fixture inputs."""
+    policy_path = Path(policy_path)
+    raw = policy_path.read_bytes()
+    if json.loads(raw).get("feature_schema_version") != S.FEATURE_SCHEMA_VERSION:
+        raise ValueError(f"{policy_path}: --rescore needs a schema v2 policy")
+    policy = T.RLPolicy(path=policy_path)
+    policy.sample_mode = False
+    base = json.loads(Path(base_path).read_text())
+
+    def score(cid, inp):
+        c = expected_case(cid, "rescore", inp["player_state"], inp["enemy"], inp["env"], policy)
+        return {"id": cid, "input": inp, "expected": c["expected"]}
+
+    cases = [score(c["id"], c["input"]) for c in base["cases"]]
+    steps = [score(f"{sq['sequence_id']}@{st['t']}", st["input"]) for sq in base["sequences"] for st in sq["steps"]]
+    rand = [score(cid, inp) for cid, inp in random_inputs()]
+    names = list(S.ENEMY_ALIASES) + ["Bella", "Birthday Boy", "Heart Hugger", "Enemy - Head Grabber(Clone)",
+                                     "Enemy - Headman", "Dinosaur", "", "SHADOW CHILD"]
+    return {
+        "schema": "repo.feature_parity_candidate.v1",
+        "policy": {"path": str(policy_path.resolve().relative_to(ROOT)), "sha256": hashlib.sha256(raw).hexdigest()},
+        "feature_names": list(S.FEATURE_NAMES), "options": list(S.OPTIONS),
+        "tolerances": {"features": 1e-4, "logits": 1e-4, "probs": 1e-5},
+        "cases": cases, "sequence_steps": steps, "random_cases": rand,
+        "enemy_keys": {n: S.enemy_key(n) for n in names},
+        "rankings": ranking_cases(), "state_flags": state_flag_sets(),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--rescore", help="v2 policy to score on the inputs of --base")
+    ap.add_argument("--base", default=str(ROOT / "docs" / "feature_parity_fixtures.json"))
     ap.add_argument("--policy", default=str(ROOT / "data" / "decision_policy.json"))
     ap.add_argument("--out", default=str(ROOT / "docs" / "feature_parity_fixtures.json"))
     ap.add_argument("--max-cases", type=int, default=160)
     args = ap.parse_args()
+    if args.rescore:
+        doc = rescore(args.rescore, args.base)
+        Path(args.out).write_text(json.dumps(doc, separators=(",", ":")))
+        acts = [c["expected"]["action_name"] for c in doc["cases"] + doc["sequence_steps"] + doc["random_cases"]]
+        print(f"wrote {args.out}: {len(doc['cases'])} cases + {len(doc['sequence_steps'])} steps + {len(doc['random_cases'])} random, "
+              f"policy {doc['policy']['sha256'][:8]}, actions { {a: acts.count(a) for a in sorted(set(acts))} }")
+        return
     doc = build_fixtures(args.policy, args.max_cases)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

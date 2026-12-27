@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-27T16:45:58+02:00",
+  "generated_at": "2026-12-27T22:16:55+02:00",
   "status_ok": true,
   "status_fetched_at": "2026-12-27T16:45:58+02:00",
-  "status_error": null,
+  "status_error": "not fetched in this run; cached status reused",
   "status": {
     "worker_running": true,
     "worker_pid": 486579,
@@ -1407,6 +1407,11 @@
   },
   "recent_commits": [
     {
+      "hash": "1764036",
+      "date": "2026-12-27T16:45:58+02:00",
+      "subject": "gate: v12 best e24ec35f passes all numeric checks with stronger margin (reward +0.597, worst survival drop 1.1 pts); refresh experiments data"
+    },
+    {
       "hash": "c69bd65",
       "date": "2026-12-26T20:33:08+02:00",
       "subject": "docs: v12 full 21-scenario 1000-ep held-out gate numeric PASS (only live parity/shadow fail); refresh experiments data"
@@ -1440,11 +1445,6 @@
       "hash": "9164967",
       "date": "2026-12-25T22:38:06+02:00",
       "subject": "docs: v10 calibration/map/gate reports, C# spec update, 1000-ep held-out gate pilot (fail-closed), refresh experiments data"
-    },
-    {
-      "hash": "d12d814",
-      "date": "2026-12-25T22:31:15+02:00",
-      "subject": "v10: port 10 more enemy SMs, fail-safe unknown mapping, telemetry calibration, noise/loot/extraction mechanics, human-calibrated speeds, 18/5 map split"
     }
   ],
   "environment": [
@@ -1580,7 +1580,7 @@
     }
   ],
   "limitations": [
-    "Sim-only: candidate policies are not promoted to the live bot. Live C# accepts the 28-feature v1 schema; v5 uses 44 features (schema v2) and needs a matched C# feature adapter before shadow or canary testing.",
+    "Sim-only: candidate policies are not promoted to the live bot. The bot has a 44-feature adapter for shadow logging only (off by default, not yet run in the game). It cannot control the bot.",
     "Prefab-serialized values (speeds, vision distances, damage, hit frames) are APPROX; only script literals are 1:1. Constants are marked APPROX in source comments.",
     "Validation and held-out test use small fixed seed sets (reported with each policy version). Confidence intervals are wide and a 200-episode-per-scenario gate has not been run.",
     "The repository map is the Desert NavMesh dump. Local home-map dumps are harder and produce different eval scores; the evaluation map must be recorded with results.",
@@ -1590,7 +1590,7 @@
     "v12 changes the safety mask (Snatcher FLEE -> MOVE_TO_COVER when cover is reachable, grounded in Snatcher punch/kick ranges and cover counter-play), warm-starts from the v11 latest candidate, and relaxes the checkpoint survival guard from 1.0 to 1.5 SE (the 1000-episode held-out gate remains the honest promotion check). v12 scores are not comparable with v11.",
     "Honest evaluation: v11 saves Rules baseline alongside BC, best-checkpoint selection has a per-scenario survival guard vs BC/Rules, and periodic test_eval runs on the 5 held-out dumps (not training maps). Validation/test episodes default to 30/scenario on the server; 1000-episode held-out gate pilots remain the promotion criterion.",
     "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
-    "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; live C# still needs the v2 adapter before shadow/canary.",
+    "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; the v2 C# adapter is shadow-only and has not been run in the game.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."
   ]

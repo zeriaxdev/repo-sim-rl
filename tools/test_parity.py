@@ -153,6 +153,50 @@ def test_shadow_recompute_flags_mismatches():
         assert rc["max_logit_err"] < 1e-5
 
 
+def test_shadow_input_replay_and_canary_counts():
+    doc = json.loads((ROOT / "docs" / "feature_parity_v12_candidate.json").read_text())
+    path = ROOT / doc["policy"]["path"]
+    pol = T.RLPolicy(path=path); pol.sample_mode = False
+    rows = []
+    for i, c in enumerate(doc["cases"][:60]):
+        w = c["expected"]
+        rows.append({"enemy": "trudge", "session": "s", "round": i % 10, "map": f"m{i % 3}", "encounter_id": i,
+                     "policy_sha256": doc["policy"]["sha256"], "input": c["input"], "features": w["features"],
+                     "mask": w["mask"], "logits": w["logits"], "candidate_masked": w["action"], "live_final": w["action"],
+                     "state_known": i != 0, "error": None})
+    with tempfile.TemporaryDirectory() as td:
+        log = Path(td) / "shadow.jsonl"
+
+        def run(rs):
+            log.write_text("\n".join(json.dumps(r) for r in rs))
+            return LP.analyze_shadow_log(log, pol, doc["policy"]["sha256"])
+        a = run(rows + [{"error": "boom"}])
+        assert a["input_replay"]["checked"] == 60 and a["input_replay"]["mismatched"] == 0, a["input_replay"]
+        assert a["recompute"]["matched"] == 60 and a["error_rows"] == 1 and a["malformed"] == 0
+        e = a["by_enemy"]["trudge"]
+        assert (e["encounters"], e["rounds"], e["maps"], e["unknown_state"]) == (60, 10, 3, 1) and e["enough_for_canary_review"]
+        assert run(rows[:40])["by_enemy"]["trudge"]["enough_for_canary_review"] is False
+        bad = json.loads(json.dumps(rows[:3]))
+        bad[0]["features"][0] += 0.01                     # wrong feature
+        bad[1]["mask"][0] = not bad[1]["mask"][0]         # wrong mask
+        bad[2]["policy_sha256"] = "0" * 64                # another policy's row is not compared
+        a = run(bad)
+        assert a["input_replay"]["mismatched"] == 2 and a["recompute"]["other_policy"] == 1 and a["recompute"]["checked"] == 2
+
+
+def test_live_bot_adapter_matches_candidate():
+    """The bot's own RepoSimPolicyV2.cs against the candidate, where the bot source and game are present."""
+    proj = LP.DEFAULT_CS.parent.parent / "tests" / "RepoBot.Tests"
+    game = Path("/Applications/R.E.P.O.app/Contents/Resources/Data/Managed/Assembly-CSharp.dll")
+    if not (shutil.which("dotnet") and proj.exists() and game.exists()):
+        print("   bot source, game or dotnet unavailable: skipping live adapter parity")
+        return
+    out = subprocess.run(["dotnet", "run", "--project", str(proj), "-c", "Release", "--", str(ROOT), str(game)],
+                         capture_output=True, text=True, timeout=180)
+    assert out.returncode == 0 and "failures=0" in out.stdout, out.stdout[-1500:] + out.stderr[-1000:]
+    assert LP.check_schema(LP.DEFAULT_POLICY)["accepted_by_live_cs"]
+
+
 def test_shadow_manifest_is_default_off_and_gate_checked():
     with tempfile.TemporaryDirectory() as td:
         pol = T.RLPolicy(); pol.sample_mode = False
@@ -162,7 +206,18 @@ def test_shadow_manifest_is_default_off_and_gate_checked():
         assert m["policy_schema"] == "repo.decision_option_policy.v2"
         assert m["canary_template"]["enabled"] is False
         assert m["promotion"]["automatic"] is False
+        old = Path(td) / "NeuralDecision.cs"
+        old.write_text('const int FeatureCount = 28; // "repo.decision_option_policy.v1"')
+        m = SM.build_manifest(pp, cs_file=old)
         assert m["eligible_for_shadow"] is False and m["reasons"]
+        # the shadow adapter next to it makes a v2 candidate eligible for shadow, never for control
+        adapter = Path(td) / LP.V2_ADAPTER
+        adapter.write_text('const string PolicySchema = "repo.decision_option_policy.v2"; const int SchemaVersion = 2; const int FeatureCount = 44;')
+        m = SM.build_manifest(pp, cs_file=old)
+        assert m["eligible_for_shadow"] is True and m["live_cs_gate"]["accepted_for"] == "shadow", m["reasons"]
+        assert m["canary_template"]["enabled"] is False and m["promotion"]["automatic"] is False
+        adapter.write_text(adapter.read_text().replace("44", "43"))
+        assert SM.build_manifest(pp, cs_file=old)["eligible_for_shadow"] is False
         try:
             SM.build_manifest(Path(td) / "missing.json")
             raise AssertionError("missing candidate should fail")

@@ -298,3 +298,11 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - v12 trained overnight to 328,384 eps / 5,131 batches, 0 restarts; base +0.3902, rules +0.1285, best val +0.5271 (291,200 eps, candidate `data/candidates/server_v12_best_e24ec35f.json`), heldout test +0.5573.
 - Full 21-scenario × 1000 × 5-heldout gate (`docs/gate_eval_v12_best_report.md`): delivered 0.672 vs BC 0.652 / rules 0.562; reward +0.597 vs BC +0.512 / rules +0.217; worst survival drop 1.1 pts (limit 2); held-out 5/5. All numeric checks PASS; 15/21 scenarios better reward than BC, 19/21 vs Rules; Oogly is only notable negative (reward -0.052, survival -1.1 pts).
 - Still FAIL only `live_log_parity_ok` (live C# v1/28 schema; needs v2 adapter) and `shadow_reviewed` (live shadow logger/review/canary). No live bot changes.
+
+## Update 2026-12-27 22:20 EET — C# v2 adapter + shadow logger in RepoBot (offline only)
+- repo-telemetry (not a git repo; source snapshot `bot/RepoBot-src-20261227.tar.gz`): new `RepoSimPolicyV2.cs` (44 features, v12 mask, ranking, loader), new `ShadowPolicy.cs` (logging only, `AI/EnableShadowPolicy` default false), small read-only hooks in `Plugin.cs` and `BotController.cs`, new `bot/tests/RepoBot.Tests`.
+- Parity against the real v12 candidate: 936 decisions + 224 frozen fixtures + 200 rankings, failures=0. The old fixtures' logits come from a zero-padded v1 net, so they could not test v12 weights; `docs/feature_parity_v12_candidate.json` does.
+- `live_parity.py` replays each shadow row from its raw input and counts encounters, rounds and maps per enemy. `shadow_manifest.py --require-ready` exits 0 (shadow only).
+- **Not verified:** anything on live game input. The new DLL is built but not installed, and no shadow row exists. `live_log_parity_ok` and `shadow_reviewed` still fail. Canary control is not built.
+- Finding, not changed: the game's "Bella" is `EnemyTricycle`; the simulator models that name with the Clown (`EnemyBeamer`) state machine.
+- Next: install with `bot/scripts/build_and_install.sh`, set `EnableShadowPolicy = true`, play, run `python tools/live_parity.py --write`.

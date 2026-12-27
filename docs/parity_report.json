@@ -1,7 +1,7 @@
 {
-  "generated_at": "2026-12-24T09:15:22+02:00",
+  "generated_at": "2026-12-27T22:16:55+02:00",
   "human_episodes_path": "/Users/zeriax/src/repo-telemetry/data/human_enemy_episodes.json",
-  "policy_path": "data/candidates/server_v7_best_b993e594.json",
+  "policy_path": "data/candidates/server_v12_best_e24ec35f.json",
   "policy_fallback_used": false,
   "parity": [
     {
@@ -28,25 +28,29 @@
       },
       "sim": {
         "episodes": 6,
-        "avg_speed": 2.094,
-        "crouch_frac": 0.0,
-        "sprint_frac": 0.0,
-        "stop_frac": 0.0,
-        "damaged_rate": 0.0,
-        "avg_duration": 21.6,
-        "avg_min_dist": 17.05,
-        "avg_first_alert": null,
-        "alerted_frac": 0.0,
+        "avg_speed": 3.199,
+        "crouch_frac": 0.013,
+        "sprint_frac": 0.46,
+        "stop_frac": 0.041,
+        "damaged_rate": 1.0,
+        "avg_duration": 15.183,
+        "avg_min_dist": 0.15,
+        "avg_first_alert": 5.75,
+        "alerted_frac": 0.64,
         "states": {
-          "idle": 0.798,
-          "roam": 0.111,
-          "spawn": 0.091
+          "chase": 0.574,
+          "idle": 0.229,
+          "spawn": 0.129,
+          "chasebegin": 0.066,
+          "roam": 0.002
         }
       },
       "flags": [
-        "speed gap 0.79 vs 2.09 m/s",
-        "crouch gap 0.86 vs 0.00",
-        "min-distance gap 6.1 vs 17.1 m"
+        "speed gap 0.79 vs 3.20 m/s",
+        "crouch gap 0.86 vs 0.01",
+        "sprint gap 0.08 vs 0.46",
+        "damage-rate gap 0.00 vs 1.00",
+        "min-distance gap 6.1 vs 0.1 m"
       ]
     },
     {
@@ -191,33 +195,53 @@
     "reason": "shadow log not found: /Users/zeriax/src/repo-telemetry/data/bot_shadow_decisions.jsonl"
   },
   "schema": {
-    "policy_path": "data/candidates/server_v7_best_b993e594.json",
+    "policy_path": "data/candidates/server_v12_best_e24ec35f.json",
     "policy_loaded": true,
-    "accepted_by_live_cs": false,
-    "reasons": [
-      "schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1",
-      "feature count 44 != live C# FeatureCount 28",
-      "feature schema version 2 needs live C# adapter"
-    ],
+    "accepted_by_live_cs": true,
+    "reasons": [],
     "schema": "repo.decision_option_policy.v2",
     "feature_schema_version": 2,
     "feature_count": 44,
-    "cs_feature_count": 28,
-    "cs_schema_v1_only": true
+    "accepted_for": "shadow",
+    "cs_feature_count": 44,
+    "cs_schema_v1_only": false
   },
   "fixtures": {
     "available": true,
-    "cases": 39,
-    "sequences": 4,
+    "cases": 127,
+    "sequences": 6,
     "enemy_types": [
+      "animal",
+      "banger",
       "bella",
+      "birthday",
+      "bowtie",
       "cleanup",
+      "duck",
+      "elsa",
+      "gambit",
       "gnome",
+      "headgrab",
       "headman",
+      "heart",
+      "hidden",
       "huntsman",
+      "loom",
+      "mentalist",
+      "oogly",
+      "peeper",
+      "reaper",
       "robe",
+      "rugrat",
+      "shadow",
       "snatcher",
-      "trudge"
+      "spewer",
+      "tick",
+      "trudge",
+      "tumbler",
+      "unknown",
+      "upscream",
+      "virus"
     ],
     "path": "docs/feature_parity_fixtures.json"
   },
@@ -226,9 +250,9 @@
     "parity_ok": false,
     "shadow_reviewed": false,
     "reasons": [
-      "live C# schema mismatch: schema repo.decision_option_policy.v2 != live repo.decision_option_policy.v1; feature count 44 != live C# FeatureCount 28; feature schema version 2 needs live C# adapter",
+      "bot source accepts this policy for shadow",
       "shadow log not yet collected",
-      "no held-out map eval yet (only maps/desert.json)"
+      "held-out dumps are scored by tools/gate_eval.py, not by this report"
     ]
   },
   "method_notes": [

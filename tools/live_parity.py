@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import hashlib
 import json
 import math
 import os
@@ -31,7 +32,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 DEFAULT_HUMAN = Path.home() / "src" / "repo-telemetry" / "data" / "human_enemy_episodes.json"
 DEFAULT_SHADOW = Path.home() / "src" / "repo-telemetry" / "data" / "bot_shadow_decisions.jsonl"
 DEFAULT_CS = Path.home() / "src" / "repo-telemetry" / "bot" / "RepoBot" / "NeuralDecision.cs"
-DEFAULT_POLICY = ROOT / "data" / "rl_runs" / "server_v7" / "best_policy.json"
+V2_ADAPTER = "RepoSimPolicyV2.cs"  # shadow-only v2 adapter, next to NeuralDecision.cs
+DEFAULT_POLICY = ROOT / "data" / "candidates" / "server_v12_best_e24ec35f.json"
 FALLBACK_POLICY = ROOT / "data" / "decision_policy.json"
 
 # Human episode enemy label -> simulator scenario key (only ported enemies)
@@ -43,6 +45,8 @@ ENEMY_SCENARIOS = {
     "Cleanup Crew": "cleanup",
     "Gnome": "gnomes",
 }
+# Minimum shadow evidence for one canary enemy (docs/PROMOTION_GATE.md section 2)
+MIN_ENCOUNTERS, MIN_ROUNDS, MIN_MAPS = 50, 10, 3
 ACTION_OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
 
 
@@ -159,12 +163,25 @@ def _pick(obj, keys):
     return None
 
 
-def analyze_shadow_log(path, policy=None):
+def replay_input(inp, policy):
+    """Features and mask the simulator computes from a row's raw logged input."""
+    import sim_repo as S
+    st, en, env = inp["player_state"], inp["enemy"], inp["env"]
+    f = [float(v) for v in S.features(st, en, env)]
+    return f, [bool(v) for v in policy._mask_for(en, st, env, math.hypot(en["x"] - st[0], en["z"] - st[1]))]
+
+
+def analyze_shadow_log(path, policy=None, policy_sha=None):
     path = Path(path).expanduser()
     if not path.exists():
         return {"available": False, "reason": f"shadow log not found: {path}"}
     total = agree = bad = 0
-    by_enemy = collections.defaultdict(lambda: {"total": 0, "agree": 0, "disagree": collections.Counter()})
+    by_enemy = collections.defaultdict(lambda: {"total": 0, "agree": 0, "risky": 0, "unknown_state": 0,
+                                                "disagree": collections.Counter(), "encounters": set(),
+                                                "rounds": set(), "maps": set()})
+    error_rows = 0
+    in_checked = in_mismatch = 0
+    in_max_err = 0.0
     pairs = collections.Counter()
     risky = 0
     rec_checked = rec_matched = rec_mismatch = 0
@@ -179,6 +196,12 @@ def analyze_shadow_log(path, policy=None):
             rec = json.loads(line)
         except Exception:
             bad += 1
+            continue
+        if not isinstance(rec, dict):
+            bad += 1
+            continue
+        if rec.get("error"):
+            error_rows += 1
             continue
         data = rec.get("data") if isinstance(rec.get("data"), dict) else {}
         live = _pick(rec, ("live", "final", "live_option", "live_final"))
@@ -204,7 +227,20 @@ def analyze_shadow_log(path, policy=None):
         mask = _pick(rec, ("mask", "veto_mask"))
         if mask is None:
             mask = _pick(data, ("mask", "veto_mask"))
-        if policy is not None and isinstance(feats, list):
+        same_policy = not (policy_sha and rec.get("policy_sha256") and rec["policy_sha256"] != policy_sha)
+        if not same_policy:
+            rec_policy_mismatch += 1
+        if policy is not None and isinstance(rec.get("input"), dict):
+            in_checked += 1
+            try:
+                want_f, want_m = replay_input(rec["input"], policy)
+                err = max(abs(a - float(b)) for a, b in zip(want_f, feats))
+                in_max_err = max(in_max_err, err)
+                if len(feats) != len(want_f) or not err <= 1e-4 or [bool(v) for v in mask] != want_m:
+                    in_mismatch += 1
+            except Exception:
+                in_mismatch += 1
+        if policy is not None and same_policy and isinstance(feats, list):
             if len(feats) != len(policy.mean):
                 rec_feat_bad += 1
             else:
@@ -236,6 +272,12 @@ def analyze_shadow_log(path, policy=None):
                         rec_mismatch += 1
         by = by_enemy[str(enemy)]
         by["total"] += 1
+        by["unknown_state"] += rec.get("state_known") is False
+        if rec.get("encounter_id") is not None:
+            rnd = (rec.get("session"), rec.get("round"))
+            by["encounters"].add(rnd + (rec["encounter_id"],))
+            by["rounds"].add(rnd)
+            by["maps"].add(rec.get("map"))
         if live_n == cand_n:
             agree += 1
             by["agree"] += 1
@@ -245,21 +287,26 @@ def analyze_shadow_log(path, policy=None):
             # Candidate choosing CONTINUE while live chose a defensive option is risky.
             if cand_n == "CONTINUE" and live_n != "CONTINUE":
                 risky += 1
+                by["risky"] += 1
     if not total:
-        return {"available": False, "reason": f"no usable decisions in {path}", "malformed": bad}
+        return {"available": False, "reason": f"no usable decisions in {path}", "malformed": bad,
+                "error_rows": error_rows}
     return {
         "available": True,
         "source": str(path),
         "total": total,
         "agreement_rate": round(agree / total, 4),
         "malformed": bad,
+        "error_rows": error_rows,
         "risky_continue": risky,
+        "input_replay": {"checked": in_checked, "mismatched": in_mismatch, "max_feature_err": round(in_max_err, 8)},
         "recompute": {
             "checked": rec_checked,
             "matched": rec_matched,
             "mismatched": rec_mismatch,
             "mask_missing": rec_mask_missing,
             "feature_length_mismatch": rec_feat_bad,
+            "other_policy": rec_policy_mismatch,
             "max_logit_err": round(rec_max_logit_err, 8),
         },
         "pairs": [{"live": a, "candidate": b, "count": c} for (a, b), c in pairs.most_common(12)],
@@ -267,6 +314,11 @@ def analyze_shadow_log(path, policy=None):
             k: {
                 "total": v["total"],
                 "agreement_rate": round(v["agree"] / max(1, v["total"]), 4),
+                "risky_continue": v["risky"],
+                "unknown_state": v["unknown_state"],
+                "encounters": len(v["encounters"]), "rounds": len(v["rounds"]), "maps": len(v["maps"]),
+                "enough_for_canary_review": (len(v["encounters"]) >= MIN_ENCOUNTERS and len(v["rounds"]) >= MIN_ROUNDS
+                                             and len(v["maps"]) >= MIN_MAPS),
                 "top_disagreements": [{"pair": p, "count": c} for p, c in v["disagree"].most_common(5)],
             } for k, v in sorted(by_enemy.items())
         },
@@ -287,6 +339,7 @@ def normalize_action(a):
 
 
 def check_schema(policy_path, cs_path=DEFAULT_CS):
+    """Does the bot source accept this policy? v2 means the shadow adapter only: no v2 control path exists."""
     policy_path = Path(policy_path)
     out = {"policy_path": str(policy_path), "policy_loaded": False, "accepted_by_live_cs": False, "reasons": []}
     try:
@@ -299,7 +352,18 @@ def check_schema(policy_path, cs_path=DEFAULT_CS):
         out["reasons"].append(f"policy not readable: {exc}")
         doc = {}
     cs = Path(cs_path)
-    if cs.exists():
+    adapter = cs.with_name(V2_ADAPTER)
+    v2 = out.get("schema") == "repo.decision_option_policy.v2" and adapter.exists()
+    want_schema, want_version = ("repo.decision_option_policy.v2", (2,)) if v2 else ("repo.decision_option_policy.v1", (None, 1))
+    out["accepted_for"] = "shadow" if v2 else "control"
+    if v2:
+        text = adapter.read_text(errors="replace")
+        m = re.search(r"\bFeatureCount\s*=\s*(\d+)", text)
+        out["cs_feature_count"] = int(m.group(1)) if m else None
+        out["cs_schema_v1_only"] = False
+        if want_schema not in text or not m or not re.search(r"\bSchemaVersion\s*=\s*2\b", text):
+            out["reasons"].append(f"{V2_ADAPTER} does not declare schema v2")
+    elif cs.exists():
         try:
             text = cs.read_text(errors="replace")
             m = re.search(r"FeatureCount\s*=\s*(\d+)", text)
@@ -311,11 +375,11 @@ def check_schema(policy_path, cs_path=DEFAULT_CS):
         out["cs_feature_count"] = None
         out["reasons"].append("live C# source not available in this environment")
     if out["policy_loaded"]:
-        if out.get("schema") != "repo.decision_option_policy.v1":
-            out["reasons"].append(f"schema {out.get('schema')} != live repo.decision_option_policy.v1")
+        if out.get("schema") != want_schema:
+            out["reasons"].append(f"schema {out.get('schema')} != live {want_schema}")
         if out.get("cs_feature_count") is not None and out.get("feature_count") != out["cs_feature_count"]:
             out["reasons"].append(f"feature count {out.get('feature_count')} != live C# FeatureCount {out['cs_feature_count']}")
-        if out.get("feature_schema_version") not in (None, 1):
+        if out.get("feature_schema_version") not in want_version:
             out["reasons"].append(f"feature schema version {out.get('feature_schema_version')} needs live C# adapter")
     out["accepted_by_live_cs"] = out["policy_loaded"] and not out["reasons"]
     return out
@@ -435,23 +499,17 @@ def build_report(args):
             s = simulate_scenario(scenario, policy, episodes=args.sim_episodes, seed_base=args.seed_base)
             results.append({"enemy": enemy, "scenario": scenario, "human": h, "sim": s,
                             "flags": parity_flags(h, s)})
-    shadow = analyze_shadow_log(args.shadow_log, policy)
+    shadow = analyze_shadow_log(args.shadow_log, policy, hashlib.sha256(policy_path.read_bytes()).hexdigest())
     schema = check_schema(policy_path, args.cs_file)
-    cs_gap = schema.get("cs_feature_count") is not None and (
-        schema.get("feature_count") != schema.get("cs_feature_count")
-        or schema.get("schema") != "repo.decision_option_policy.v1"
-    )
     gate = {
         "held_out_maps_available": False,
         "parity_ok": False,
         "shadow_reviewed": False,
         "reasons": [
-            ("v6 candidates use 44-feature schema v2; live C# accepts only 28-feature v1 until adapter is ported"
-             if fallback_used else
-             ("live C# schema mismatch: " + "; ".join(schema.get("reasons") or []) if cs_gap or not schema["accepted_by_live_cs"]
-              else "policy schema matches live C# v1 (but v6 candidates still need matched adapter)" if schema.get("feature_schema_version") not in (None, 1) else "policy schema matches live C# v1")),
+            (f"bot source accepts this policy for {schema['accepted_for']}" if schema["accepted_by_live_cs"]
+             else "bot source rejects this policy: " + "; ".join(schema["reasons"])),
             "shadow log not yet collected" if not shadow.get("available") else "shadow log collected; manual review still required",
-            "no held-out map eval yet (only maps/desert.json)",
+            "held-out dumps are scored by tools/gate_eval.py, not by this report",
         ],
     }
     fixtures_path = ROOT / "docs" / "feature_parity_fixtures.json"
@@ -489,7 +547,7 @@ def report_markdown(report):
     lines = ["# Live-log parity and promotion-gate report", "",
              f"Generated: {report['generated_at']}", "",
              f"- Human episodes: `{report['human_episodes_path']}`",
-             f"- Policy checked: `{report['policy_path']}`" + (" (candidate `server_v7/best_policy.json` not present locally; checked fallback BC policy)" if report.get("policy_fallback_used") else ""), "",
+             f"- Policy checked: `{report['policy_path']}`" + (" (candidate not present locally; checked fallback BC policy)" if report.get("policy_fallback_used") else ""), "",
              "## 1. Parity replay — human encounters vs simulator", "",
              "| Enemy | Scenario | Human n | Sim n | Speed H/S | Crouch H/S | Sprint H/S | Stop H/S | Damaged H/S | Min dist H/S | Flags |",
              "|---|---|---:|---:|---|---|---|---|---|---|---|"]
@@ -515,7 +573,7 @@ def report_markdown(report):
     sc = report["schema"]
     lines.append(f"- Policy schema: `{sc.get('schema')}` · feature_schema_version `{sc.get('feature_schema_version')}` · features `{sc.get('feature_count')}`")
     lines.append(f"- Live C# FeatureCount: `{sc.get('cs_feature_count')}`")
-    lines.append(f"- Accepted by live C#: **{'yes' if sc['accepted_by_live_cs'] else 'NO'}**")
+    lines.append(f"- Accepted by bot source: **{'yes, ' + sc['accepted_for'] + ' only' if sc['accepted_by_live_cs'] else 'NO'}**")
     if sc["reasons"]:
         lines.append("- Reasons: " + "; ".join(sc["reasons"]))
     fx = report.get("fixtures") or {}
@@ -526,15 +584,19 @@ def report_markdown(report):
     lines += ["", "## 3. Shadow decisions", ""]
     sh = report["shadow"]
     if sh.get("available"):
-        lines.append(f"- Total decisions: {sh['total']} · agreement **{sh['agreement_rate'] * 100:.1f}%** · risky candidate CONTINUE: {sh['risky_continue']} · malformed: {sh['malformed']}")
+        lines.append(f"- Total decisions: {sh['total']} · agreement **{sh['agreement_rate'] * 100:.1f}%** · risky candidate CONTINUE: {sh['risky_continue']} · malformed: {sh['malformed']} · error rows: {sh['error_rows']}")
+        ir = sh["input_replay"]
+        lines.append(f"- Replay from raw input: checked {ir['checked']} · feature/mask mismatches {ir['mismatched']} · max feature err {ir['max_feature_err']}")
         rc = sh.get("recompute") or {}
         if rc:
             lines.append(f"- Recompute from logged features+mask: checked {rc.get('checked', 0)} · matched {rc.get('matched', 0)} · mismatched {rc.get('mismatched', 0)} · mask missing {rc.get('mask_missing', 0)} · feature-length mismatch {rc.get('feature_length_mismatch', 0)} · max logit err {rc.get('max_logit_err', 0)}")
         for enemy, v in sh["by_enemy"].items():
             top = ", ".join(f"{d['pair']} x{d['count']}" for d in v["top_disagreements"]) or "none"
-            lines.append(f"- {enemy}: n={v['total']} agreement {v['agreement_rate'] * 100:.1f}% · disagreements: {top}")
+            lines.append(f"- {enemy}: n={v['total']} agreement {v['agreement_rate'] * 100:.1f}% · risky CONTINUE {v['risky_continue']} · "
+                         f"unknown state {v['unknown_state']} · encounters {v['encounters']}/{MIN_ENCOUNTERS}, rounds {v['rounds']}/{MIN_ROUNDS}, "
+                         f"maps {v['maps']}/{MIN_MAPS} · disagreements: {top}")
     else:
-        lines.append(f"- Unavailable: {sh.get('reason', 'no shadow log')}. Add a live shadow logger that writes `{DEFAULT_SHADOW}` (NDJSON: enemy, live, candidate, state, dist, features/mask hash). See `docs/PROMOTION_GATE.md`.")
+        lines.append(f"- Unavailable: {sh.get('reason', 'no shadow log')}. Turn on `AI/EnableShadowPolicy` in the RepoBot config and play. See `docs/PROMOTION_GATE.md`.")
     lines += ["", "## 4. Promotion gate status", "", "**No automatic promotion.** " + "; ".join(report["gate"]["reasons"]) + ".", "",
               "## 5. Method notes", ""]
     for n in report["method_notes"]:

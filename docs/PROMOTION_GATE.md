@@ -2,14 +2,15 @@
 
 No candidate is ever promoted automatically. The simulator produces **candidates only**; live `decision_policy.json` stays untouched unless a human reviews and copies a policy after every gate below passes.
 
-## Current blockers (2026-12-24)
+## Current blockers (2026-12-27)
 
 | Requirement | Status |
 |---|---|
-| Live C# feature parity | **Blocked** — live `NeuralDecision.cs` accepts only `repo.decision_option_policy.v1` with `FeatureCount = 28`; v5/v6 candidates use feature schema v2 with 44 features. Live C# must compute the same 44 features in the same order or reject mismatches. |
+| Live C# feature parity | **Offline parity done, live input unverified** — `RepoSimPolicyV2.cs` in the bot matches the v12 candidate on 936 decisions (`docs/feature_parity_v12_candidate.json`) and both frozen fixture sets. No row from a running game exists yet, so `live_log_parity_ok` stays false. |
 | Live-log parity replay | **Tooling added** — `tools/live_parity.py` (human_enemy_episodes summaries; only Headman ≥20 encounters, others `INSUFFICIENT`) and **`tools/human_track_parity.py`** (`docs/human_track_parity.md/.json`): aligns real metalport actions + 2 Hz entity snapshots over the last 200 MB window. Near-enemy frames: gnome 379, robe 130, huntsman 97, snatcher 89, cleanup 22 (insufficient); calibration gaps: human speed lower (1.14–2.06 vs sim 1.72–3.20 m/s) and human crouch much higher (0.37–0.92 vs sim ~0.0–0.26). Levels differ from Desert, so calibration only; full engine parity still needs exact 10 Hz position/LOS tracks. |
 | Stale speed bug | **Fixed in v7** — simulator now sets `speed = displacement / dt` each tick (previously CROUCH_FREEZE/loot-recovery kept stale speed, corrupting feature 19 and enemy `player_speed`). v7 re-evaluates the task; v6 scores are not comparable. |
-| Shadow logger | **Not implemented live** — no `bot_shadow_decisions.jsonl` exists yet. |
+| Shadow logger | **Built, never run in the game** — `ShadowPolicy.cs`, off by default (`AI/EnableShadowPolicy`), logging only. `shadow_reviewed` stays false. |
+| Canary control | **Not built on purpose** — the bot has no code path from the candidate to the controls. Port `tools/canary_gate.py` only after the shadow review. |
 | Held-out map evaluation | **Partial / FAILED numeric check** — added `eval_maps/desert_dump_20261223T160229Z.json` (alternate real Desert session dump: different nav/door snapshot, extraction (5,-12.5), 26 loot starts) and `gate_eval.py --map-dir`. 50 paired seeds/scenario (1500 eps, 46.8s) in `docs/gate_eval_heldout_dump_report.md`: candidate aggregate Δreward **-0.024 vs BC** (6/10 scenarios better), +0.016 vs rules; Δsurvival +0.040 vs BC (worst scenario -4 pts) / +0.062 vs rules. Candidate does **not** beat BC on the alternate dump; needs multi-dump/map training before promotion. Still same Desert level — no distinct held-out level yet. |
 | Training generalization | **v10** — 27 dumps audited; 4 partial dumps rejected (<95% extraction-reachable navmesh); 18 training dumps in `maps_train/`, 5 held-out dumps in `eval_maps/` (still same Desert level, no distinct held-out level). v10 adds 10 ported enemy state machines (17 total, ~94% telemetry instance coverage / ~97% map-dump presence), fail-safe unknown mapping, noise/extraction/loot mechanics, and human-calibrated player speeds. v10 gate pilots (1000 paired episodes/scenario, 5 held-out dumps, 8 scenarios):
   - v8 best candidate (`docs/gate_eval_v10_heldout_report.md`): **FAIL** — loses to BC (Δreward -0.055, 0/8 scenarios better).
@@ -32,7 +33,7 @@ No candidate is ever promoted automatically. The simulator produces **candidates
    - loot dropped/dist and extraction active/timer
 2. Bump the live C# accepted schema/feature count only after parity tests pass. The C# loader must reject unknown `feature_schema_version` / `feature_count`.
 3. Port `rank_threats`/`danger_score` + enemy alias/class tables, feature semantics (units, clipping, heading, `closing` time window, unseen/attack timers, extraction timer; feature 5 uses `alerted` while `t2_chasing` uses `is_chasing()`), exact `veto()` mask, masked argmax/all-masked→0, 0.35 s hold and reset rules, and option execution (cover choice, FLEE loot drops, CONTINUE loot recovery).
-4. Follow `docs/CSHARP_ADAPTER_SPEC.md` (exact policy loading, threat ranking, 44 feature formulas, veto mask order, 0.35 s hold and option execution). Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (39 single-state cases across all 8 enemy types + 4 multi-decision sequences of up to 20 steps each from hard_mix/mixed/cleanup/huntsman, with `t`/`dt`, raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick sequences include consecutive decision inputs to exercise timers/`closing`/0.35 s hold on the live adapter; the adapter must apply its own per-tick state updates between logged rows.
+4. Follow `docs/CSHARP_ADAPTER_SPEC.md` (exact policy loading, threat ranking, 44 feature formulas, veto mask order, 0.35 s hold and option execution). Replay Python-generated golden fixtures through Python and C#: `docs/feature_parity_fixtures.json` (127 single-state cases across 31 enemy types + 6 multi-decision sequences / 97 steps, with `t`/`dt`, raw state/enemy/env/second-threat inputs, expected 44 features, mechanics mask, logits/probs/action under `decision_policy.json`) with features within 1e-4 and 100% mask/action match. Regenerate with `python tools/feature_parity_fixtures.py`. Multi-tick sequences include consecutive decision inputs to exercise timers/`closing`/0.35 s hold on the live adapter; the adapter must apply its own per-tick state updates between logged rows.
 4. Run `python tools/live_parity.py --write` and review parity gaps. Required before shadow: schema gate accepted + no unexplained parity outlier.
 
 ### 1. Held-out simulator evaluation gate
@@ -50,7 +51,7 @@ The current v6 task starts at real valuable locations (13 spots, 20.5–75 m wal
 
 ### 2. Shadow mode (no control)
 
-Add a logger in the live bot (outside this repo; do not edit here) writing NDJSON to `~/src/repo-telemetry/data/bot_shadow_decisions.jsonl` whenever the live decision layer runs. Numeric action 0 (`CONTINUE`) is valid; parser uses explicit `is not None`.
+`ShadowPolicy.cs` in the live bot writes NDJSON to `~/src/repo-telemetry/data/bot_shadow_decisions.jsonl`, one row per 0.35 s decision while the bot drives and a threat is ranked. Turn it on with `EnableShadowPolicy = true` in the `[AI]` section of the RepoBot config. Numeric action 0 (`CONTINUE`) is valid; parser uses explicit `is not None`.
 
 | Group | Fields |
 |---|---|
@@ -59,10 +60,12 @@ Add a logger in the live bot (outside this repo; do not edit here) writing NDJSO
 | Inputs | `features[44], mask[5], primary_id, second_id, feature_age_ms` |
 | Outputs | `logits[5], candidate_raw, candidate_masked, live_raw, live_final, veto_reason` |
 | Health | `latency_us, error, dropped_records` |
+| Trust | `input` (raw state, enemy, env), `state_known, component, live_state, delta_y, nav_ok, extraction_found, cover_capped` |
 
 - Candidate is evaluated in shadow only; live action is never altered. Recompute mask, logits and action in Python from each logged row (`tools/live_parity.py` now does this when `features` + `mask` are present and reports checked/matched/mismatched/max-logit-error) to measure true C#↔Python agreement; raw feature hashes alone cannot show which feature differs.
 - Count **encounters**, not decisions: require 50+ encounters for the canary enemy across 10+ rounds and 3+ maps (one decision per 0.35 s means 100 decisions is only ~35 s of play).
-- Validate the schema/recompute pipeline in simulation first: `python tools/shadow_sim.py --episodes 1 --write` → `docs/shadow_sim_report.md/.json` + `docs/shadow_sim_sample.jsonl`. Latest run (candidate sha b993e594, live BC+veto, 188 decisions): agreement 83.5%, risky candidate CONTINUE 0, Python recompute matched 188/188 (max logit err 2.7e-6); snatcher 99.3% agreement (136 decisions), huntsman 37.5% (48 decisions, mostly live cover vs candidate FLEE); heuristic canary suggestion: snatcher (not promotion). Real live shadow logger still required.
+- Validate the schema/recompute pipeline in simulation first: `python tools/shadow_sim.py --episodes 1 --write` → `docs/shadow_sim_report.md/.json` + `docs/shadow_sim_sample.jsonl`. Latest run (candidate sha b993e594, live BC+veto, 188 decisions): agreement 83.5%, risky candidate CONTINUE 0, Python recompute matched 188/188 (max logit err 2.7e-6); snatcher 99.3% agreement (136 decisions), huntsman 37.5% (48 decisions, mostly live cover vs candidate FLEE); heuristic canary suggestion: snatcher (not promotion). 
+- The analyzer also recomputes features and mask from `input`, and reports encounters, rounds, maps, risky CONTINUE and unknown states per enemy.
 - Run and analyze live logs with `python tools/live_parity.py --shadow-log ~/src/repo-telemetry/data/bot_shadow_decisions.jsonl --write`.
 - Shadow safety: zero invalid actions; zero unexplained candidate `CONTINUE` during chase/attack when live chose a defensive action. Review disagreements by enemy type before canary.
 - Logging must fail-safe: shadow inference errors are swallowed/logged and never block live control.
@@ -89,11 +92,11 @@ cd ~/src/repo-sim-rl
 ~/src/repo-telemetry/.venv/bin/python tools/test_parity.py
 ```
 
-Shadow/canary manifest (never promotes, default-off enable template, requires live C# schema gate):
+Shadow/canary manifest (never promotes, default-off enable template, needs the bot's v2 adapter):
 
 ```bash
-python tools/shadow_manifest.py --policy data/rl_runs/server_v7/best_policy.json --out docs/shadow_candidate_manifest.json
-python tools/shadow_manifest.py --require-ready   # exits 1 until live C# adapter matches
+python tools/shadow_manifest.py --policy data/candidates/server_v12_best_e24ec35f.json --require-ready   # exit 0 = eligible for shadow only
+python tools/feature_parity_fixtures.py --rescore data/candidates/server_v12_best_e24ec35f.json --out docs/feature_parity_v12_candidate.json
 
 # Human raw telemetry track calibration (2Hz entities + fast actions):
 python tools/human_track_parity.py --max-mb 200 --write
