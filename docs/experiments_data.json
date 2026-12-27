@@ -1,40 +1,547 @@
 {
-  "generated_at": "2026-12-26T20:33:08+02:00",
+  "generated_at": "2026-12-27T16:45:58+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-26T20:33:08+02:00",
+  "status_fetched_at": "2026-12-27T16:45:58+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 483245,
+    "worker_pid": 486579,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 483247,
+    "showcase_pid": 486581,
     "showcase_restarts": 0,
-    "server_time": 1798309988.8533702,
+    "server_time": 1798382758.8460574,
     "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v12",
     "status": {
-      "updated": "2026-12-26T18:32:36",
+      "updated": "2026-12-27T14:45:37",
       "run": "/app/repo-sim-rl/data/rl_runs/server_v12",
-      "episodes": 256,
-      "batches": 4,
-      "elapsed_s": 130.5,
+      "episodes": 329792,
+      "batches": 5153,
+      "elapsed_s": 72551.5,
       "eval_version": 12,
       "eval_episodes": 30,
       "init_policy": "/app/repo-sim-rl/data/candidates/server_v12_init.json",
       "base_eval_mean": 0.3902,
       "rules_eval_mean": 0.1285,
-      "rl_start_eval_mean": 0.4916,
-      "best_eval_mean": 0.4916,
-      "last_eval_mean": null,
-      "eval": null,
-      "test_eval_mean": null,
-      "test_eval": null,
-      "eval_history": [],
+      "rl_start_eval_mean": 0.4383,
+      "best_eval_mean": 0.5271,
+      "last_eval_mean": 0.4442,
+      "eval": {
+        "trudge": {
+          "survival": 0.7,
+          "delivered": 0.567,
+          "reward": 0.362,
+          "avg_hp": 70.0,
+          "n": 30
+        },
+        "robe": {
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.167,
+          "avg_hp": 55.5,
+          "n": 30
+        },
+        "headman": {
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.454,
+          "avg_hp": 40.0,
+          "n": 30
+        },
+        "huntsman": {
+          "survival": 0.3,
+          "delivered": 0.3,
+          "reward": -0.823,
+          "avg_hp": 30.0,
+          "n": 30
+        },
+        "snatcher": {
+          "survival": 0.733,
+          "delivered": 0.467,
+          "reward": 0.09,
+          "avg_hp": 64.7,
+          "n": 30
+        },
+        "gnomes": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.789,
+          "avg_hp": 75.7,
+          "n": 30
+        },
+        "cleanup": {
+          "survival": 0.667,
+          "delivered": 0.667,
+          "reward": 0.555,
+          "avg_hp": 64.0,
+          "n": 30
+        },
+        "mixed": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.019,
+          "avg_hp": 43.7,
+          "n": 30
+        },
+        "hard_mix": {
+          "survival": 0.033,
+          "delivered": 0.033,
+          "reward": -1.902,
+          "avg_hp": 2.0,
+          "n": 30
+        },
+        "animal": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.584,
+          "avg_hp": 82.8,
+          "n": 30
+        },
+        "reaper": {
+          "survival": 1.0,
+          "delivered": 0.7,
+          "reward": 1.118,
+          "avg_hp": 96.3,
+          "n": 30
+        },
+        "rugrat": {
+          "survival": 0.7,
+          "delivered": 0.6,
+          "reward": 0.181,
+          "avg_hp": 56.5,
+          "n": 30
+        },
+        "spewer": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.888,
+          "avg_hp": 95.5,
+          "n": 30
+        },
+        "apex": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.093,
+          "avg_hp": 48.8,
+          "n": 30
+        },
+        "tick": {
+          "survival": 0.833,
+          "delivered": 0.833,
+          "reward": 1.194,
+          "avg_hp": 71.0,
+          "n": 30
+        },
+        "shadow_child": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.667,
+          "avg_hp": 51.7,
+          "n": 30
+        },
+        "peeper": {
+          "survival": 1.0,
+          "delivered": 0.933,
+          "reward": 1.719,
+          "avg_hp": 99.3,
+          "n": 30
+        },
+        "elsa": {
+          "survival": 0.367,
+          "delivered": 0.367,
+          "reward": -0.567,
+          "avg_hp": 36.7,
+          "n": 30
+        },
+        "oogly": {
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.249,
+          "avg_hp": 28.3,
+          "n": 30
+        },
+        "hard_mix_v10": {
+          "survival": 0.233,
+          "delivered": 0.2,
+          "reward": -1.249,
+          "avg_hp": 18.3,
+          "n": 30
+        },
+        "actual_map_roster": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.648,
+          "avg_hp": 93.3,
+          "n": 30
+        }
+      },
+      "test_eval_mean": 0.5573,
+      "test_eval": {
+        "trudge": {
+          "survival": 0.8,
+          "delivered": 0.567,
+          "reward": 0.585,
+          "avg_hp": 80.0,
+          "n": 30
+        },
+        "robe": {
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.224,
+          "avg_hp": 46.7,
+          "n": 30
+        },
+        "headman": {
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.461,
+          "avg_hp": 40.0,
+          "n": 30
+        },
+        "huntsman": {
+          "survival": 0.367,
+          "delivered": 0.367,
+          "reward": -0.565,
+          "avg_hp": 36.7,
+          "n": 30
+        },
+        "snatcher": {
+          "survival": 0.667,
+          "delivered": 0.5,
+          "reward": 0.113,
+          "avg_hp": 60.5,
+          "n": 30
+        },
+        "gnomes": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.533,
+          "avg_hp": 71.7,
+          "n": 30
+        },
+        "cleanup": {
+          "survival": 0.467,
+          "delivered": 0.433,
+          "reward": -0.306,
+          "avg_hp": 46.7,
+          "n": 30
+        },
+        "mixed": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.045,
+          "avg_hp": 48.7,
+          "n": 30
+        },
+        "hard_mix": {
+          "survival": 0.2,
+          "delivered": 0.167,
+          "reward": -1.375,
+          "avg_hp": 18.0,
+          "n": 30
+        },
+        "animal": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.587,
+          "avg_hp": 83.7,
+          "n": 30
+        },
+        "reaper": {
+          "survival": 1.0,
+          "delivered": 0.867,
+          "reward": 1.518,
+          "avg_hp": 97.0,
+          "n": 30
+        },
+        "rugrat": {
+          "survival": 0.867,
+          "delivered": 0.733,
+          "reward": 0.759,
+          "avg_hp": 73.0,
+          "n": 30
+        },
+        "spewer": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.896,
+          "avg_hp": 96.5,
+          "n": 30
+        },
+        "apex": {
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.215,
+          "avg_hp": 53.7,
+          "n": 30
+        },
+        "tick": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.841,
+          "avg_hp": 86.3,
+          "n": 30
+        },
+        "shadow_child": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.724,
+          "avg_hp": 61.7,
+          "n": 30
+        },
+        "peeper": {
+          "survival": 1.0,
+          "delivered": 0.967,
+          "reward": 1.801,
+          "avg_hp": 96.4,
+          "n": 30
+        },
+        "elsa": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.023,
+          "avg_hp": 47.3,
+          "n": 30
+        },
+        "oogly": {
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.085,
+          "avg_hp": 29.2,
+          "n": 30
+        },
+        "hard_mix_v10": {
+          "survival": 0.3,
+          "delivered": 0.3,
+          "reward": -0.999,
+          "avg_hp": 21.3,
+          "n": 30
+        },
+        "actual_map_roster": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.908,
+          "avg_hp": 98.3,
+          "n": 30
+        }
+      },
+      "eval_history": [
+        {
+          "batch": 4425,
+          "episodes": 283200,
+          "ts": "2026-12-27T11:55:53",
+          "val": 0.3893,
+          "test": null
+        },
+        {
+          "batch": 4450,
+          "episodes": 284800,
+          "ts": "2026-12-27T12:01:27",
+          "val": 0.4331,
+          "test": null
+        },
+        {
+          "batch": 4475,
+          "episodes": 286400,
+          "ts": "2026-12-27T12:06:33",
+          "val": 0.4303,
+          "test": null
+        },
+        {
+          "batch": 4500,
+          "episodes": 288000,
+          "ts": "2026-12-27T12:11:52",
+          "val": 0.3791,
+          "test": 0.6149
+        },
+        {
+          "batch": 4525,
+          "episodes": 289600,
+          "ts": "2026-12-27T12:18:57",
+          "val": 0.4615,
+          "test": null
+        },
+        {
+          "batch": 4550,
+          "episodes": 291200,
+          "ts": "2026-12-27T12:24:25",
+          "val": 0.5271,
+          "test": null
+        },
+        {
+          "batch": 4575,
+          "episodes": 292800,
+          "ts": "2026-12-27T12:29:43",
+          "val": 0.3842,
+          "test": null
+        },
+        {
+          "batch": 4600,
+          "episodes": 294400,
+          "ts": "2026-12-27T12:35:05",
+          "val": 0.4603,
+          "test": null
+        },
+        {
+          "batch": 4625,
+          "episodes": 296000,
+          "ts": "2026-12-27T12:40:35",
+          "val": 0.4806,
+          "test": 0.5946
+        },
+        {
+          "batch": 4650,
+          "episodes": 297600,
+          "ts": "2026-12-27T12:47:44",
+          "val": 0.4333,
+          "test": null
+        },
+        {
+          "batch": 4675,
+          "episodes": 299200,
+          "ts": "2026-12-27T12:52:51",
+          "val": 0.4918,
+          "test": null
+        },
+        {
+          "batch": 4700,
+          "episodes": 300800,
+          "ts": "2026-12-27T12:58:42",
+          "val": 0.3903,
+          "test": null
+        },
+        {
+          "batch": 4725,
+          "episodes": 302400,
+          "ts": "2026-12-27T13:04:11",
+          "val": 0.4478,
+          "test": null
+        },
+        {
+          "batch": 4750,
+          "episodes": 304000,
+          "ts": "2026-12-27T13:09:32",
+          "val": 0.3893,
+          "test": 0.5573
+        },
+        {
+          "batch": 4775,
+          "episodes": 305600,
+          "ts": "2026-12-27T13:16:53",
+          "val": 0.44,
+          "test": null
+        },
+        {
+          "batch": 4800,
+          "episodes": 307200,
+          "ts": "2026-12-27T13:22:56",
+          "val": 0.4655,
+          "test": null
+        },
+        {
+          "batch": 4825,
+          "episodes": 308800,
+          "ts": "2026-12-27T13:28:36",
+          "val": 0.4555,
+          "test": null
+        },
+        {
+          "batch": 4850,
+          "episodes": 310400,
+          "ts": "2026-12-27T13:34:20",
+          "val": 0.416,
+          "test": null
+        },
+        {
+          "batch": 4875,
+          "episodes": 312000,
+          "ts": "2026-12-27T13:39:37",
+          "val": 0.448,
+          "test": 0.538
+        },
+        {
+          "batch": 4900,
+          "episodes": 313600,
+          "ts": "2026-12-27T13:46:48",
+          "val": 0.4086,
+          "test": null
+        },
+        {
+          "batch": 4925,
+          "episodes": 315200,
+          "ts": "2026-12-27T13:52:22",
+          "val": 0.469,
+          "test": null
+        },
+        {
+          "batch": 4950,
+          "episodes": 316800,
+          "ts": "2026-12-27T13:57:46",
+          "val": 0.4669,
+          "test": null
+        },
+        {
+          "batch": 4975,
+          "episodes": 318400,
+          "ts": "2026-12-27T14:03:20",
+          "val": 0.4447,
+          "test": null
+        },
+        {
+          "batch": 5000,
+          "episodes": 320000,
+          "ts": "2026-12-27T14:08:34",
+          "val": 0.4696,
+          "test": 0.5241
+        },
+        {
+          "batch": 5025,
+          "episodes": 321600,
+          "ts": "2026-12-27T14:15:24",
+          "val": 0.4426,
+          "test": null
+        },
+        {
+          "batch": 5050,
+          "episodes": 323200,
+          "ts": "2026-12-27T14:20:34",
+          "val": 0.3879,
+          "test": null
+        },
+        {
+          "batch": 5075,
+          "episodes": 324800,
+          "ts": "2026-12-27T14:26:19",
+          "val": 0.465,
+          "test": null
+        },
+        {
+          "batch": 5100,
+          "episodes": 326400,
+          "ts": "2026-12-27T14:32:23",
+          "val": 0.4499,
+          "test": null
+        },
+        {
+          "batch": 5125,
+          "episodes": 328000,
+          "ts": "2026-12-27T14:38:01",
+          "val": 0.3578,
+          "test": 0.5573
+        },
+        {
+          "batch": 5150,
+          "episodes": 329600,
+          "ts": "2026-12-27T14:45:07",
+          "val": 0.4442,
+          "test": null
+        }
+      ],
       "eval_seed_base": 9100,
       "test_seed_base": 500000,
       "test_eval_maps": "eval_maps (5 held-out dumps)",
       "eval_guard_drop": 0.137,
-      "train_reward_ema": 0.1628,
+      "train_reward_ema": 0.4024,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -383,7 +890,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v12 real_map=Level - Desert base_eval=+0.390 rules_eval=+0.128 start_eval=+0.492\nbatch 1 eps 64 mean_r=+0.268 steps=2386 kl=0.0030 elapsed=90.7s\nbatch 5 eps 320 mean_r=+0.683 steps=1957 kl=0.0013 elapsed=141.8s\n",
+    "worker_log_tail": "9440 mean_r=+0.325 steps=2584 kl=0.0002 elapsed=68033.3s\nbatch 4840 eps 309760 mean_r=+0.099 steps=2692 kl=0.0034 elapsed=68102.2s\nbatch 4845 eps 310080 mean_r=+0.490 steps=2528 kl=0.0028 elapsed=68154.8s\nbatch 4850 eps 310400 mean_r=+0.282 steps=2439 kl=0.0058 elapsed=68208.9s\nEVAL batch 4850 mean=+0.416 (base +0.390, best +0.527) eps=310400\nbatch 4855 eps 310720 mean_r=+0.013 steps=2623 kl=0.0008 elapsed=68318.8s\nbatch 4860 eps 311040 mean_r=+0.265 steps=2155 kl=0.0071 elapsed=68369.4s\nbatch 4865 eps 311360 mean_r=+0.558 steps=2485 kl=0.0011 elapsed=68425.7s\nbatch 4870 eps 311680 mean_r=+0.130 steps=3136 kl=0.0012 elapsed=68478.9s\nbatch 4875 eps 312000 mean_r=+0.104 steps=2658 kl=0.0039 elapsed=68526.5s\nEVAL batch 4875 mean=+0.448 (base +0.390, best +0.527) eps=312000\nTEST batch 4875 mean=+0.538 (held-out dumps; not used for selection)\nbatch 4880 eps 312320 mean_r=+0.376 steps=2287 kl=0.0006 elapsed=68744.9s\nbatch 4885 eps 312640 mean_r=+0.306 steps=2759 kl=0.0019 elapsed=68801.6s\nbatch 4890 eps 312960 mean_r=+0.676 steps=2326 kl=0.0020 elapsed=68852.0s\nbatch 4895 eps 313280 mean_r=+0.848 steps=2425 kl=0.0043 elapsed=68902.5s\nbatch 4900 eps 313600 mean_r=+0.280 steps=2650 kl=0.0050 elapsed=68953.2s\nEVAL batch 4900 mean=+0.409 (base +0.390, best +0.527) eps=313600\nbatch 4905 eps 313920 mean_r=+0.577 steps=2533 kl=0.0044 elapsed=69074.1s\nbatch 4910 eps 314240 mean_r=+0.285 steps=2426 kl=0.0016 elapsed=69126.2s\nbatch 4915 eps 314560 mean_r=+0.389 steps=2046 kl=0.0021 elapsed=69177.7s\nbatch 4920 eps 314880 mean_r=+0.670 steps=2240 kl=0.0027 elapsed=69230.1s\nbatch 4925 eps 315200 mean_r=+0.597 steps=2809 kl=0.0023 elapsed=69285.3s\nEVAL batch 4925 mean=+0.469 (base +0.390, best +0.527) eps=315200\nbatch 4930 eps 315520 mean_r=+0.229 steps=2220 kl=0.0011 elapsed=69405.9s\nbatch 4935 eps 315840 mean_r=-0.206 steps=2455 kl=0.0043 elapsed=69454.5s\nbatch 4940 eps 316160 mean_r=+0.847 steps=1787 kl=0.0069 elapsed=69511.3s\nbatch 4945 eps 316480 mean_r=+0.674 steps=2295 kl=0.0022 elapsed=69560.7s\nbatch 4950 eps 316800 mean_r=+0.697 steps=2178 kl=0.0061 elapsed=69613.3s\nEVAL batch 4950 mean=+0.467 (base +0.390, best +0.527) eps=316800\nbatch 4955 eps 317120 mean_r=+0.769 steps=2055 kl=0.0000 elapsed=69738.1s\nbatch 4960 eps 317440 mean_r=+0.451 steps=2501 kl=0.0020 elapsed=69788.1s\nbatch 4965 eps 317760 mean_r=+0.335 steps=2179 kl=0.0101 elapsed=69833.4s\nbatch 4970 eps 318080 mean_r=+0.608 steps=2507 kl=0.0014 elapsed=69896.6s\nbatch 4975 eps 318400 mean_r=+0.188 steps=3119 kl=0.0022 elapsed=69946.9s\nEVAL batch 4975 mean=+0.445 (base +0.390, best +0.527) eps=318400\nbatch 4980 eps 318720 mean_r=+0.450 steps=2488 kl=0.0017 elapsed=70074.3s\nbatch 4985 eps 319040 mean_r=+0.325 steps=2338 kl=0.0033 elapsed=70120.5s\nbatch 4990 eps 319360 mean_r=+0.694 steps=1745 kl=0.0101 elapsed=70177.2s\nbatch 4995 eps 319680 mean_r=+0.238 steps=2642 kl=0.0068 elapsed=70221.3s\nbatch 5000 eps 320000 mean_r=+0.643 steps=2424 kl=0.0064 elapsed=70265.8s\nEVAL batch 5000 mean=+0.470 (base +0.390, best +0.527) eps=320000\nTEST batch 5000 mean=+0.524 (held-out dumps; not used for selection)\nbatch 5005 eps 320320 mean_r=+0.788 steps=2391 kl=0.0037 elapsed=70478.8s\nbatch 5010 eps 320640 mean_r=+0.397 steps=1994 kl=0.0031 elapsed=70530.4s\nbatch 5015 eps 320960 mean_r=+0.551 steps=1718 kl=0.0014 elapsed=70581.3s\nbatch 5020 eps 321280 mean_r=+0.278 steps=2376 kl=0.0025 elapsed=70626.4s\nbatch 5025 eps 321600 mean_r=+0.999 steps=1884 kl=0.0011 elapsed=70670.2s\nEVAL batch 5025 mean=+0.443 (base +0.390, best +0.527) eps=321600\nbatch 5030 eps 321920 mean_r=+0.623 steps=2244 kl=0.0013 elapsed=70788.9s\nbatch 5035 eps 322240 mean_r=+0.344 steps=2446 kl=0.0028 elapsed=70835.1s\nbatch 5040 eps 322560 mean_r=+0.574 steps=2249 kl=0.0047 elapsed=70885.5s\nbatch 5045 eps 322880 mean_r=+0.257 steps=2169 kl=0.0009 elapsed=70938.2s\nbatch 5050 eps 323200 mean_r=+0.648 steps=1989 kl=0.0018 elapsed=70985.0s\nROLLBACK batch 5050 eval=+0.388 < best +0.527 - 0.12; reverted to best\nEVAL batch 5050 mean=+0.388 (base +0.390, best +0.527) eps=323200\nbatch 5055 eps 323520 mean_r=+0.303 steps=2222 kl=0.0031 elapsed=71100.7s\nbatch 5060 eps 323840 mean_r=+0.510 steps=2715 kl=0.0035 elapsed=71152.5s\nbatch 5065 eps 324160 mean_r=+0.479 steps=2403 kl=0.0007 elapsed=71210.2s\nbatch 5070 eps 324480 mean_r=+0.495 steps=2447 kl=0.0015 elapsed=71265.1s\nbatch 5075 eps 324800 mean_r=+0.187 steps=2574 kl=0.0013 elapsed=71318.7s\nEVAL batch 5075 mean=+0.465 (base +0.390, best +0.527) eps=324800\nbatch 5080 eps 325120 mean_r=+0.057 steps=2887 kl=0.0016 elapsed=71454.4s\nbatch 5085 eps 325440 mean_r=+0.660 steps=2672 kl=0.0032 elapsed=71513.5s\nbatch 5090 eps 325760 mean_r=+0.185 steps=1966 kl=0.0024 elapsed=71571.4s\nbatch 5095 eps 326080 mean_r=+0.332 steps=2451 kl=0.0017 elapsed=71631.5s\nbatch 5100 eps 326400 mean_r=+0.366 steps=2238 kl=0.0027 elapsed=71682.2s\nEVAL batch 5100 mean=+0.450 (base +0.390, best +0.527) eps=326400\nbatch 5105 eps 326720 mean_r=-0.062 steps=2792 kl=0.0024 elapsed=71816.2s\nbatch 5110 eps 327040 mean_r=+0.540 steps=3233 kl=0.0016 elapsed=71872.4s\nbatch 5115 eps 327360 mean_r=+0.259 steps=2606 kl=0.0019 elapsed=71926.4s\nbatch 5120 eps 327680 mean_r=+0.668 steps=2323 kl=0.0020 elapsed=71979.9s\nbatch 5125 eps 328000 mean_r=+0.486 steps=2349 kl=0.0053 elapsed=72029.5s\nROLLBACK batch 5125 eval=+0.358 < best +0.527 - 0.12; reverted to best\nEVAL batch 5125 mean=+0.358 (base +0.390, best +0.527) eps=328000\nTEST batch 5125 mean=+0.557 (held-out dumps; not used for selection)\nbatch 5130 eps 328320 mean_r=+0.314 steps=2776 kl=0.0017 elapsed=72253.7s\nbatch 5135 eps 328640 mean_r=+0.219 steps=2302 kl=0.0059 elapsed=72305.2s\nbatch 5140 eps 328960 mean_r=+0.543 steps=2493 kl=0.0184 elapsed=72356.6s\nbatch 5145 eps 329280 mean_r=+0.551 steps=2972 kl=0.0012 elapsed=72406.3s\nbatch 5150 eps 329600 mean_r=+0.248 steps=2240 kl=0.0016 elapsed=72459.2s\nEVAL batch 5150 mean=+0.444 (base +0.390, best +0.527) eps=329600\nbatch 5155 eps 329920 mean_r=+0.297 steps=2491 kl=0.0037 elapsed=72570.5s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -832,6 +1339,23 @@
       "eval_episodes": 30,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-27T14:45:37",
+      "fetched_at": "2026-12-27T16:45:58+02:00",
+      "version": "v12",
+      "label": "server_v12 snapshot",
+      "run": "server_v12",
+      "protocol": "v12: Snatcher safety mask (FLEE becomes MOVE_TO_COVER when cover is reachable; open-field FLEE only without cover), warm-start from v11 latest candidate (119,744 eps, val +0.445), 1.5 SE survival guard, rules baseline + held-out-dump test eval; masked PPO + GAE (eval_version 12).",
+      "base": 0.3902,
+      "best": 0.5271,
+      "last": 0.4442,
+      "test": 0.5573,
+      "episodes": 329792,
+      "batches": 5153,
+      "eval_episodes": 30,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -883,6 +1407,11 @@
   },
   "recent_commits": [
     {
+      "hash": "c69bd65",
+      "date": "2026-12-26T20:33:08+02:00",
+      "subject": "docs: v12 full 21-scenario 1000-ep held-out gate numeric PASS (only live parity/shadow fail); refresh experiments data"
+    },
+    {
       "hash": "134f5ee",
       "date": "2026-12-26T20:27:09+02:00",
       "subject": "v12: Snatcher FLEE->cover safety mask; warm-start from v11 latest candidate (+0.445 val / +0.459 heldout); guard 1.5 SE; server_v12"
@@ -916,11 +1445,6 @@
       "hash": "d12d814",
       "date": "2026-12-25T22:31:15+02:00",
       "subject": "v10: port 10 more enemy SMs, fail-safe unknown mapping, telemetry calibration, noise/loot/extraction mechanics, human-calibrated speeds, 18/5 map split"
-    },
-    {
-      "hash": "f7b0e70",
-      "date": "2026-12-25T22:03:25+02:00",
-      "subject": "docs: log C# reference port validation"
     }
   ],
   "environment": [

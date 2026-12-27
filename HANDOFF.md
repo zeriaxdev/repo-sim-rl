@@ -292,3 +292,9 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Full 21-scenario × 1000 paired eps × 5 held-out dumps (63,000 eps, 341s) on `data/candidates/server_v12_init.json` (v11 latest weights + Snatcher FLEE→cover mask): **all numeric gate checks PASS** — delivered 0.671 vs BC 0.652 / rules 0.562; reward +0.584 vs BC +0.512 / rules +0.217; worst scenario survival drop 2.0 pts (limit 2; Oogly borderline -2.0 pts, reward -0.094); held-out maps 5/5. 16/21 scenarios beat BC, 20/21 beat Rules. Report: `docs/gate_eval_v12_init_report.md`.
 - Remaining gate failures: `live_log_parity_ok` (live C# still v1/28 schema; need v2 adapter port) and `shadow_reviewed` (no shadow logger/enable file/review yet). No automatic promotion.
 - Live `server_v12` deployed and training from candidate: base BC +0.3902, Rules +0.1285, warm-start best +0.4916, guard 0.137, 0 restarts. Live latest policy endpoint `/api/latest_policy` added.
+
+
+## Update 2026-12-27 16:46 EET — v12 best gate passes numeric checks with stronger margin
+- v12 trained overnight to 328,384 eps / 5,131 batches, 0 restarts; base +0.3902, rules +0.1285, best val +0.5271 (291,200 eps, candidate `data/candidates/server_v12_best_e24ec35f.json`), heldout test +0.5573.
+- Full 21-scenario × 1000 × 5-heldout gate (`docs/gate_eval_v12_best_report.md`): delivered 0.672 vs BC 0.652 / rules 0.562; reward +0.597 vs BC +0.512 / rules +0.217; worst survival drop 1.1 pts (limit 2); held-out 5/5. All numeric checks PASS; 15/21 scenarios better reward than BC, 19/21 vs Rules; Oogly is only notable negative (reward -0.052, survival -1.1 pts).
+- Still FAIL only `live_log_parity_ok` (live C# v1/28 schema; needs v2 adapter) and `shadow_reviewed` (live shadow logger/review/canary). No live bot changes.

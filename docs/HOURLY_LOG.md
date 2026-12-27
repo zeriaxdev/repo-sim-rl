@@ -395,3 +395,9 @@
   - PASS vs BC highlights: Tick +0.561 reward/+15.8 pts survival, Rugrat +0.313/+14.7, Gnomes +0.153/+3.0, Apex +0.131/+3.6, Peeper +0.128/+1.7, hard_mix_v10 +0.090/+7.0, Elsa +0.074/+2.4, Headman +0.012/+0.4, Snatcher +0.013/+1.1, Huntsman +0.039/+0.8, Cleanup +0.041/+1.6.
   - Only failures: `live_log_parity_ok` and `shadow_reviewed` (expected: live C# is still v1/28 features, no live shadow logger/enable file).
 - Live `server_v12` up: base BC +0.3902, Rules +0.1285, warm start +0.4916, guard 0.137, 0 restarts; training continues from candidate.
+
+
+## 2026-12-27 16:46 EET (v12 best candidate stronger numeric gate PASS)
+- Live `server_v12`: 328,384 eps / 5,131 batches (~20h), 0 restarts; base +0.3902, rules +0.1285, best val **+0.5271** (saved 291,200 eps, sha `e24ec35f…`), last +0.5271 after rollback at 5125, held-out test +0.5573.
+- Full 21-scenario × 1000-ep × 5-heldout gate on best candidate (`docs/gate_eval_v12_best_report.md`, 63,000 eps, 287s): all numeric checks PASS with stronger margin — delivered 0.672 vs BC 0.652 / rules 0.562; reward **+0.597** vs BC +0.512 / rules +0.217 (Δ+0.085; 15/21 better vs BC, 19/21 vs Rules); worst survival drop **1.1 pts** (limit 2; was borderline 2.0 on init candidate); held-out 5/5. Gains: Rugrat +0.588/+27.9 pts, Tick +0.596/+16.8, Apex +0.196/+5.4, Elsa +0.169/+5.3, Peeper +0.068/+4.3, Headman +0.047/+1.4. Small negatives: Oogly reward -0.052 (survival -1.1 pts), hard_mix_v10 -0.010, hard_mix -0.002.
+- Remaining gate failures unchanged: `live_log_parity_ok`, `shadow_reviewed`.
