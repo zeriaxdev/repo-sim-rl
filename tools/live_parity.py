@@ -476,6 +476,7 @@ def build_report(args):
         policy_path = FALLBACK_POLICY
         fallback_used = True
     policy = T.RLPolicy(path=policy_path)
+    policy.mask_version = S.policy_mask_version(policy_path)
     policy.sample_mode = False
     policy_doc = {"path": str(policy_path)}
     try:

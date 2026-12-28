@@ -392,6 +392,92 @@ def test_tick_total_stolen_health_caps_at_100():
     assert sm.state != "Bite"
 
 
+def _enemy_ctx(ex=0.0, ez=0.0, px=6.0, pz=0.0, **kw):
+    moves = []
+    ctx = {"px": px, "pz": pz, "pos": (ex, ez), "dist": math.hypot(px - ex, pz - ez),
+           "player_visible": True, "player_crouch": False, "carrying": True, "facing": 1.0,
+           "on_screen": False, "culled": False, "line_clear": lambda *a: True,
+           "move_to": lambda tx, tz, sp, dt: moves.append((tx, tz, sp)),
+           "dist_to": lambda p: math.hypot(p[0] - ex, p[1] - ez),
+           "random_goal": lambda: (20.0, 0.0), "far_goal": lambda: (30.0, 0.0),
+           "random_goal_near_player": lambda: (px, pz)}
+    ctx.update(kw)
+    return ctx, moves
+
+
+def test_huntsman_is_blind_but_hears_and_feels():
+    import repo_enemies_extra as RX
+    h = RX.HunterSM(random.Random(1)); h.enter("Idle")
+    ctx, _ = _enemy_ctx()
+    assert sum(h.update(0.1, ctx) for _ in range(300)) == 0  # stares at a visible player for 30 s
+    assert h.state in ("Idle", "Roam") and not hasattr(h, "vision")
+    h.enter("Idle"); h.hear_noise(6.0, 0.0)  # noise at the player: aims, tracks, shoots
+    assert sum(h.update(0.1, ctx) for _ in range(30)) == 100.0
+    h = RX.HunterSM(random.Random(1)); h.enter("Idle"); h.hear_noise(0.0, 8.0)  # noise elsewhere: misses
+    assert sum(h.update(0.1, ctx) for _ in range(30)) == 0
+    h = RX.HunterSM(random.Random(1)); h.enter("Roam")
+    h.update(0.1, _enemy_ctx(px=0.5)[0])
+    assert h.state == "Aim" and h.shoot_fast  # touched
+
+
+def test_every_hearing_enemy_reacts_to_noise():
+    import repo_enemies as RB
+    import repo_enemies_extra as RX
+    for cls in (RB.TrudgeSM, RX.HeadmanSM, RX.SnatcherSM):
+        sm = cls(random.Random(1)); sm.enter("Idle"); sm.hear_noise(9.0, 0.0)
+        ctx, moves = _enemy_ctx(player_visible=False)
+        sm.update(0.1, ctx)
+        assert sm.state == "Investigate" and sm.investigating and moves[-1][:2] == (9.0, 0.0), cls.__name__
+    g = RB.GnomeSM(random.Random(1)); g.enter("Idle"); g.hear_noise(9.0, 0.0)
+    ctx, moves = _enemy_ctx(player_visible=False); g.update(0.1, ctx)
+    assert moves[-1][:2] == (9.0, 0.0) and 2.6 <= g.speed <= 3.0
+
+
+def test_robe_speeds_up_while_watched():
+    import repo_enemies_extra as RX
+    r = RX.RobeSM(random.Random(1)); r.enter("TargetPlayer")
+    ctx, moves = _enemy_ctx(px=9.0, on_screen=True)
+    for _ in range(11): r.timer = 2.0; r.update(0.1, ctx)
+    assert moves[-1][2] > 6.0 > moves[0][2]
+    ctx["on_screen"] = False; r.timer = 2.0; r.update(0.1, ctx)
+    assert moves[-1][2] == r.SPEED_ROAM
+
+
+def test_footsteps_make_noise():
+    import repo_enemies as RB
+    heard = []
+    orig = RB.TrudgeSM.hear_noise
+    class Always:
+        def __init__(self, o): self.o = o
+        def choose(self, f, e, state, env, dist): return self.o, "x"
+    RB.TrudgeSM.hear_noise = lambda self, x, z: heard.append((x, z))
+    RB.TrudgeSM.HEAR_MULT = 100.0
+    try:
+        S.run_episode(5, ["trudge"], Always(0), use_veto=False, max_t=5.0)
+        walk = len(heard); heard.clear()
+        S.run_episode(5, ["trudge"], Always(1), use_veto=False, max_t=5.0)
+        assert walk >= 5 and len(heard) < walk, (walk, len(heard))
+    finally:
+        RB.TrudgeSM.hear_noise = orig; del RB.TrudgeSM.HEAR_MULT
+
+
+def test_trudge_and_robe_leave_the_policy_a_choice():
+    state = [10.0, 10.0, 0.0, 100.0, 1.0, 1000.0, 0.0, 0.0, 1.0, 1.0]
+    for nm, cover, want in (("trudge", True, [0, 2, 3]), ("robe", False, [0, 3]), ("reaper", True, [3])):
+        e = {"type": nm, "x": 13.0, "z": 10.0, "alerted": True, "aiming": False, "investigating": False}
+        env = {"cover_available": cover, "los": True}
+        assert [o for o in range(5) if S.veto(o, e, state, env, 3.0)[0] == o] == want, nm
+
+
+def test_prefab_vision_values():
+    from repo_enemies_extra import RobeSM, BombThrowerSM
+    r = RobeSM(random.Random(1)).vision
+    # Robe cannot sense held loot and its close range is 2 m, not 3.5 m
+    assert not any(r.update(0.25, True, 3.0, False, carrying=True, facing=-1.0) for _ in range(8))
+    b = BombThrowerSM(random.Random(1)).vision  # sees behind itself
+    assert any(b.update(0.25, True, 9.0, False, facing=-1.0) for _ in range(8))
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

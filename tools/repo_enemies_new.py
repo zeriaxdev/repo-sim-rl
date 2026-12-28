@@ -41,12 +41,12 @@ class AnimalSM(_BaseSM):
     HAVOC_STEP = 2.0          # havocTimer = 2f
     LEAVE_TIME = 10.0         # StateLeave stateTimer = 10f
     ATTACK_RANGE = 2.2        # APPROX melee contact (telemetry damage=2)
-    ATTACK_DAMAGE = 2.0       # telemetry events: Animal player_damaged damage=2
-    ATTACK_COOLDOWN = 1.0     # APPROX
+    ATTACK_DAMAGE = 2.0       # prefab + telemetry (damage=2)
+    ATTACK_COOLDOWN = 1.0     # prefab playerDamageCooldown
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5)  # prefab
         self.agent_destination = None
         self.havoc_timer = 0.0
         self.attack_cd = 0.0
@@ -179,12 +179,12 @@ class RunnerSM(_BaseSM):
     ATTACK_RANGE = 1.8         # APPROX melee range
     ATTACK_DAMAGE = 10.0       # telemetry events: Reaper player_damaged damage=10
     ATTACK_COOLDOWN = 1.0      # APPROX
-    LOOK_DAMAGE = 30.0         # APPROX look-under bite
+    LOOK_DAMAGE = 10.0         # prefab: Reaper has one HurtCollider (10)
     LOOK_RANGE = 2.8           # APPROX look-under reach
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 2.0, 1.0, 3, 10, dot=0.3)  # prefab
         self.agent_destination = None
         self.attack_cd = 0.0
         self.lookunder_hit_done = False
@@ -194,6 +194,8 @@ class RunnerSM(_BaseSM):
             self.agent_destination = (x, z); self.timer = self.INVESTIGATE_TIME
         elif self.state in ("Idle", "Roam"):
             self.agent_destination = (x, z); self.enter("Investigate")
+        elif self.state == "SeekPlayer":
+            self.target_pos = (x, z)
 
     def _on_vision(self, ctx):
         if self.state in ("Idle", "Roam", "Investigate", "SeekPlayer", "Sneak", "AttackPlayer"):
@@ -330,7 +332,7 @@ class RunnerSM(_BaseSM):
 # ---------------------------------------------------------------------------
 class ValuableThrowerSM(_BaseSM):
     SPEED_ROAM = 2.0           # APPROX (telemetry Roaming p90 ~1.98)
-    SPEED_TARGET = 2.8         # APPROX
+    SPEED_TARGET = 3.0         # prefab NavMeshAgent speed
     NOTICE_TIME = 0.5          # StatePlayerNotice stateTimer = 0.5f
     GET_TIME = 0.2             # StateGetValuable stateTimer = 0.2f
     GOTO_TIME = 5.0            # StateGoToTarget stateTimer = 5f
@@ -349,7 +351,7 @@ class ValuableThrowerSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10)  # prefab
         self.agent_destination = None
         self.has_target = False
         self.held_value = 0.0
@@ -506,7 +508,7 @@ class ValuableThrowerSM(_BaseSM):
 # Spewer / Slow Mouth (EnemySlowMouth.cs)
 # ---------------------------------------------------------------------------
 class SlowMouthSM(_BaseSM):
-    SPEED_ROAM = 1.5           # APPROX (telemetry Roaming med ~1.2)
+    SPEED_ROAM = 2.0           # prefab NavMeshAgent speed
     SPEED_GOTO = 8.0           # StateGoToPlayer OverrideAgent(8f, 8f, 0.1f) code literal
     NOTICE_TIME = 1.0          # StateNotice stateTimer = 1f
     GOTO_TIME = 5.0            # StateGoToPlayer stateTimer = 5f
@@ -514,7 +516,7 @@ class SlowMouthSM(_BaseSM):
     ATTACHED_MIN, ATTACHED_MAX = 1.0, 15.0
     ATTACH_TOTAL_MIN, ATTACH_TOTAL_MAX = 20.0, 60.0
     PUKE_MIN, PUKE_MAX = 0.5, 3.0
-    PUKE_DAMAGE = 8.0          # APPROX (docs: pukes/holds players; no HurtOther literal)
+    PUKE_DAMAGE = 10.0         # prefab HurtCollider.playerDamage
     PUKE_RANGE = 2.2           # APPROX
     DETACH_RANGE = 2.5         # APPROX
     LEAVE_TIME = 12.0
@@ -522,7 +524,7 @@ class SlowMouthSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(8.0, 3.5, 2.0, 4, 10)  # prefab
         self.agent_destination = None
         self.attached_timer = 0.0
         self.puke_done = False
@@ -653,10 +655,10 @@ class SlowMouthSM(_BaseSM):
 # Apex Predator / Duck (EnemyDuck.cs)
 # ---------------------------------------------------------------------------
 class DuckSM(_BaseSM):
-    SPEED_GOTO = 3.0           # APPROX (StateGoToPlayer uses default agent speed)
+    SPEED_GOTO = 3.0           # prefab NavMeshAgent speed
     SPEED_CHASE_NAV = 10.0     # StateChaseNavmesh OverrideAgent(10f, 10f, 0.1f)
     SPEED_CHASE_TOWARD = 5.0   # StateChaseTowards MoveTowards(..., 5f * dt)
-    ROAM_SPEED = 2.0           # APPROX (telemetry Roaming p90 ~3.0)
+    ROAM_SPEED = 3.0           # prefab NavMeshAgent speed (telemetry Roaming p90 3.01)
     SPAWN_TIME = 2.0           # StateSpawn stateTimer = 2f
     NOTICE_TIME = 1.0          # StateNotice stateTimer = 1f
     GOTO_TIME = 5.0            # StateGoToPlayer stateTimer = 5f
@@ -665,13 +667,13 @@ class DuckSM(_BaseSM):
     DETRANSFORM_TIME = 2.0     # StateDeTransform stateTimer = 2f
     CHASE_TIMEOUT = 2.0        # APPROX lose sight timeout before moving back
     ATTACK_RANGE = 1.8         # APPROX contact
-    ATTACK_DAMAGE = 15.0       # APPROX (docs: attacks on contact)
+    ATTACK_DAMAGE = 10.0       # prefab HurtCollider.playerDamage
     ATTACK_COOLDOWN = 1.0      # APPROX
     AVOID_HIDE = True
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, dot=0.15, dot_crouch=0.3)  # prefab
         self.agent_destination = None
         self.attack_cd = 0.0
         self.lost_t = 0.0
@@ -815,7 +817,7 @@ class TickSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(8.0, 3.0, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5)  # prefab
         self.suck_timer = 0.0
         self.agent_destination = None
         self.latched = False
@@ -1103,16 +1105,16 @@ class ElsaSM(_BaseSM):
     5-option threat policy does not have, so the simulator scenario represents
     the provoked big form. Speeds/timers APPROX from docs/ENEMIES.md.
     """
-    SPEED = 2.8
+    SPEED = 3.0                # EnemyElsa OverrideMoveSpeed(3f)
     NOTICE_TIME = 1.0
     GOTO_TIME = 10.0
     ATTACK_RANGE = 2.2
-    ATTACK_DAMAGE = 20.0       # APPROX
-    ATTACK_COOLDOWN = 1.5      # APPROX
+    ATTACK_DAMAGE = 5.0        # prefab HurtCollider.playerDamage
+    ATTACK_COOLDOWN = 0.5      # prefab playerDamageCooldown
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
         self.attack_cd = 0.0
         self.agent_destination = None
 
@@ -1190,13 +1192,13 @@ class OoglySM(_BaseSM):
     SPEED_ROAM = 2.3           # APPROX (telemetry Roaming p90 ~2.37)
     SPEED_DIVE = 5.0           # APPROX
     SPAWN_TIME = 1.0
-    SPOT_RANGE = 20.0          # docs: finds players within 20 m
+    SPOT_RANGE = 19.0          # prefab VisionDistance
     DIVE_TIMEOUT = 4.0         # APPROX
     WRESTLE_TIME = 2.0         # APPROX
     STUN_TIME = 2.0            # APPROX (post-attack recovery)
     TELEPORT_TIME = 1.0        # StateTeleportOut/In timers drive animation; APPROX 1s each
     ATTACK_RANGE = 1.8         # APPROX
-    ATTACK_DAMAGE = 25.0       # APPROX (docs: grabs/attacks; no HurtOther literal)
+    ATTACK_DAMAGE = 4.0        # prefab HurtCollider.playerDamage
     ATTACK_COOLDOWN = 1.0      # APPROX
 
     def __init__(self, rng=None):

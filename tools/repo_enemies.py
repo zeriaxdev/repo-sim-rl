@@ -92,13 +92,14 @@ class TrudgeSM:
     hurtbox timing/damage, stuck-attack/look-under condition helper.
     """
     SPEED = 0.8          # GoToPlayer/Sneak OverrideAgent(0.8, 30, 0.2)
+    SPEED_ROAM = 0.38    # prefab NavMeshAgent speed (Roam/Investigate)
     NOTICE_TIME = 1.0
     GOTO_TIMEOUT = 10.0
     ATTACK_WINDUP = 5.0  # StateAttack stateTimer = 5f
     LOOKUNDER_RANGE = 9.0
     ATTACK_RANGE = 5.2   # docs/ENEMIES.md (5 s mace slam)
     ATTACK_DAMAGE = 100.0  # APPROX (one-shot slam)
-    BITE_DAMAGE = 32.0     # APPROX (30-35 per bite)
+    BITE_DAMAGE = 35.0     # prefab Hurt Collider - LookUnderAttack
     BITE_COOLDOWN = 0.6    # StateLookUnderAttack stateTimer = 0.6f
 
     def __init__(self, rng=None):
@@ -115,12 +116,20 @@ class TrudgeSM:
         self.moving_timer = 0.0
         self.last_pos = None
         self.alerted = False
-        self.vision = VisionModel()
+        self.investigating = False
+        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
 
     def enter(self, state):
         self.state = state
         self.impulse = True
         self.timer = 0.0
+        self.investigating = state == "Investigate"
+
+    def hear_noise(self, x, z):
+        # EnemySlowWalker.OnInvestigate
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.destination = (x, z)
+            self.enter("Investigate")
 
     def update(self, dt, ctx):
         """ctx: px,pz,player_crouch,player_visible,dist,facing,on_screen,
@@ -137,7 +146,7 @@ class TrudgeSM:
 
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
                                   ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
-        if seen and self.state in ("Idle", "Roam"):  # OnVision
+        if seen and self.state in ("Idle", "Roam", "Investigate"):  # OnVision
             self.alerted = True
             self.enter("Notice" if ctx.get("on_screen", True) else "Sneak")
         s = self.state
@@ -159,7 +168,7 @@ class TrudgeSM:
             else:
                 if self.destination is None:
                     self.enter("Idle"); return dmg
-                ctx["move_to"](self.destination[0], self.destination[1], self.SPEED, dt)
+                ctx["move_to"](self.destination[0], self.destination[1], self.SPEED_ROAM, dt)
                 if self.moving_timer > 3.0: self.timer -= dt
                 if self.timer <= 0:
                     self.enter("Idle"); return dmg
@@ -168,6 +177,12 @@ class TrudgeSM:
                 dgoal = ((ctx["pos"][0] - self.destination[0]) ** 2 + (ctx["pos"][1] - self.destination[1]) ** 2) ** 0.5
                 if dgoal < 1.0: self.enter("Idle")
             if self.destination is not None and ctx["dist_to"](self.destination) < 1.0:
+                self.enter("Idle")
+        elif s == "Investigate":
+            if self.impulse: self.impulse = False; self.timer = 5.0
+            ctx["move_to"](self.destination[0], self.destination[1], self.SPEED_ROAM, dt)
+            if self.moving_timer > 2.0: self.timer -= dt
+            if self.timer <= 0 or ctx["dist_to"](self.destination) < 1.0:
                 self.enter("Idle")
         elif s == "Notice":
             if self.impulse: self.impulse = False; self.timer = 1.0
@@ -268,7 +283,7 @@ class GnomeSM:
 
     Spawn 1 s -> Idle -> NoticeDelay rand(0,1) -> Notice 0.5 s -> AttackMove
     -> Attack 3 s -> AttackDone 1 s -> attackCooldown 2 s -> AttackMove.
-    Speed random 1..2 m/s (Start Random.Range(speedMin,speedMax)).
+    Speed random 2.6..3 m/s (Start Random.Range(speedMin,speedMax), prefab values).
     Approximations: GnomeDirector multi-gnome attack positions, MoveUnder/
     MoveOver/MoveBack special traversal, exact animation hit frames.
     """
@@ -278,18 +293,18 @@ class GnomeSM:
     ATTACK_DONE_TIME = 1.0
     ATTACK_COOLDOWN = 2.0
     ATTACK_RANGE = 1.7
-    DAMAGE_PER_HIT = 10.0   # APPROX from docs
-    HIT_INTERVAL = 0.4
+    DAMAGE_PER_HIT = 10.0   # prefab HurtCollider.playerDamage
 
     def __init__(self, rng=None):
         self.rng = rng or random.Random(2)
-        self.speed = self.rng.uniform(1.0, 2.0)
+        self.speed = self.rng.uniform(2.6, 3.0)
         self.state = "Spawn"
         self.impulse = True
         self.timer = 0.0
         self.attack_cooldown = 0.0
-        self.hit_cd = 0.0
+        self.hit_done = False
         self.alerted = False
+        self.investigating = False
         self.repath = 0.0
         self.dest = None
         self.idle_anchor = None
@@ -298,12 +313,17 @@ class GnomeSM:
     def enter(self, state):
         self.state = state; self.impulse = True; self.timer = 0.0
 
+    def hear_noise(self, x, z):
+        # EnemyGnomeDirector.Investigate moves the group's idle position to the noise
+        if self.state in ("Idle", "Move") and not self.alerted:
+            self.idle_anchor = (x, z); self.investigating = True
+            self.enter("Move")
+
     def update(self, dt, ctx):
         dmg = 0.0
         px, pz = ctx["px"], ctx["pz"]
         dist = ctx["dist"]
         if self.attack_cooldown > 0: self.attack_cooldown = max(0.0, self.attack_cooldown - dt)
-        if self.hit_cd > 0: self.hit_cd = max(0.0, self.hit_cd - dt)
         seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
                                   ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
         s = self.state
@@ -325,18 +345,15 @@ class GnomeSM:
                     self.enter("Move")
         elif s == "Move":
             if self.impulse:
-                self.impulse = False; self.timer = 2.0
-                self.repath -= dt
-                if self.repath <= 0 or self.dest is None:
-                    self.dest = ctx["random_goal_near_player"](); self.repath = 0.8
+                self.impulse = False; self.dest = self.idle_anchor
             if self.dest is None:
                 self.enter("Idle")
             else:
                 ctx["move_to"](self.dest[0], self.dest[1], self.speed, dt)
                 if self.alerted or seen:
                     self.alerted = True; self.enter("NoticeDelay")
-                elif ctx["dist_to"](self.dest) <= 0.2:
-                    self.enter("Idle")
+                elif ctx["dist_to"](self.dest) <= 0.5:
+                    self.investigating = False; self.enter("Idle")
         elif s == "NoticeDelay":
             if self.impulse:
                 self.impulse = False
@@ -365,11 +382,12 @@ class GnomeSM:
                 self.enter("Attack")
         elif s == "Attack":
             if self.impulse:
-                self.impulse = False; self.timer = self.ATTACK_TIME
+                self.impulse = False; self.timer = self.ATTACK_TIME; self.hit_done = False
             self.timer -= dt
-            # APPROX: melee hit while in range during Attack state
-            if dist <= self.ATTACK_RANGE + 0.25 and self.hit_cd <= 0:
-                dmg += self.DAMAGE_PER_HIT; self.hit_cd = self.HIT_INTERVAL
+            # One hit per swing: prefab playerDamageCooldown is 999 s and only
+            # clears when the collider is disabled. APPROX: hit lands in range.
+            if dist <= self.ATTACK_RANGE + 0.25 and not self.hit_done:
+                dmg += self.DAMAGE_PER_HIT; self.hit_done = True
             if self.timer <= 0:
                 self.enter("AttackDone")
         elif s == "AttackDone":

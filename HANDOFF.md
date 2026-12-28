@@ -306,3 +306,11 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - **Not verified:** anything on live game input. The new DLL is built but not installed, and no shadow row exists. `live_log_parity_ok` and `shadow_reviewed` still fail. Canary control is not built.
 - Finding, not changed: the game's "Bella" is `EnemyTricycle`; the simulator models that name with the Clown (`EnemyBeamer`) state machine.
 - Next: install with `bot/scripts/build_and_install.sh`, set `EnableShadowPolicy = true`, play, run `python tools/live_parity.py --write`.
+
+## Update 2026-12-28 — v13: enemy values read from the game, blind Huntsman, footsteps
+- `tools/prefab_values.py` reads sight, hearing, speed and damage from the installed game (read-only) into `docs/PREFAB_VALUES.md`. Many earlier APPROX values were wrong: Robe hits 100 (was 35), Oogly 4 (25), Elsa 5 (20), Reaper look-under 10 (30), Gnome speed 2.6-3.0 (1-2) with one hit per swing.
+- Huntsman has no EnemyVision: noise (range x5) and touch only. Footsteps restored (v11 removed them by mistake). Trudge, Headman, Snatcher and Gnome now hear noise. Robe accelerates while watched (EnemyRobe.MoveTowardPlayer).
+- Mask v13: Trudge/Robe allow CONTINUE and MOVE_TO_COVER (before: FLEE in 100% of decisions). Reaper keeps the FLEE rule. Policies save `mask_version`; the bot's C# mask and its frozen fixtures are still v12.
+- EVAL_VERSION 13, run `server_v13`, warm start `server_v12_best_e24ec35f.json`. Scores are not comparable with v12.
+- Open: Headman bite 10 (prefab) vs 50 (one logged hit), kept at 50. The option set has no crouch-walk, although silent movement is the counter to the Huntsman. Generic profiles remain for Birthday Boy, Heart Hugger and Gambit. The game's Bella is EnemyTricycle; the simulator still uses the Clown for it.
+- Next: 1000-episode held-out gate on the v13 best, then port the v13 mask to C#.

@@ -166,7 +166,7 @@ def main():
             "seed": seed, "map_seed": seed, "result": {k: r[k] for k in ("alive", "delivered", "t", "hp", "reward", "start_dist")},
             "timeline": window(rows, max(0, t_hit - 1.6), t_hit + 0.5, 18),
             "evidence": "EnemyHunter.cs StateAim (0.25–1 s, 0.5 s shootFast), StateShoot (SphereCastAll range 50 m, radius 0.5–1.5 m), ShootRPC HurtCollider 0.25 s; telemetry player_damaged Huntsman damage=100.",
-            "verdict": "Realistic: 0.4 s after Aim, clear-LOS shot at 3.2 m kills 100 HP. Sim hit test is analytic LOS+range (not spherecast geometry), so hit geometry is approximate.",
+            "verdict": "Realistic: 0.4 s after Aim, clear-LOS shot at 3.2 m kills 100 HP. The shot goes through the point it heard; a player away from that line is missed (2D sphere cast).",
         }
     ex2 = find_example("huntsman", bc, lambda r, rows: (
         r["alive"] and r["delivered"] > 0 and r["t"] > 25
@@ -180,7 +180,7 @@ def main():
             "seed": seed, "result": {k: r[k] for k in ("alive", "delivered", "t", "hp", "reward", "start_dist")},
             "option_counts": dict(opts),
             "timeline": key_rows(rows, 14),
-            "evidence": "EnemyHunter.StateShoot checks LOS / vision obstruction; EnemyVision close range 3.5 m standing / 2.0 m crouched.",
+            "evidence": "EnemyHunter.StateShoot checks LOS / vision obstruction. The Hunter prefab has no EnemyVision: it reacts to noise (range x5) and touch only.",
             "verdict": "Realistic qualitative behavior: BC moves to cover/crouches when the Huntsman aims and survives the exchange; exact cover geometry is grid-based.",
         }
 
@@ -242,8 +242,8 @@ def main():
         examples["extraction_noise"] = {
             "seed": seed, "result": {k: r[k] for k in ("alive", "delivered", "t", "hp", "reward", "start_dist")},
             "timeline": window(rows, max(0.0, t0 - 1.2), min(r["t"], t0 + 4.0), 18),
-            "evidence": "ExtractionPoint.cs StateWarning: SemiFunc.EnemyInvestigate(transform.position, 20f). Decompiled code has no player-footstep noise calls; EnemyInvestigate is triggered by extraction, impacts, special items/vehicles, and EnemyDirector post-extraction.",
-            "verdict": "Grounded: extraction activation now emits a 20 m investigate noise. The earlier v10 sprint/walk/crouch movement noise was invented and removed in v11.",
+            "evidence": "ExtractionPoint.cs StateWarning: SemiFunc.EnemyInvestigate(transform.position, 20f). Other noise: impacts, special items/vehicles, EnemyDirector post-extraction, and footsteps (PlayerAvatar.Footstep: sprint 5 m, walk 1 m).",
+            "verdict": "Grounded: extraction activation now emits a 20 m investigate noise. Footstep noise was wrongly removed in v11 and restored with the game values in v13.",
         }
 
     # 7) actual_map_roster uses real dump positions (honest: often no encounter)
@@ -262,7 +262,7 @@ def main():
         "dump_enemies": dump_enemies, "sim_initial_enemies": first_enemies,
         "result": {k: r[k] for k in ("alive", "delivered", "t", "hp", "reward")},
         "evidence": "Map dumps repo.map_dump.v1 enemies_at_dump names/positions/states; old v10 placed a fixed default-dump roster ahead of the player as a test harness.",
-        "verdict": "Realistic placement: each dump's own recorded enemies spawn near their recorded positions. Consequence: with no movement noise and often far-away dump enemies, actual_map_roster does not guarantee an encounter (in a 20-episode BC check all 20 survived and delivered); threat coverage stays in the enemy scenarios.",
+        "verdict": "Realistic placement: each dump's own recorded enemies spawn near their recorded positions. Consequence: with often far-away dump enemies, actual_map_roster does not guarantee an encounter (in a 20-episode BC check all 20 survived and delivered); threat coverage stays in the enemy scenarios.",
     }
 
     # ---- write json + markdown ----
@@ -285,9 +285,9 @@ def main():
         "It is intentionally blunt: grounded mechanics are marked as such, approximations are marked APPROX, and one example shows a policy failure (not a simulator bug).", "",
         "## Fixed after the audit (v11)", "",
         "1. **Huntsman shotgun damage 60 → 100** (telemetry `player_damaged` Huntsman event = 100; code only references the HurtCollider prefab, not its damage).",
-        "2. **Removed invented movement noise** (v10 sprint/walk/crouch radii 8/4.5/1 m). Decompiled code has no footstep investigate calls; `SemiFunc.EnemyInvestigate` is called by extraction (20 m), impacts (3/5/10/15 m), special items/vehicles and EnemyDirector post-extraction.",
+        "2. **Movement noise** (v10 invented radii 8/4.5/1 m). **Correction, v13:** v11 removed footsteps completely, claiming the code has none. That was wrong: `PlayerAvatar.Footstep` calls `EnemyDirector.SetInvestigate` with 5 m sprinting and 1 m walking, and crouching is silent. v13 uses those values, times each enemy's hearing multiplier (Huntsman 5).",
         "3. **Extraction noise** now fires once at `ExtractionPoint.StateWarning` with radius **20 m** (`SemiFunc.EnemyInvestigate(transform.position, 20f)`), instead of an artificial 35 m per-tick convergence bias.",
-        "4. **Speeds aligned to telemetry/code**: Spewer GoToPlayer 8 m/s (OverrideAgent literal), Headman Chase/ChaseSlow ~4.2 m/s (telemetry 3.89/3.98 median, 4.29/4.28 p90), Runner roam 1.0 m/s (telemetry 0.50/0.97), BombThrower roam 1.0 / fast 2.0 (telemetry 1.0; AgentMoveFast OverrideAgent(2f)), Beamer default 0.8 (telemetry p90 1.51 with 2x fast), Hunter patrol 1.2 m/s (telemetry 1.2 p90).",
+        "4. **Speeds aligned to telemetry/code**: Spewer GoToPlayer 8 m/s (OverrideAgent literal), Headman Chase/ChaseSlow ~4.2 m/s (telemetry 3.89/3.98 median, 4.29/4.28 p90), Runner roam 1.0 m/s (telemetry 0.50/0.97), BombThrower roam 1.0 / fast 2.0 (telemetry 1.0; AgentMoveFast OverrideAgent(2f)), Beamer default 1.5 (prefab, v13; telemetry p90 1.51), Hunter patrol 1.2 m/s (telemetry 1.2 p90).",
         "5. **Tick total stolen health capped at 100** (`EnemyTickAnim.maxHealth = 100` code default; telemetry health_current grew 10→50).",
         "6. **actual_map_roster** now spawns each dump's own `enemies_at_dump` at their recorded positions (no artificial route-ahead placement). Scenario test mixes still place enemies near the route by design — that placement is a test harness, not a realism claim.",
         "7. **Honest eval**: rules baseline saved in status, checkpoint selection uses a per-scenario survival guard vs BC/Rules, and periodic `test_eval` runs on the 5 held-out dumps instead of training maps.", "",

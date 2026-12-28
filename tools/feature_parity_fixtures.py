@@ -56,7 +56,7 @@ def expected_case(case_id, source, state, enemy, env, policy):
     env = clean_env(env)
     dist = math.hypot(enemy["x"] - state[0], enemy["z"] - state[1])
     feats = S.features(state, enemy, env)
-    mask = [S.veto(o, enemy, state, env, dist)[0] == o for o in range(5)]
+    mask = [S.veto(o, enemy, state, env, dist, policy.mask_version)[0] == o for o in range(5)]
     x = (feats.astype("float64") - policy.mean) / policy.std
     _h, logits = policy._net(x, policy.params())
     m = __import__("numpy").asarray(mask, dtype=bool)
@@ -348,6 +348,7 @@ def rescore(policy_path, base_path):
     if json.loads(raw).get("feature_schema_version") != S.FEATURE_SCHEMA_VERSION:
         raise ValueError(f"{policy_path}: --rescore needs a schema v2 policy")
     policy = T.RLPolicy(path=policy_path)
+    policy.mask_version = S.policy_mask_version(policy_path)
     policy.sample_mode = False
     base = json.loads(Path(base_path).read_text())
 

@@ -11,9 +11,9 @@ Sources (read /private/tmp/repodecomp_all):
   EnemySnatcher.cs        -> SnatcherSM (core state subset + front punch/back kick/tongue timings)
   EnemyVision.cs          -> VisionModel (sight ticks, crouch thresholds, close triggers)
 
-Prefab-serialized numbers (speeds, StateTimeMin/Max, vision distances per prefab)
-are NOT in the scripts; values marked APPROX come from docs/ENEMIES.md or the
-live-bot enemy profiles. State names, timers, transition order and attack
+Values marked "prefab" were read from the installed game's serialized prefabs
+(resources.assets, build of 2026-11-28; see docs/PREFAB_VALUES.md). Values still
+marked APPROX come from docs/ENEMIES.md or the live-bot enemy profiles. State names, timers, transition order and attack
 tell/recover timings that ARE code literals are ported 1:1.
 """
 from __future__ import annotations
@@ -33,13 +33,12 @@ class VisionModel:
     sensed up to 10 m (PhysObjectVision) like the game. `facing` is the dot of
     the enemy's forward and the direction to the player (ctx['facing']).
     """
-    DOT_STAND = 0.4        # VisionDotStanding
-    DOT_CROUCH = 0.6       # VisionDotCrouch
     DOT_PHYS_OBJECT = 0.4  # PhysObjectVisionDot
 
     def __init__(self, distance=10.0, close=3.5, close_crouch=2.0,
                  triggers=4, triggers_crouch=10, check_time=0.25,
-                 phys_object_radius=10.0):
+                 phys_object_radius=10.0, dot=0.4, dot_crouch=0.6):
+        self.dot, self.dot_crouch = dot, dot_crouch  # VisionDotStanding / VisionDotCrouch
         self.distance = distance
         self.close = close
         self.close_crouch = close_crouch
@@ -69,7 +68,7 @@ class VisionModel:
             self.count = 0
             self.triggered = False
             return False
-        in_cone = facing >= (self.DOT_CROUCH if crouch else self.DOT_STAND)
+        in_cone = facing >= (self.dot_crouch if crouch else self.dot)
         holds_seen = carrying and dist <= self.phys_object_radius and facing >= self.DOT_PHYS_OBJECT
         can_sense = (dist <= self.distance and in_cone) or holds_seen
         close = dist <= (self.close_crouch if crouch else self.close)
@@ -93,6 +92,8 @@ def _dist(ax, az, bx, bz):
 
 class _BaseSM:
     """Shared timing/movement bookkeeping for the ported SMs."""
+    HEAR_MULT = 1.0  # EnemyStateInvestigate.rangeMultiplier (prefab)
+
     def __init__(self, rng=None):
         self.rng = rng or random.Random(1)
         self.state = "Spawn"
@@ -134,21 +135,24 @@ class _BaseSM:
 # Robe (EnemyRobe.cs)
 # ---------------------------------------------------------------------------
 class RobeSM(_BaseSM):
-    SPEED_ROAM = 0.8          # docs/ENEMIES.md: Robe move speed ~0.8
+    SPEED_ROAM = 1.2          # prefab NavMeshAgent speed (telemetry Roaming median 1.2)
+    SPEED_STARED = 25.0       # MoveTowardPlayer: Lerp(DefaultSpeed, 25, lerp)
+    STARE_TIME = 4.0          # overrideAgentLerp += dt / 4 while the player looks at it
     SPEED_LOOKSTART = 3.0     # EnemyRobe.StateLookUnderStart OverrideAgent(3f, 10f)
     SPEED_SEEK = 3.0          # EnemyRobe.StateSeekPlayer OverrideAgent(3f, 3f)
     ATTACK_RANGE = 2.0        # StateTargetPlayer: dist < 2f -> StateAttack
     ATTACK_TIME = 2.0         # StateAttack stateTimer = 2f
-    ATTACK_DAMAGE = 35.0      # APPROX (docs/Enemies table)
+    ATTACK_DAMAGE = 100.0     # prefab HurtCollider.playerDamage
     LOOK_START_RANGE = 4.0    # APPROX (EnemyLookUnderCondition trigger)
     LOOK_UNDER_RANGE = 2.5    # StateLookUnder: dist < 2.5f -> LookUnderAttack
-    LOOK_DAMAGE = 32.0        # APPROX (docs 30-35 bite)
+    LOOK_DAMAGE = 100.0       # prefab: Robe has one HurtCollider (100)
     ATTACK_RADIUS = 2.3       # APPROX hit box
     IDLE_BREAK = (45.0, 90.0)
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)
+        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
+        self.stare = 0.0
         self.idle_break_timer = self.rng.uniform(*self.IDLE_BREAK)
         self.chase_time = 0.0
         self.look_pos = None
@@ -164,6 +168,8 @@ class RobeSM(_BaseSM):
                 self.enter("Investigate")
             else:
                 self.target_pos = (x, z); self.timer = 5.0
+        elif self.state == "SeekPlayer":
+            self.seek_dest = (x, z)
 
     def _on_vision(self, ctx):
         if self.state in ("Idle", "Roam", "Investigate", "SeekPlayer", "Leave"):
@@ -226,7 +232,8 @@ class RobeSM(_BaseSM):
             if self.impulse:
                 self.impulse = False; self.timer = 2.0; self.chase_time = 0.0
             self.chase_time += dt
-            ctx["move_to"](px, pz, self.SPEED_ROAM, dt)
+            self.stare = min(1.0, self.stare + dt / self.STARE_TIME) if ctx.get("on_screen") else 0.0
+            ctx["move_to"](px, pz, self.SPEED_ROAM + (self.SPEED_STARED - self.SPEED_ROAM) * self.stare, dt)
             if dist < self.ATTACK_RANGE:
                 self.enter("Attack"); return dmg
             self.timer -= dt
@@ -316,7 +323,12 @@ class RobeSM(_BaseSM):
 # Huntsman (EnemyHunter.cs)
 # ---------------------------------------------------------------------------
 class HunterSM(_BaseSM):
-    SPEED = 1.2                 # telemetry Roaming p90 1.2 m/s (APPROX patrol)
+    """Blind: the Hunter prefab has no EnemyVision component. It reacts only to
+    noise (OnInvestigate) and to being touched (OnTouchPlayer)."""
+    HEAR_MULT = 5.0             # prefab: sprint steps heard at 25 m, walking at 5 m
+    TOUCH_RANGE = 1.0           # APPROX body contact
+    TRACK_RADIUS = 1.5          # InvestigateTransformGet OverlapSphere(point, 1.5f)
+    SPEED = 1.2                 # prefab NavMeshAgent speed (telemetry Roaming p90 1.2)
     MAX_SHOTS = 4               # shotsFiredMax = 4
     SHOT_RANGE = 50.0           # SphereCastAll(..., 50f)
     SHOT_DAMAGE = 100.0         # telemetry player_damaged event: Huntsman damage=100
@@ -328,39 +340,52 @@ class HunterSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(14.0, 3.5, 2.0, 4, 10)  # APPROX vision 14m
         self.shoot_fast = False
         self.investigate_point = None
         self.shots_fired = 0
         self.shoot_hit_done = False
         self.hit_radius = 1.0
+        self.tracking = False
+        self.leave_noises = 0
+        self.leave_noise_t = 0.0
 
     def hear_noise(self, x, z):
-        # Huntsman investigates noise / grabbed objects / players (ErnemyHunter).
-        if self.state in ("Idle", "Roam", "InvestigateWalk"):
+        # EnemyHunter.OnInvestigate
+        d = _dist(x, z, *self.last_pos) if self.last_pos else 99.0
+        if (self.state in ("Idle", "Roam", "InvestigateWalk")
+                or (self.state == "ShootEnd" and self.shots_fired < self.MAX_SHOTS)
+                or (self.state == "Leave" and self.leave_noises >= 3)):
             self.investigate_point = (x, z)
+            self.shoot_fast = d < 4.0
             self.enter("Investigate")
-        elif self.state == "Investigate":
-            self.investigate_point = (x, z)
+        elif self.state == "Leave" and d < 5.0:
+            self.leave_noises += 1
+            self.leave_noise_t = 3.0
 
-    def _on_vision(self, ctx):
-        px, pz = ctx["px"], ctx["pz"]
-        self.shoot_fast = ctx["dist"] < 4.0
-        self.investigate_point = (px, pz)
-        if self.state in ("Idle", "Roam", "InvestigateWalk", "ShootEnd", "LeaveStart", "Leave"):
-            self.enter("Investigate")
-        elif self.state == "Aim":
-            self.investigate_point = (px, pz)
+    def _shot_hits(self, ctx):
+        """Sphere cast from the gun through the aimed point, up to 50 m."""
+        if not ctx["player_visible"] or ctx["dist"] > self.SHOT_RANGE:
+            return False
+        ex, ez = ctx["pos"]; ax, az = self.investigate_point
+        n = _dist(ax, az, ex, ez)
+        if n < 1e-6 or ctx["dist"] <= self.hit_radius:
+            return True
+        ux, uz = (ax - ex) / n, (az - ez) / n
+        rx, rz = ctx["px"] - ex, ctx["pz"] - ez
+        return rx * ux + rz * uz > 0 and abs(rx * uz - rz * ux) <= self.hit_radius
 
     def update(self, dt, ctx):
         dmg = 0.0
         px, pz = ctx["px"], ctx["pz"]
         dist = ctx["dist"]
         self.tick_timers(ctx, dt)
-        seen = self.vision.update(dt, ctx["player_visible"], dist, ctx["player_crouch"],
-                                  ctx.get("carrying", False), facing=ctx.get("facing", 1.0))
-        if seen:
-            self._on_vision(ctx)
+        if dist < self.TOUCH_RANGE and self.state in (
+                "Idle", "Roam", "InvestigateWalk", "ShootEnd", "LeaveStart", "Leave"):
+            self.shoot_fast = True; self.tracking = True
+            self.investigate_point = (px, pz)
+            self.enter("Aim")
+        self.leave_noise_t -= dt
+        if self.leave_noise_t <= 0: self.leave_noises = 0
         s = self.state
         self.alerted = s in ("Investigate", "InvestigateWalk", "Aim", "Shoot", "ShootEnd",
                              "LeaveStart", "Leave")
@@ -392,6 +417,7 @@ class HunterSM(_BaseSM):
             if self.impulse:
                 self.impulse = False
                 ip = self.investigate_point or (px, pz)
+                self.tracking = _dist(ip[0], ip[1], px, pz) <= self.TRACK_RADIUS
                 in_range = ctx["dist_to"](ip) < self.THINK_RANGE
                 clear = ctx["line_clear"](ctx["pos"][0], ctx["pos"][1], ip[0], ip[1])
                 if in_range and clear:
@@ -410,9 +436,7 @@ class HunterSM(_BaseSM):
             if self.impulse:
                 self.impulse = False
                 self.timer = self.AIM_FAST if self.shoot_fast else self.rng.uniform(self.AIM_MIN, self.AIM_MAX)
-                if ctx["player_visible"]:
-                    self.investigate_point = (px, pz)
-            if ctx["player_visible"]:
+            if self.tracking and ctx["player_visible"]:
                 self.investigate_point = (px, pz)
             self.timer -= dt
             if self.timer <= 0:
@@ -426,8 +450,7 @@ class HunterSM(_BaseSM):
                                    else (0.5 if ctx["dist_to"](self.investigate_point or (px, pz)) > 10 else 1.0))
             if not self.shoot_hit_done:
                 self.shoot_hit_done = True
-                # Ray/sphere shot up to 50 m; blocked by walls (player_visible == LOS)
-                if ctx["player_visible"] and dist <= self.SHOT_RANGE:
+                if self._shot_hits(ctx):
                     dmg += self.SHOT_DAMAGE
             self.timer -= dt
             if self.timer <= 0:
@@ -445,19 +468,19 @@ class HunterSM(_BaseSM):
         elif s == "LeaveStart":
             if self.impulse:
                 self.impulse = False; self.timer = 3.0
-                self.shots_fired += 1
             self.timer -= dt
             if self.timer <= 0:
                 self.enter("Leave")
         elif s == "Leave":
             if self.impulse:
                 self.impulse = False; self.timer = 5.0
+                self.shots_fired = 0
                 self.target_pos = ctx["far_goal"]()
             if self.target_pos is not None:
                 ctx["move_to"](self.target_pos[0], self.target_pos[1], 2.0, dt)
             self.timer -= dt
             if self.timer <= 0:
-                self.done = True
+                self.enter("Idle")  # EnemyHunter.StateLeave ends in Idle
         return dmg
 
 
@@ -478,18 +501,18 @@ class BombThrowerSM(_BaseSM):
     MELEE_RANGE = 2.5
     MELEE_CHARGE = 1.0
     MELEE_COOLDOWN = 2.0
-    MELEE_DAMAGE = 45.0         # APPROX
+    MELEE_DAMAGE = 20.0         # prefab HurtCollider.playerDamage
     HEAD_SPAWN_TIME = 2.0       # EnemyBombThrowerHead.StateSpawn stateTimer = 2f
     HEAD_ACTIVE_TIME = 5.0      # StateActive stateTimer = 5f
     HEAD_EXPLODE_TIME = 1.0     # StateExplode stateTimer = 1f
     HEAD_SPEED = 2.5            # APPROX (head hops toward player)
     EXPLOSION_RADIUS = 5.0      # APPROX (docs: 4-6 m throw / explosion)
-    EXPLOSION_DAMAGE = 80.0     # APPROX docs/ENEMIES
+    EXPLOSION_DAMAGE = 75.0     # EnemyBombThrowerHead.cs:410 Spawn(pos, 2f, 75, 30, 4f)
     HEAD_COOLDOWN = 0.5         # headAttackCooldown = 0.5f
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(11.0, 3.5, 2.0, 4, 10)  # APPROX notice 11m
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10, dot=-1.0, dot_crouch=-1.0)  # prefab: sees all round
         self.melee_timer = 0.0
         self.melee_cooldown = 0.0
         self.melee_hit_done = False
@@ -685,7 +708,7 @@ class BombThrowerSM(_BaseSM):
 # Clown / Beamer (EnemyBeamer.cs)
 # ---------------------------------------------------------------------------
 class BeamerSM(_BaseSM):
-    SPEED = 0.8                 # APPROX (telemetry Roaming p90 1.51 with Seek fast 2x -> default ~0.75)
+    SPEED = 1.5                 # prefab NavMeshAgent speed (telemetry Roaming p90 1.51)
     LASER_RANGE = 10.0          # laserRange = 10f
     LASER_COOLDOWN = 3.0        # LaserLogic: laserCooldown = 3f while Attack
     ATTACK_START = 1.5          # StateAttackStart stateTimer = 1.5f
@@ -695,9 +718,9 @@ class BeamerSM(_BaseSM):
     MELEE_START = 0.5           # StateMeleeStart stateTimer = 0.5f
     MELEE_TIME = 3.0            # StateMelee stateTimer = 3f
     SEEK_TIME = 20.0            # StateSeek stateTimer = 20f
-    LASER_DAMAGE = 35.0         # APPROX docs/ENEMIES (Clown profile)
+    LASER_DAMAGE = 30.0         # prefab HurtCollider.playerDamage
     MELEE_RANGE = 2.5           # OnVision distance < 2.5f -> MeleeStart
-    MELEE_DAMAGE = 35.0         # APPROX
+    MELEE_DAMAGE = 10.0         # prefab HurtCollider - Melee
     LEAVE_TIME = 5.0
 
     def __init__(self, rng=None):
@@ -858,24 +881,27 @@ class HeadmanSM(_BaseSM):
     SPEED_ROAM = 1.0            # telemetry Roaming p90 1.08 m/s
     SPEED_CHASE = 4.2           # telemetry Chase median 3.89 / p90 4.29 m/s
     SPEED_CHASESLOW = 4.2       # telemetry ChaseSlow median 3.98 / p90 4.28 m/s
-    SPEED_SNEAK = 1.5           # APPROX
-    SPEED_LOOKUNDER = 1.5       # APPROX (EnemyStateLookUnder Speed)
-    CHASE_BEGIN_MIN, CHASE_BEGIN_MAX = 0.6, 1.4   # APPROX StateTimeMin/Max
-    CHASE_TIME_MIN, CHASE_TIME_MAX = 10.0, 15.0   # APPROX StateTimeMin/Max
-    CHASE_VISION_TIME = 2.0     # APPROX VisionTime
-    CHASESLOW_MIN, CHASESLOW_MAX = 3.0, 6.0       # APPROX StateTimeMin/Max
-    SNEAK_MIN, SNEAK_MAX = 2.0, 4.0               # APPROX StateTimeMin/Max
+    SPEED_INVESTIGATE = 2.0     # prefab EnemyStateInvestigate.Speed
+    SPEED_SNEAK = 2.0           # prefab EnemyStateSneak.Speed
+    SPEED_LOOKUNDER = 4.2       # prefab agent speed 6, same as Chase: use Chase's measured speed
+    CHASE_BEGIN_MIN, CHASE_BEGIN_MAX = 0.5, 0.5   # prefab StateTimeMin/Max
+    CHASE_TIME_MIN, CHASE_TIME_MAX = 10.0, 10.0   # prefab StateTimeMin/Max
+    CHASE_VISION_TIME = 1.0     # prefab VisionTime
+    CHASESLOW_MIN, CHASESLOW_MAX = 5.0, 5.0       # prefab StateTimeMin/Max
+    SNEAK_MIN, SNEAK_MAX = 3.0, 3.0               # prefab StateTimeMin/Max
     ATTACK_RANGE = 2.2          # ENEMIES rng 2.2
-    ATTACK_DAMAGE = 50.0        # docs ~50 dmg bite
-    ATTACK_COOLDOWN = 2.5       # ENEMIES cd 2.5
-    LOOKUNDER_WAIT = 1.5        # APPROX WaitTimerMin/Max
-    LOOKUNDER_TIME = 3.0        # APPROX LookTimerMin/Max
+    # Conflict: prefab Hurt Box says 10, but the one logged Headman hit
+    # (telemetry 2026-12-22) was 50. Direct observation wins until re-measured.
+    ATTACK_DAMAGE = 50.0
+    ATTACK_COOLDOWN = 5.0       # prefab Hurt Box playerDamageCooldown
+    LOOKUNDER_WAIT = 0.3        # prefab WaitTimerMin/Max 0.1-0.5 (midpoint)
+    LOOKUNDER_TIME = 3.0        # prefab LookTimerMin/Max 2-4 (midpoint)
     LOOKUNDER_RANGE = 3.0       # APPROX
     LOOKUNDER_DAMAGE = 50.0     # APPROX
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(8.0, 3.5, 2.0, 4, 10)  # APPROX notice 8m
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)  # prefab
         self.chase_position = (0.0, 0.0)
         self.chase_timer = 0.0
         self.chase_vision_timer = 0.0
@@ -884,6 +910,14 @@ class HeadmanSM(_BaseSM):
         self.attack_hit_done = False
         self.look_wait_done = False
         self.look_timer = 0.0
+
+    def hear_noise(self, x, z):
+        # EnemyStateInvestigate.Set (prefab OnlyEvent = false)
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.target_pos = (x, z)
+            self.enter("Investigate")
+        elif self.state == "ChaseSlow":
+            self.chase_position = (x, z)
 
     def _on_vision(self, ctx):
         px, pz = ctx["px"], ctx["pz"]
@@ -914,7 +948,7 @@ class HeadmanSM(_BaseSM):
             self._on_vision(ctx)
         s = self.state
         self.alerted = s in ("ChaseBegin", "Chase", "ChaseSlow", "Sneak", "LookUnder")
-        self.investigating = s == "Sneak"
+        self.investigating = s in ("Sneak", "Investigate")
         if s == "Spawn":
             if self.impulse: self.impulse = False; self.timer = 2.0
             self.timer -= dt
@@ -933,6 +967,11 @@ class HeadmanSM(_BaseSM):
                 if ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0 or self.moving_timer > 3.0:
                     self.enter("Idle")
             else:
+                self.enter("Idle")
+        elif s == "Investigate":
+            self.impulse = False
+            ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_INVESTIGATE, dt)
+            if ctx["dist_to"](self.target_pos) < 1.0 or self.moving_timer > 3.0:
                 self.enter("Idle")
         elif s == "ChaseBegin":
             if self.impulse:
@@ -1025,8 +1064,8 @@ class HeadmanSM(_BaseSM):
 # ---------------------------------------------------------------------------
 class SnatcherSM(_BaseSM):
     SPEED_CHASE = 4.7           # APPROX docs/ENEMIES (chaseSpeed literal 15.6 is prefab-scaled)
-    SPEED_SEARCH = 4.0          # APPROX
-    SPEED_ROAM = 2.0            # APPROX
+    SPEED_SEARCH = 6.0          # prefab searchSpeed
+    SPEED_ROAM = 3.5            # prefab NavMeshAgent speed (telemetry Roaming p90 3.28)
     NOTICE_TIME = 1.0           # StateNotice stateTimerMax = 1f
     CHASE_TIME = 10.0           # StateChase stateTimerMax = 10f
     VISION_MEMORY = 1.0         # chaseVisionMemoryTime = 1f
@@ -1058,7 +1097,7 @@ class SnatcherSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(9.0, 3.5, 2.0, 4, 10)  # APPROX notice 9m
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10)  # prefab
         self.front_cd = 0.0
         self.back_cd = 0.0
         self.tongue_cd = 0.0
@@ -1069,10 +1108,16 @@ class SnatcherSM(_BaseSM):
         self.search_timer = 0.0
         self.leave_timer = 0.0
 
+    def hear_noise(self, x, z):
+        # EnemySnatcher.OnInvestigate
+        if self.state in ("Idle", "Roam", "Investigate"):
+            self.target_pos = (x, z)
+            self.enter("Investigate")
+
     def _on_vision(self, ctx):
         px, pz = ctx["px"], ctx["pz"]
         self.chase_last_seen = (px, pz)
-        if self.state in ("Idle", "Roam", "Search", "LookUnder", "Frustrated", "Leave"):
+        if self.state in ("Idle", "Roam", "Investigate", "Search", "LookUnder", "Frustrated", "Leave"):
             self.enter("Notice")
         elif self.state == "Notice":
             pass
@@ -1098,7 +1143,7 @@ class SnatcherSM(_BaseSM):
                              "BackKickApproach", "BackKickTurn", "BackKickCharge", "BackKick",
                              "BackKickRecover", "Leave")
         self.aiming = s in ("TongueAttackTell", "FrontPunchTell", "FrontPunch", "BackKickCharge")
-        self.investigating = s in ("Search", "LookUnder")
+        self.investigating = s in ("Search", "LookUnder", "Investigate")
         if s == "Spawn":
             if self.impulse: self.impulse = False; self.timer = 2.0
             self.timer -= dt
@@ -1117,6 +1162,13 @@ class SnatcherSM(_BaseSM):
                 if self.moving_timer > 2.0 or ctx["dist_to"](self.target_pos) < 1.0 or self.timer <= 0:
                     self.enter("Idle")
             else:
+                self.enter("Idle")
+        elif s == "Investigate":
+            # investigateReachDistance 1 m; give up after 5 s without moving
+            if self.impulse: self.impulse = False; self.timer = 5.0
+            ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_SEARCH, dt)
+            if self.moving_timer > 2.0: self.timer -= dt
+            if self.timer <= 0 or ctx["dist_to"](self.target_pos) < 1.0:
                 self.enter("Idle")
         elif s == "Notice":
             if self.impulse:

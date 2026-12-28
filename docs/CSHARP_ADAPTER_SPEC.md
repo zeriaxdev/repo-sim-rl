@@ -90,6 +90,7 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 
 1. **gnome:** if `!carrying && threat_dist <= 2.35`: return 4 if opt==4 else 0. Otherwise return opt if opt in {0,3} else 0.
 2. **look-under (trudge/robe/reaper):** if `look && opt != 3 && (alerted || threat_dist <= max(4.0, spec.rng + 2.0))`: return 3.
+   **Mask v13 (not in the C# copy yet):** for trudge/robe also allow opt 0, and opt 2 when `cover_avail`. Policies save `mask_version`; files without it are v12. Port this before shadowing a v13 candidate.
 3. **passive threat:** `look_zone = look && threat_dist <= max(4.0, spec.rng + 2.0)`. If `!alerted && !enemy.aiming && !enemy.investigating && threat_dist > 3.0 && !look_zone`: return 0. (Look-under danger zone keeps its FLEE fixed point.)
 4. **Snatcher cover rule (v12):** if `nm == "snatcher" && alerted && cover_avail && opt == 3`: return 2 (FLEE becomes MOVE_TO_COVER while cover is reachable; without cover FLEE remains allowed).
 5. **hard_explosive:** opt3→3; opt2 && cover_avail→2; opt1 && !los_now→1; else→3.

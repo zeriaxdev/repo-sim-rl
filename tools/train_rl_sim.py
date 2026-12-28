@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 12  # v12: Snatcher safety mask (FLEE->cover when reachable) + warm-start from v11 latest candidate + 1.5 SE survival guard
+EVAL_VERSION = 13  # v13: blind Huntsman, footstep noise, prefab sight/hearing/speed/damage values, Trudge/Robe FLEE lock removed; warm-start from v12 best
 
 
 def scenario_weights():
@@ -80,6 +80,8 @@ def eval_fixed_policy(policy, episodes=20, seed_base=9100, map_dir=None):
 
 
 class RLPolicy:
+    mask_version = S.MASK_VERSION  # replaying an older policy's log: set to S.policy_mask_version(path)
+
     def __init__(self, path=INIT_POLICY, seed=0, lr=1e-3, anchor=2e-3, entropy=0.01, temperature=1.0,
                  gamma=0.99, lam=0.95, clip=0.2, epochs=4, minibatch=512, target_kl=0.02):
         self.mean, self.std, self.W1, self.b1, self.W2, self.b2 = S.load_policy_arrays(path, np.float64)
@@ -118,7 +120,7 @@ class RLPolicy:
 
     def _mask_for(self, enemy, state, env, dist):
         # An option is allowed only if veto(option) would leave it unchanged.
-        return np.array([S.veto(o, enemy, state, env, dist)[0] == o for o in range(5)], dtype=bool)
+        return np.array([S.veto(o, enemy, state, env, dist, self.mask_version)[0] == o for o in range(5)], dtype=bool)
 
     def choose(self, f, enemy, state, env, dist):
         mask = self._mask_for(enemy, state, env, dist)
@@ -206,6 +208,7 @@ class RLPolicy:
             "schema": "repo.decision_option_policy.v2",  # live C# only accepts .v1 / 28 features
             "feature_schema_version": S.FEATURE_SCHEMA_VERSION,
             "feature_count": S.N_FEATURES,
+            "mask_version": S.MASK_VERSION,
             "created": dt.datetime.now().isoformat(timespec="seconds"),
             "options": OPTIONS,
             "features": S.FEATURE_NAMES,

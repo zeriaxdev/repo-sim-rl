@@ -37,39 +37,39 @@ OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
 ENEMIES = {
     # --- original 8 ported enemies (constants unchanged since v3) ---
     "trudge":   dict(speed=0.8, notice=7.0,  rng=5.2, dmg=100, cd=5.0, lookunder=True,  drop=True,  crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
-    "robe":     dict(speed=0.8, notice=5.0,  rng=2.4, dmg=35,  cd=2.0, lookunder=True,  drop=False, crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
+    "robe":     dict(speed=0.8, notice=5.0,  rng=2.4, dmg=100,  cd=2.0, lookunder=True,  drop=False, crouch_hit=True,  cover=True,  slow=True,  explosive=False, ranged=False, aim=0.0, kind="lookunder"),
     "headman":  dict(speed=3.0, notice=8.0,  rng=2.2, dmg=50,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
     "huntsman": dict(speed=2.2, notice=14.0, rng=25.0, dmg=100, cd=3.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.8, kind="huntsman"),
     "snatcher": dict(speed=4.7, notice=9.0,  rng=2.8, dmg=45,  cd=1.8, lookunder=False, drop=True,  crouch_hit=True,  cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="snatcher"),
     "gnome":    dict(speed=1.6, notice=8.0,  rng=1.7, dmg=10,  cd=0.4, lookunder=False, drop=False, crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gnome"),
-    "cleanup":  dict(speed=3.2, notice=11.0, rng=5.0, dmg=80,  cd=2.4, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=True,  ranged=True,  aim=0.5, kind="explosive"),
-    "bella":    dict(speed=2.6, notice=8.0,  rng=2.2, dmg=35,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
+    "cleanup":  dict(speed=3.2, notice=11.0, rng=5.0, dmg=75,  cd=2.4, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=True,  ranged=True,  aim=0.5, kind="explosive"),
+    "bella":    dict(speed=2.6, notice=8.0,  rng=2.2, dmg=30,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
     # --- v10 ported enemies (state machines in repo_enemies_new.py) ---
     # Speeds/timers are script literals where noted; prefab values APPROX and
     # calibrated against telemetry (docs/enemy_calibration.md).
     "animal":   dict(speed=5.0, notice=8.0,  rng=2.2, dmg=2,   cd=1.0, lookunder=False, drop=False, crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "reaper":   dict(speed=3.0, notice=8.0,  rng=2.0, dmg=10,  cd=1.0, lookunder=True,  drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
     "rugrat":   dict(speed=2.8, notice=9.0,  rng=5.0, dmg=15,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.5, kind="chaser", avoid_hide=False, steals=True),
-    "spewer":   dict(speed=8.0, notice=8.0,  rng=1.8, dmg=8,   cd=1.0, lookunder=False, drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "duck":     dict(speed=5.0, notice=9.0,  rng=1.8, dmg=15,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "spewer":   dict(speed=8.0, notice=8.0,  rng=1.8, dmg=10,   cd=1.0, lookunder=False, drop=True,  crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "duck":     dict(speed=5.0, notice=9.0,  rng=1.8, dmg=10,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
     "tick":     dict(speed=4.0, notice=7.0,  rng=2.0, dmg=10,  cd=0.9, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "shadow":   dict(speed=0.0, notice=20.0, rng=2.2, dmg=50,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=True,  aim=1.0, kind="shadow", avoid_hide=True),
     "peeper":   dict(speed=0.0, notice=20.0, rng=20.0, dmg=2,  cd=1.0, lookunder=False, drop=False, crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=3.0, kind="ranged", avoid_hide=False),
-    "elsa":     dict(speed=2.8, notice=9.0,  rng=2.2, dmg=20,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
-    "oogly":    dict(speed=5.0, notice=20.0, rng=1.8, dmg=25,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "elsa":     dict(speed=2.8, notice=9.0,  rng=2.2, dmg=5,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "oogly":    dict(speed=5.0, notice=20.0, rng=1.8, dmg=4,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
     # --- remaining roster: safe conservative profiles (generic fallback; not headman) ---
     "gambit":   dict(speed=1.3, notice=3.0,  rng=2.0, dmg=50,  cd=3.8, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gambit", avoid_hide=False),
-    "heart":    dict(speed=2.0, notice=10.0, rng=6.0, dmg=15,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.4, kind="ranged", avoid_hide=False),
+    "heart":    dict(speed=2.0, notice=10.0, rng=6.0, dmg=30,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.4, kind="ranged", avoid_hide=False),
     "mentalist":dict(speed=2.5, notice=11.0, rng=9.0, dmg=25,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.6, kind="ranged", avoid_hide=False),
-    "banger":   dict(speed=3.0, notice=7.0,  rng=4.5, dmg=80,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=True,  ranged=False, aim=0.5, kind="explosive", avoid_hide=True),
-    "birthday": dict(speed=2.5, notice=8.0,  rng=2.2, dmg=20,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "banger":   dict(speed=3.0, notice=7.0,  rng=4.5, dmg=30,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=True,  ranged=False, aim=0.5, kind="explosive", avoid_hide=True),
+    "birthday": dict(speed=2.5, notice=8.0,  rng=2.2, dmg=10,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "bowtie":   dict(speed=3.0, notice=8.0,  rng=2.0, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "hidden":   dict(speed=2.5, notice=7.0,  rng=2.0, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "upscream": dict(speed=2.5, notice=7.0,  rng=1.5, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "upscream": dict(speed=2.5, notice=7.0,  rng=1.5, dmg=2,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "virus":    dict(speed=2.0, notice=6.0,  rng=1.8, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "tumbler":  dict(speed=3.5, notice=8.0,  rng=2.2, dmg=25,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
-    "headgrab": dict(speed=3.0, notice=8.0,  rng=2.2, dmg=50,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=False),
-    "loom":     dict(speed=0.0, notice=4.0,  rng=2.5, dmg=25,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=True,  explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=True),
+    "tumbler":  dict(speed=3.5, notice=8.0,  rng=2.2, dmg=10,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "headgrab": dict(speed=3.0, notice=8.0,  rng=2.2, dmg=5,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=False),
+    "loom":     dict(speed=0.0, notice=4.0,  rng=2.5, dmg=100,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=True,  explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=True),
     # Unknown/unmapped names fail safe: conservative armed/cover-class profile
     # (never silently treated as headman).
     "unknown":  dict(speed=3.0, notice=10.0, rng=6.0, dmg=25,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.5, kind="ranged", avoid_hide=True),
@@ -732,7 +732,15 @@ def features(state, enemy, env):
     ], dtype=np.float32)
 
 
-def veto(opt, enemy, state, env, threat_dist):
+MASK_VERSION = 13  # saved with every policy; 12 = Trudge/Robe locked to FLEE (the bot's C# copy)
+
+
+def policy_mask_version(path):
+    """Mask a saved policy was built for (files before v13 do not record it)."""
+    return int(json.loads(Path(path).read_text()).get("mask_version", 12))
+
+
+def veto(opt, enemy, state, env, threat_dist, mask_version=MASK_VERSION):
     """Mechanics safety mask for the 2D lab.
 
     Earlier revisions hard-forced FLEE for every alerted cover-class enemy and
@@ -755,11 +763,14 @@ def veto(opt, enemy, state, env, threat_dist):
         if (not carrying) and threat_dist <= 2.35:
             return (4 if opt == 4 else 0), "gnome_rule"
         return (opt if opt in (0, 3) else 0), "gnome_rule"
-    # Look-under enemies (Trudge/Robe): only force FLEE when alerted or close
-    # enough to swing; otherwise allow CONTINUE so the bot can carry loot past
-    # an unaware enemy instead of permanently abandoning it.
-    if look and opt != 3 and (alerted or threat_dist <= max(4.0, spec["rng"] + 2.0)):
-        return 3, "veto_lookunder"
+    # Look-under enemies, alerted or close enough to swing: never crouch (they
+    # look under things). v13: Trudge/Robe may also walk on or break line of
+    # sight; forcing FLEE here left the policy no choice at all, and held-out
+    # tests showed walking on / cover beats fleeing. Reaper keeps the FLEE rule.
+    if look and (alerted or threat_dist <= max(4.0, spec["rng"] + 2.0)):
+        if mask_version >= 13 and nm != "reaper" and (opt == 0 or (opt == 2 and cover_avail)):
+            return opt, "net_lookunder"
+        return 3, "net" if opt == 3 else "veto_lookunder"
     # An unaware, non-attacking, non-investigating enemy far away is not a
     # reason to stop or take cover (prevents idle cover/freeze chattering).
     # Exception: a look-under enemy inside its danger radius is still handled
@@ -977,7 +988,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         for e in list(enemies):
             sm = e.get("sm")
             if sm is not None and hasattr(sm, "hear_noise"):
-                if math.hypot(e["x"] - nx, e["z"] - nz) <= radius:
+                if math.hypot(e["x"] - nx, e["z"] - nz) < radius * getattr(sm, "HEAR_MULT", 1.0):
                     sm.hear_noise(nx, nz)
 
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
@@ -988,6 +999,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     extraction_sm = RE.ExtractionPointSM()
     extraction_active = False
     dropped_value = 0.0
+    stride = 0.0
 
     def drop_current_loot():
         nonlocal carrying, value, dropped
@@ -1256,6 +1268,15 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         # Actual movement speed this tick (fixes stale speed after CROUCH_FREEZE,
         # loot recovery, or blocked movement; used by features and enemy SM ctx).
         speed = math.hypot(px - tick_px, pz - tick_pz) / max(dt, 1e-6)
+        # Footsteps (CameraBob.cs:129-144 -> PlayerAvatar.Footstep): heard at 5 m
+        # sprinting, 1 m walking, silent crouched. Prefab bobUpLerpSpeed = 2 steps/s,
+        # x1.5 when sprinting.
+        if speed > 0.3 and not crouch:
+            running = sprint or speed > 3.0
+            stride += dt * (3.0 if running else 2.0)
+            if stride >= 1.0:
+                stride = 0.0
+                emit_noise(px, pz, 5.0 if running else 1.0)
         # --- enemy update ---
         for e in list(enemies):
             spec = ENEMIES[e["type"]]

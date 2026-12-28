@@ -157,6 +157,8 @@ def test_shadow_input_replay_and_canary_counts():
     doc = json.loads((ROOT / "docs" / "feature_parity_v12_candidate.json").read_text())
     path = ROOT / doc["policy"]["path"]
     pol = T.RLPolicy(path=path); pol.sample_mode = False
+    pol.mask_version = S.policy_mask_version(path)
+    assert pol.mask_version == 12  # the bot's C# mask; v13 candidates save 13
     rows = []
     for i, c in enumerate(doc["cases"][:60]):
         w = c["expected"]
