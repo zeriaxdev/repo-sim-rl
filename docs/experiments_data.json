@@ -1,31 +1,31 @@
 {
-  "generated_at": "2026-12-30T04:07:28+02:00",
+  "generated_at": "2026-12-30T04:46:08+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-30T04:07:28+02:00",
+  "status_fetched_at": "2026-12-30T04:46:08+02:00",
   "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 2880517,
+    "worker_pid": 2897944,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 2880519,
+    "showcase_pid": 2897946,
     "showcase_restarts": 0,
-    "server_time": 1798596448.1632466,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v14",
+    "server_time": 1798598769.033559,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v15",
     "status": {
-      "updated": "2026-12-30T02:07:08",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v14",
-      "episodes": 10880,
-      "batches": 170,
-      "elapsed_s": 1819.9,
-      "eval_version": 14,
+      "updated": "2026-12-30T02:43:43",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v15",
+      "episodes": 7872,
+      "batches": 123,
+      "elapsed_s": 1793.8,
+      "eval_version": 15,
       "eval_episodes": 30,
-      "init_policy": "/app/repo-sim-rl/data/candidates/server_v13_best_47a73f0b.json",
-      "base_eval_mean": 0.4774,
-      "rules_eval_mean": 0.1857,
-      "rl_start_eval_mean": 0.757,
-      "best_eval_mean": 1.0283,
-      "last_eval_mean": 0.9931,
+      "init_policy": "/app/repo-sim-rl/data/candidates/server_v14_best_f40b73e9.json",
+      "base_eval_mean": 0.7222,
+      "rules_eval_mean": 0.5295,
+      "rl_start_eval_mean": 1.2416,
+      "best_eval_mean": 1.2416,
+      "last_eval_mean": 1.2838,
       "eval": {
         "trudge": {
           "survival": 1.0,
@@ -35,52 +35,52 @@
           "n": 30
         },
         "robe": {
-          "survival": 0.767,
-          "delivered": 0.767,
-          "reward": 1.079,
-          "avg_hp": 76.7,
+          "survival": 0.833,
+          "delivered": 0.833,
+          "reward": 1.319,
+          "avg_hp": 83.3,
           "n": 30
         },
         "headman": {
-          "survival": 0.333,
-          "delivered": 0.333,
-          "reward": -0.66,
-          "avg_hp": 28.3,
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.444,
+          "avg_hp": 30.0,
           "n": 30
         },
         "huntsman": {
-          "survival": 0.333,
-          "delivered": 0.333,
-          "reward": -0.699,
-          "avg_hp": 33.3,
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.436,
+          "avg_hp": 40.0,
           "n": 30
         },
         "snatcher": {
-          "survival": 0.8,
-          "delivered": 0.667,
-          "reward": 0.634,
-          "avg_hp": 52.2,
+          "survival": 0.733,
+          "delivered": 0.633,
+          "reward": 0.479,
+          "avg_hp": 49.7,
           "n": 30
         },
         "gnomes": {
-          "survival": 0.933,
-          "delivered": 0.933,
-          "reward": 1.646,
-          "avg_hp": 84.7,
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.713,
+          "avg_hp": 77.1,
           "n": 30
         },
         "cleanup": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.901,
+          "reward": 1.902,
           "avg_hp": 96.7,
           "n": 30
         },
         "mixed": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": 0.056,
-          "avg_hp": 45.7,
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.186,
+          "avg_hp": 38.4,
           "n": 30
         },
         "hard_mix": {
@@ -91,281 +91,224 @@
           "n": 30
         },
         "animal": {
-          "survival": 0.9,
-          "delivered": 0.9,
-          "reward": 1.377,
-          "avg_hp": 76.8,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.712,
+          "avg_hp": 86.4,
           "n": 30
         },
         "reaper": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.791,
-          "avg_hp": 96.0,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.911,
+          "avg_hp": 99.3,
           "n": 30
         },
         "rugrat": {
           "survival": 0.967,
-          "delivered": 0.667,
-          "reward": 0.779,
-          "avg_hp": 65.0,
+          "delivered": 0.633,
+          "reward": 0.658,
+          "avg_hp": 74.8,
           "n": 30
         },
         "spewer": {
-          "survival": 0.9,
-          "delivered": 0.9,
-          "reward": 1.527,
-          "avg_hp": 83.7,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.902,
+          "avg_hp": 96.2,
           "n": 30
         },
         "apex": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.736,
-          "avg_hp": 84.2,
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.621,
+          "avg_hp": 81.7,
           "n": 30
         },
         "tick": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.882,
-          "avg_hp": 91.4,
+          "reward": 1.897,
+          "avg_hp": 94.7,
           "n": 30
         },
         "shadow_child": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.579,
-          "avg_hp": 51.5,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.758,
+          "avg_hp": 66.7,
           "n": 30
         },
         "peeper": {
-          "survival": 0.867,
-          "delivered": 0.833,
-          "reward": 1.309,
-          "avg_hp": 84.3,
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.507,
+          "avg_hp": 89.0,
           "n": 30
         },
         "elsa": {
           "survival": 0.967,
           "delivered": 0.967,
-          "reward": 1.741,
-          "avg_hp": 88.2,
+          "reward": 1.758,
+          "avg_hp": 88.7,
           "n": 30
         },
         "oogly": {
           "survival": 0.933,
           "delivered": 0.933,
-          "reward": 1.642,
-          "avg_hp": 84.5,
+          "reward": 1.531,
+          "avg_hp": 69.7,
           "n": 30
         },
         "hard_mix_v10": {
           "survival": 0.567,
-          "delivered": 0.4,
-          "reward": -0.389,
-          "avg_hp": 30.2,
+          "delivered": 0.5,
+          "reward": -0.109,
+          "avg_hp": 38.9,
           "n": 30
         },
-        "actual_map_roster": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.78,
-          "avg_hp": 96.7,
-          "n": 30
-        }
-      },
-      "test_eval_mean": 1.2115,
-      "test_eval": {
-        "trudge": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.806,
-          "avg_hp": 96.7,
+        "birthday": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.918,
+          "avg_hp": 100.0,
           "n": 30
         },
-        "robe": {
+        "heart": {
+          "survival": 0.733,
+          "delivered": 0.733,
+          "reward": 0.86,
+          "avg_hp": 73.3,
+          "n": 30
+        },
+        "gambit": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.843,
+          "avg_hp": 86.7,
+          "n": 30
+        },
+        "mentalist": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.61,
+          "avg_hp": 86.7,
+          "n": 30
+        },
+        "bangers": {
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.28,
+          "avg_hp": 63.8,
+          "n": 30
+        },
+        "bowtie": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.862,
+          "avg_hp": 88.8,
+          "n": 30
+        },
+        "hidden": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.914,
+          "avg_hp": 99.8,
+          "n": 30
+        },
+        "upscream": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.737,
+          "avg_hp": 83.7,
+          "n": 30
+        },
+        "virus": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.918,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "chef": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.919,
+          "avg_hp": 98.8,
+          "n": 30
+        },
+        "headgrab": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.653,
+          "avg_hp": 72.3,
+          "n": 30
+        },
+        "loom": {
           "survival": 0.8,
           "delivered": 0.8,
-          "reward": 1.187,
-          "avg_hp": 76.7,
+          "reward": 1.146,
+          "avg_hp": 69.2,
           "n": 30
         },
-        "headman": {
-          "survival": 0.467,
-          "delivered": 0.467,
-          "reward": -0.158,
-          "avg_hp": 45.0,
-          "n": 30
-        },
-        "huntsman": {
-          "survival": 0.333,
-          "delivered": 0.333,
-          "reward": -0.688,
-          "avg_hp": 33.3,
-          "n": 30
-        },
-        "snatcher": {
-          "survival": 0.733,
-          "delivered": 0.667,
-          "reward": 0.663,
-          "avg_hp": 61.5,
-          "n": 30
-        },
-        "gnomes": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.755,
-          "avg_hp": 86.1,
-          "n": 30
-        },
-        "cleanup": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.916,
-          "avg_hp": 97.5,
-          "n": 30
-        },
-        "mixed": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": 0.122,
-          "avg_hp": 53.0,
-          "n": 30
-        },
-        "hard_mix": {
-          "survival": 0.267,
-          "delivered": 0.267,
-          "reward": -0.961,
-          "avg_hp": 24.8,
-          "n": 30
-        },
-        "animal": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.615,
-          "avg_hp": 82.8,
-          "n": 30
-        },
-        "reaper": {
-          "survival": 1.0,
-          "delivered": 0.967,
-          "reward": 1.822,
-          "avg_hp": 98.0,
-          "n": 30
-        },
-        "rugrat": {
-          "survival": 0.967,
-          "delivered": 0.733,
-          "reward": 1.121,
-          "avg_hp": 84.8,
-          "n": 30
-        },
-        "spewer": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.766,
-          "avg_hp": 89.0,
-          "n": 30
-        },
-        "apex": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.903,
-          "avg_hp": 95.0,
-          "n": 30
-        },
-        "tick": {
+        "bella": {
           "survival": 1.0,
           "delivered": 1.0,
           "reward": 1.922,
           "avg_hp": 100.0,
           "n": 30
         },
-        "shadow_child": {
+        "clown": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.757,
-          "avg_hp": 65.0,
+          "reward": 1.881,
+          "avg_hp": 92.7,
           "n": 30
         },
-        "peeper": {
-          "survival": 0.967,
-          "delivered": 0.967,
-          "reward": 1.808,
-          "avg_hp": 96.6,
-          "n": 30
-        },
-        "elsa": {
-          "survival": 0.9,
-          "delivered": 0.9,
-          "reward": 1.518,
-          "avg_hp": 79.5,
-          "n": 30
-        },
-        "oogly": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.88,
-          "avg_hp": 89.7,
-          "n": 30
-        },
-        "hard_mix_v10": {
-          "survival": 0.767,
-          "delivered": 0.733,
-          "reward": 0.795,
-          "avg_hp": 51.9,
+        "hard_mix_v15": {
+          "survival": 0.567,
+          "delivered": 0.567,
+          "reward": 0.226,
+          "avg_hp": 51.3,
           "n": 30
         },
         "actual_map_roster": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.892,
-          "avg_hp": 94.8,
+          "reward": 1.891,
+          "avg_hp": 96.4,
           "n": 30
         }
       },
+      "test_eval_mean": null,
+      "test_eval": null,
       "eval_history": [
         {
           "batch": 25,
           "episodes": 1600,
-          "ts": "2026-12-30T01:43:48",
-          "val": 0.7211,
+          "ts": "2026-12-30T02:22:43",
+          "val": 1.0977,
           "test": null
         },
         {
           "batch": 50,
           "episodes": 3200,
-          "ts": "2026-12-30T01:48:23",
-          "val": 0.9288,
+          "ts": "2026-12-30T02:28:46",
+          "val": 1.2324,
           "test": null
         },
         {
           "batch": 75,
           "episodes": 4800,
-          "ts": "2026-12-30T01:52:16",
-          "val": 0.9743,
+          "ts": "2026-12-30T02:34:32",
+          "val": 1.2243,
           "test": null
         },
         {
           "batch": 100,
           "episodes": 6400,
-          "ts": "2026-12-30T01:56:08",
-          "val": 0.9876,
-          "test": null
-        },
-        {
-          "batch": 125,
-          "episodes": 8000,
-          "ts": "2026-12-30T01:59:51",
-          "val": 1.0283,
-          "test": 1.2115
-        },
-        {
-          "batch": 150,
-          "episodes": 9600,
-          "ts": "2026-12-30T02:04:45",
-          "val": 0.9931,
+          "ts": "2026-12-30T02:40:06",
+          "val": 1.2838,
           "test": null
         }
       ],
@@ -373,7 +316,7 @@
       "test_seed_base": 500000,
       "test_eval_maps": "eval_maps (5 held-out dumps)",
       "eval_guard_drop": 0.137,
-      "train_reward_ema": 0.9704,
+      "train_reward_ema": 1.104,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -395,49 +338,64 @@
         "elsa": 1.0,
         "oogly": 1.0,
         "hard_mix_v10": 2.2,
+        "birthday": 0.8,
+        "heart": 1.0,
+        "gambit": 1.0,
+        "mentalist": 1.0,
+        "bangers": 1.0,
+        "bowtie": 1.0,
+        "hidden": 0.8,
+        "upscream": 1.0,
+        "virus": 0.8,
+        "chef": 0.8,
+        "headgrab": 1.0,
+        "loom": 1.0,
+        "bella": 0.8,
+        "clown": 1.0,
+        "hard_mix_v15": 2.2,
         "actual_map_roster": 2.2
       },
       "base_eval": {
         "trudge": {
-          "survival": 0.733,
+          "survival": 0.867,
           "delivered": 0.467,
-          "reward": 0.112,
-          "avg_hp": 73.3,
+          "reward": 0.296,
+          "avg_hp": 86.7,
           "n": 30
         },
         "robe": {
-          "survival": 0.567,
-          "delivered": 0.533,
-          "reward": 0.114,
-          "avg_hp": 56.7,
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.195,
+          "avg_hp": 46.7,
           "n": 30
         },
         "headman": {
           "survival": 0.333,
           "delivered": 0.333,
-          "reward": -0.734,
-          "avg_hp": 30.0,
+          "reward": -0.751,
+          "avg_hp": 26.7,
           "n": 30
         },
         "huntsman": {
           "survival": 0.4,
           "delivered": 0.4,
-          "reward": -0.439,
+          "reward": -0.442,
           "avg_hp": 40.0,
           "n": 30
         },
         "snatcher": {
-          "survival": 0.5,
+          "survival": 0.467,
           "delivered": 0.467,
-          "reward": -0.177,
-          "avg_hp": 46.2,
+          "reward": -0.207,
+          "avg_hp": 45.7,
           "n": 30
         },
         "gnomes": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.787,
-          "avg_hp": 75.3,
+          "reward": 1.755,
+          "avg_hp": 69.0,
           "n": 30
         },
         "cleanup": {
@@ -448,59 +406,59 @@
           "n": 30
         },
         "mixed": {
-          "survival": 0.5,
-          "delivered": 0.5,
-          "reward": -0.112,
-          "avg_hp": 39.7,
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": -0.004,
+          "avg_hp": 38.0,
           "n": 30
         },
         "hard_mix": {
-          "survival": 0.067,
+          "survival": 0.1,
           "delivered": 0.067,
-          "reward": -1.775,
-          "avg_hp": 4.7,
+          "reward": -1.722,
+          "avg_hp": 8.0,
           "n": 30
         },
         "animal": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.566,
-          "avg_hp": 81.1,
+          "reward": 1.588,
+          "avg_hp": 82.0,
           "n": 30
         },
         "reaper": {
           "survival": 1.0,
           "delivered": 0.5,
-          "reward": 0.558,
-          "avg_hp": 94.7,
+          "reward": 0.56,
+          "avg_hp": 94.3,
           "n": 30
         },
         "rugrat": {
-          "survival": 0.733,
-          "delivered": 0.733,
-          "reward": 0.396,
-          "avg_hp": 57.3,
+          "survival": 0.667,
+          "delivered": 0.633,
+          "reward": 0.183,
+          "avg_hp": 56.2,
           "n": 30
         },
         "spewer": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.88,
-          "avg_hp": 94.0,
+          "reward": 1.882,
+          "avg_hp": 94.3,
           "n": 30
         },
         "apex": {
-          "survival": 0.6,
-          "delivered": 0.6,
-          "reward": 0.31,
-          "avg_hp": 51.7,
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.029,
+          "avg_hp": 39.1,
           "n": 30
         },
         "tick": {
           "survival": 0.8,
           "delivered": 0.8,
-          "reward": 1.05,
-          "avg_hp": 65.3,
+          "reward": 1.061,
+          "avg_hp": 67.7,
           "n": 30
         },
         "shadow_child": {
@@ -518,138 +476,243 @@
           "n": 30
         },
         "elsa": {
-          "survival": 0.5,
-          "delivered": 0.5,
-          "reward": -0.109,
-          "avg_hp": 40.8,
+          "survival": 0.8,
+          "delivered": 0.833,
+          "reward": 1.092,
+          "avg_hp": 66.3,
           "n": 30
         },
         "oogly": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.839,
-          "avg_hp": 86.4,
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.402,
+          "avg_hp": 64.3,
           "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.3,
-          "delivered": 0.267,
-          "reward": -1.055,
-          "avg_hp": 14.9,
+          "survival": 0.233,
+          "delivered": 0.2,
+          "reward": -1.305,
+          "avg_hp": 9.1,
+          "n": 30
+        },
+        "birthday": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.904,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "heart": {
+          "survival": 0.9,
+          "delivered": 0.833,
+          "reward": 1.314,
+          "avg_hp": 90.0,
+          "n": 30
+        },
+        "gambit": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.527,
+          "avg_hp": 75.0,
+          "n": 30
+        },
+        "mentalist": {
+          "survival": 0.667,
+          "delivered": 0.667,
+          "reward": 0.454,
+          "avg_hp": 60.0,
+          "n": 30
+        },
+        "bangers": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.315,
+          "avg_hp": 38.0,
+          "n": 30
+        },
+        "bowtie": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.793,
+          "avg_hp": 79.3,
+          "n": 30
+        },
+        "hidden": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.868,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "upscream": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.594,
+          "avg_hp": 78.7,
+          "n": 30
+        },
+        "virus": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.907,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "chef": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.902,
+          "avg_hp": 97.7,
+          "n": 30
+        },
+        "headgrab": {
+          "survival": 0.733,
+          "delivered": 0.5,
+          "reward": 0.175,
+          "avg_hp": 65.3,
+          "n": 30
+        },
+        "loom": {
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.438,
+          "avg_hp": 36.7,
+          "n": 30
+        },
+        "bella": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.912,
+          "avg_hp": 99.7,
+          "n": 30
+        },
+        "clown": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.009,
+          "avg_hp": 52.3,
+          "n": 30
+        },
+        "hard_mix_v15": {
+          "survival": 0.133,
+          "delivered": 0.133,
+          "reward": -1.497,
+          "avg_hp": 13.3,
           "n": 30
         },
         "actual_map_roster": {
-          "survival": 0.933,
-          "delivered": 0.933,
-          "reward": 1.648,
-          "avg_hp": 93.3,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.871,
+          "avg_hp": 93.0,
           "n": 30
         }
       },
       "rules_eval": {
         "trudge": {
-          "survival": 0.667,
-          "delivered": 0.4,
-          "reward": -0.128,
-          "avg_hp": 66.7,
+          "survival": 0.6,
+          "delivered": 0.333,
+          "reward": -0.307,
+          "avg_hp": 60.0,
           "n": 30
         },
         "robe": {
           "survival": 0.567,
           "delivered": 0.533,
-          "reward": 0.074,
+          "reward": 0.072,
           "avg_hp": 56.7,
           "n": 30
         },
         "headman": {
           "survival": 0.333,
           "delivered": 0.333,
-          "reward": -0.742,
-          "avg_hp": 28.3,
+          "reward": -0.75,
+          "avg_hp": 26.7,
           "n": 30
         },
         "huntsman": {
           "survival": 0.433,
           "delivered": 0.4,
-          "reward": -0.397,
+          "reward": -0.398,
           "avg_hp": 43.3,
           "n": 30
         },
         "snatcher": {
           "survival": 0.467,
           "delivered": 0.467,
-          "reward": -0.202,
-          "avg_hp": 43.8,
+          "reward": -0.226,
+          "avg_hp": 42.0,
           "n": 30
         },
         "gnomes": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.815,
-          "avg_hp": 81.0,
+          "reward": 1.78,
+          "avg_hp": 74.0,
           "n": 30
         },
         "cleanup": {
           "survival": 0.433,
           "delivered": 0.433,
-          "reward": -0.381,
+          "reward": -0.378,
           "avg_hp": 43.3,
           "n": 30
         },
         "mixed": {
-          "survival": 0.5,
-          "delivered": 0.467,
-          "reward": -0.188,
-          "avg_hp": 42.3,
+          "survival": 0.533,
+          "delivered": 0.5,
+          "reward": -0.09,
+          "avg_hp": 38.7,
           "n": 30
         },
         "hard_mix": {
-          "survival": 0.067,
+          "survival": 0.1,
           "delivered": 0.067,
-          "reward": -1.773,
-          "avg_hp": 4.7,
+          "reward": -1.725,
+          "avg_hp": 8.0,
           "n": 30
         },
         "animal": {
-          "survival": 0.767,
-          "delivered": 0.5,
-          "reward": 0.11,
-          "avg_hp": 51.3,
+          "survival": 0.833,
+          "delivered": 0.567,
+          "reward": 0.335,
+          "avg_hp": 59.2,
           "n": 30
         },
         "reaper": {
           "survival": 1.0,
-          "delivered": 0.4,
-          "reward": 0.283,
-          "avg_hp": 100.0,
+          "delivered": 0.5,
+          "reward": 0.579,
+          "avg_hp": 99.3,
           "n": 30
         },
         "rugrat": {
-          "survival": 0.667,
-          "delivered": 0.633,
-          "reward": 0.181,
-          "avg_hp": 55.8,
+          "survival": 0.6,
+          "delivered": 0.567,
+          "reward": -0.005,
+          "avg_hp": 51.6,
           "n": 30
         },
         "spewer": {
           "survival": 1.0,
-          "delivered": 0.933,
-          "reward": 1.67,
-          "avg_hp": 92.3,
+          "delivered": 0.967,
+          "reward": 1.76,
+          "avg_hp": 92.7,
           "n": 30
         },
         "apex": {
-          "survival": 0.467,
-          "delivered": 0.467,
-          "reward": -0.219,
-          "avg_hp": 45.3,
+          "survival": 0.367,
+          "delivered": 0.367,
+          "reward": -0.622,
+          "avg_hp": 34.7,
           "n": 30
         },
         "tick": {
           "survival": 1.0,
-          "delivered": 0.967,
-          "reward": 1.79,
-          "avg_hp": 96.4,
+          "delivered": 0.933,
+          "reward": 1.723,
+          "avg_hp": 100.0,
           "n": 30
         },
         "shadow_child": {
@@ -669,35 +732,140 @@
         "elsa": {
           "survival": 0.4,
           "delivered": 0.4,
-          "reward": -0.49,
-          "avg_hp": 38.8,
+          "reward": -0.488,
+          "avg_hp": 40.0,
           "n": 30
         },
         "oogly": {
-          "survival": 1.0,
-          "delivered": 0.167,
-          "reward": -0.52,
-          "avg_hp": 61.6,
+          "survival": 0.8,
+          "delivered": 0.8,
+          "reward": 1.015,
+          "avg_hp": 59.6,
           "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.2,
-          "delivered": 0.1,
-          "reward": -1.613,
-          "avg_hp": 13.5,
+          "survival": 0.133,
+          "delivered": 0.067,
+          "reward": -1.764,
+          "avg_hp": 5.2,
+          "n": 30
+        },
+        "birthday": {
+          "survival": 1.0,
+          "delivered": 0.967,
+          "reward": 1.816,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "heart": {
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.489,
+          "avg_hp": 90.0,
+          "n": 30
+        },
+        "gambit": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.548,
+          "avg_hp": 83.4,
+          "n": 30
+        },
+        "mentalist": {
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.248,
+          "avg_hp": 56.7,
+          "n": 30
+        },
+        "bangers": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.254,
+          "avg_hp": 37.0,
+          "n": 30
+        },
+        "bowtie": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.801,
+          "avg_hp": 81.7,
+          "n": 30
+        },
+        "hidden": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.852,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "upscream": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.546,
+          "avg_hp": 74.2,
+          "n": 30
+        },
+        "virus": {
+          "survival": 1.0,
+          "delivered": 0.9,
+          "reward": 1.615,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "chef": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.89,
+          "avg_hp": 99.0,
+          "n": 30
+        },
+        "headgrab": {
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.13,
+          "avg_hp": 46.4,
+          "n": 30
+        },
+        "loom": {
+          "survival": 0.267,
+          "delivered": 0.267,
+          "reward": -0.994,
+          "avg_hp": 26.7,
+          "n": 30
+        },
+        "bella": {
+          "survival": 0.967,
+          "delivered": 1.0,
+          "reward": 1.793,
+          "avg_hp": 96.7,
+          "n": 30
+        },
+        "clown": {
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.266,
+          "avg_hp": 44.7,
+          "n": 30
+        },
+        "hard_mix_v15": {
+          "survival": 0.133,
+          "delivered": 0.133,
+          "reward": -1.516,
+          "avg_hp": 13.3,
           "n": 30
         },
         "actual_map_roster": {
           "survival": 0.933,
           "delivered": 0.933,
-          "reward": 1.648,
-          "avg_hp": 93.3,
+          "reward": 1.622,
+          "avg_hp": 89.3,
           "n": 30
         }
       },
       "real_map": "/app/repo-sim-rl/maps/desert.json",
       "multi_maps": 18,
-      "enemy_types": 31,
+      "enemy_types": 32,
       "scenarios": [
         "trudge",
         "robe",
@@ -719,10 +887,25 @@
         "elsa",
         "oogly",
         "hard_mix_v10",
+        "birthday",
+        "heart",
+        "gambit",
+        "mentalist",
+        "bangers",
+        "bowtie",
+        "hidden",
+        "upscream",
+        "virus",
+        "chef",
+        "headgrab",
+        "loom",
+        "bella",
+        "clown",
+        "hard_mix_v15",
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v14 real_map=Level - Desert base_eval=+0.477 rules_eval=+0.186 start_eval=+0.757\nbatch 1 eps 64 mean_r=+0.541 steps=1847 kl=0.0015 elapsed=78.8s\nbatch 5 eps 320 mean_r=+0.693 steps=2087 kl=0.0021 elapsed=129.6s\nbatch 10 eps 640 mean_r=+0.736 steps=1829 kl=0.0028 elapsed=187.8s\nbatch 15 eps 960 mean_r=+0.217 steps=2232 kl=0.0046 elapsed=256.1s\nbatch 20 eps 1280 mean_r=+0.480 steps=3077 kl=0.0015 elapsed=309.3s\nbatch 25 eps 1600 mean_r=+0.385 steps=2010 kl=0.0048 elapsed=360.2s\nEVAL batch 25 mean=+0.721 (base +0.477, best +0.757) eps=1600\nbatch 30 eps 1920 mean_r=+0.635 steps=1639 kl=0.0080 elapsed=464.9s\nbatch 35 eps 2240 mean_r=+0.726 steps=2242 kl=0.0094 elapsed=509.6s\nbatch 40 eps 2560 mean_r=+1.019 steps=1872 kl=0.0045 elapsed=554.5s\nbatch 45 eps 2880 mean_r=+0.368 steps=1696 kl=0.0035 elapsed=594.0s\nbatch 50 eps 3200 mean_r=+0.980 steps=1410 kl=0.0021 elapsed=634.9s\nGUARD batch 50 eval=+0.929 skipped as best: scenario survival below BC/Rules floor (tick)\nEVAL batch 50 mean=+0.929 (base +0.477, best +0.757) eps=3200\nbatch 55 eps 3520 mean_r=+0.969 steps=1606 kl=0.0033 elapsed=731.2s\nbatch 60 eps 3840 mean_r=+1.139 steps=1364 kl=0.0031 elapsed=768.0s\nbatch 65 eps 4160 mean_r=+1.223 steps=1374 kl=0.0015 elapsed=803.9s\nbatch 70 eps 4480 mean_r=+0.812 steps=1392 kl=0.0019 elapsed=835.9s\nbatch 75 eps 4800 mean_r=+0.967 steps=1468 kl=0.0038 elapsed=872.3s\nGUARD batch 75 eval=+0.974 skipped as best: scenario survival below BC/Rules floor (tick)\nEVAL batch 75 mean=+0.974 (base +0.477, best +0.757) eps=4800\nbatch 80 eps 5120 mean_r=+0.824 steps=1355 kl=0.0078 elapsed=964.5s\nbatch 85 eps 5440 mean_r=+0.608 steps=1311 kl=0.0051 elapsed=999.9s\nbatch 90 eps 5760 mean_r=+0.692 steps=1517 kl=0.0017 elapsed=1033.3s\nbatch 95 eps 6080 mean_r=+0.704 steps=1343 kl=0.0015 elapsed=1069.4s\nbatch 100 eps 6400 mean_r=+0.996 steps=1307 kl=0.0020 elapsed=1101.6s\nEVAL batch 100 mean=+0.988 (base +0.477, best +0.988) eps=6400\nbatch 105 eps 6720 mean_r=+0.467 steps=1650 kl=0.0056 elapsed=1193.6s\nbatch 110 eps 7040 mean_r=+1.255 steps=1090 kl=0.0058 elapsed=1231.8s\nbatch 115 eps 7360 mean_r=+0.831 steps=1503 kl=0.0027 elapsed=1264.6s\nbatch 120 eps 7680 mean_r=+0.689 steps=985 kl=0.0013 elapsed=1299.4s\nbatch 125 eps 8000 mean_r=+0.742 steps=1885 kl=0.0082 elapsed=1332.1s\nEVAL batch 125 mean=+1.028 (base +0.477, best +1.028) eps=8000\nTEST batch 125 mean=+1.211 (held-out dumps; not used for selection)\nbatch 130 eps 8320 mean_r=+1.025 steps=1228 kl=0.0032 elapsed=1486.8s\nbatch 135 eps 8640 mean_r=+0.905 steps=1472 kl=0.0020 elapsed=1522.9s\nbatch 140 eps 8960 mean_r=+1.163 steps=1141 kl=0.0028 elapsed=1556.2s\nbatch 145 eps 9280 mean_r=+0.962 steps=1575 kl=0.0021 elapsed=1593.8s\nbatch 150 eps 9600 mean_r=+1.158 steps=961 kl=0.0020 elapsed=1625.5s\nEVAL batch 150 mean=+0.993 (base +0.477, best +1.028) eps=9600\nbatch 155 eps 9920 mean_r=+1.161 steps=1251 kl=0.0021 elapsed=1709.7s\nbatch 160 eps 10240 mean_r=+1.301 steps=1678 kl=0.0016 elapsed=1750.4s\nbatch 165 eps 10560 mean_r=+1.005 steps=1683 kl=0.0046 elapsed=1785.8s\nbatch 170 eps 10880 mean_r=+0.685 steps=2151 kl=0.0036 elapsed=1819.8s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v15 real_map=Level - Desert base_eval=+0.722 rules_eval=+0.529 start_eval=+1.242\nbatch 1 eps 64 mean_r=+0.884 steps=1466 kl=0.0046 elapsed=163.2s\nbatch 5 eps 320 mean_r=+0.765 steps=1435 kl=0.0049 elapsed=215.4s\nbatch 10 eps 640 mean_r=+0.869 steps=1521 kl=0.0035 elapsed=268.3s\nbatch 15 eps 960 mean_r=+0.822 steps=1164 kl=0.0014 elapsed=313.6s\nbatch 20 eps 1280 mean_r=+0.904 steps=1612 kl=0.0008 elapsed=369.4s\nbatch 25 eps 1600 mean_r=+0.753 steps=1287 kl=0.0016 elapsed=418.8s\nROLLBACK batch 25 eval=+1.098 < best +1.242 - 0.12; reverted to best\nEVAL batch 25 mean=+1.098 (base +0.722, best +1.242) eps=1600\nbatch 30 eps 1920 mean_r=+0.701 steps=1433 kl=0.0010 elapsed=583.7s\nbatch 35 eps 2240 mean_r=+1.273 steps=1465 kl=0.0058 elapsed=632.0s\nbatch 40 eps 2560 mean_r=+0.956 steps=1612 kl=0.0018 elapsed=686.2s\nbatch 45 eps 2880 mean_r=+1.057 steps=1677 kl=0.0019 elapsed=734.9s\nbatch 50 eps 3200 mean_r=+1.073 steps=1223 kl=0.0012 elapsed=783.7s\nEVAL batch 50 mean=+1.232 (base +0.722, best +1.242) eps=3200\nbatch 55 eps 3520 mean_r=+0.977 steps=1218 kl=0.0046 elapsed=946.4s\nbatch 60 eps 3840 mean_r=+1.372 steps=1089 kl=0.0056 elapsed=991.2s\nbatch 65 eps 4160 mean_r=+0.817 steps=1253 kl=0.0015 elapsed=1037.2s\nbatch 70 eps 4480 mean_r=+1.237 steps=1514 kl=0.0023 elapsed=1079.6s\nbatch 75 eps 4800 mean_r=+1.305 steps=1145 kl=0.0037 elapsed=1122.7s\nEVAL batch 75 mean=+1.224 (base +0.722, best +1.242) eps=4800\nbatch 80 eps 5120 mean_r=+0.754 steps=1606 kl=0.0011 elapsed=1285.0s\nbatch 85 eps 5440 mean_r=+1.155 steps=1390 kl=0.0016 elapsed=1325.9s\nbatch 90 eps 5760 mean_r=+0.986 steps=1211 kl=0.0021 elapsed=1370.6s\nbatch 95 eps 6080 mean_r=+1.306 steps=1260 kl=0.0118 elapsed=1412.3s\nbatch 100 eps 6400 mean_r=+0.567 steps=1436 kl=0.0009 elapsed=1457.8s\nGUARD batch 100 eval=+1.284 skipped as best: scenario survival below BC/Rules floor (heart)\nEVAL batch 100 mean=+1.284 (base +0.722, best +1.242) eps=6400\nbatch 105 eps 6720 mean_r=+1.073 steps=1514 kl=0.0003 elapsed=1626.1s\nbatch 110 eps 7040 mean_r=+1.227 steps=1075 kl=0.0031 elapsed=1672.1s\nbatch 115 eps 7360 mean_r=+0.756 steps=1624 kl=0.0037 elapsed=1719.3s\nbatch 120 eps 7680 mean_r=+1.434 steps=1363 kl=0.0030 elapsed=1762.3s\nbatch 125 eps 8000 mean_r=+0.738 steps=1608 kl=0.0026 elapsed=1812.2s\nGUARD batch 125 eval=+1.295 skipped as best: scenario survival below BC/Rules floor (heart)\nEVAL batch 125 mean=+1.295 (base +0.722, best +1.242) eps=8000\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -1205,6 +1388,23 @@
       "eval_episodes": 30,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-30T02:43:43",
+      "fetched_at": "2026-12-30T04:46:08+02:00",
+      "version": "v15",
+      "label": "server_v15 snapshot",
+      "run": "server_v15",
+      "protocol": "v15: every enemy now runs its own game code. Added Gambit, Heart Hugger, Mentalist, Birthday Boy, Bowtie, Bangers, Hidden, Upscream, Virus, Chef, Headgrab, Loom and the real Bella (before, she used the Clown's code); Elsa and Oogly are full ports. Enemies can knock the player over, throw, drag and carry; hits of 25 or less cannot kill a player who has 6 to 20 health; older enemies roam as far as in the game (10-25 m, was 3-9 m); 14 scenarios plus a hard mix added; warm-start from v14 best; masked PPO + GAE (eval_version 15).",
+      "base": 0.7222,
+      "best": 1.2416,
+      "last": 1.2838,
+      "test": null,
+      "episodes": 7872,
+      "batches": 123,
+      "eval_episodes": 30,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -1256,6 +1456,11 @@
   },
   "recent_commits": [
     {
+      "hash": "6c5c3b0",
+      "date": "2026-12-30T04:07:45+02:00",
+      "subject": "v15: every enemy runs its own game code (12 stand-ins, Bella, Elsa, Oogly), knock-downs, real roaming distances; fresh server_v15 run from v14 best"
+    },
+    {
       "hash": "9ce24db",
       "date": "2026-12-30T03:33:53+02:00",
       "subject": "docs: roadmap live comparison needs about 5 hours of play"
@@ -1289,14 +1494,19 @@
       "hash": "134f5ee",
       "date": "2026-12-26T20:27:09+02:00",
       "subject": "v12: Snatcher FLEE->cover safety mask; warm-start from v11 latest candidate (+0.445 val / +0.459 heldout); guard 1.5 SE; server_v12"
-    },
-    {
-      "hash": "7a28f74",
-      "date": "2026-12-26T20:24:57+02:00",
-      "subject": "server: expose /api/latest_policy for diagnosing current candidate"
     }
   ],
   "environment": [
+    {
+      "system": "Hands and fighting",
+      "source": "PhysGrabber, PhysGrabObjectImpactDetector, EnemyHealth, HurtCollider",
+      "fidelity": "Enemy health, slam and throw damage, stuns and loot loss from code and prefabs (v16); aim, throw speed and slide after a hit APPROX"
+    },
+    {
+      "system": "Weapons",
+      "source": "ItemMelee, ItemGun + item prefabs",
+      "fidelity": "Damage, stun, range, ammo and noise of 8 weapons from the prefabs (v16); melee reach and how often the player has one (half of the episodes) APPROX"
+    },
     {
       "system": "Trudge",
       "source": "EnemySlowWalker + EnemyState*",
@@ -1385,7 +1595,7 @@
     {
       "system": "Elsa",
       "source": "EnemyElsa",
-      "fidelity": "Small harmless form, 15 s of chasing, 4.1 s transform, 10 s big form, look-under: timers 1:1; petting is not modeled (needs hands)"
+      "fidelity": "Small harmless form, 15 s of chasing, 4.1 s transform, 10 s big form, look-under: timers 1:1; petting is not modeled"
     },
     {
       "system": "Oogly",
@@ -1485,8 +1695,9 @@
     "v13 replaces guessed enemy values with values read from the installed game and corrects v11, which wrongly removed footstep noise (PlayerAvatar.Footstep: sprint 5 m, walk 1 m). It also lets the policy choose against Trudge and Robe instead of always fleeing. v13 scores are not comparable with v12.",
     "v14 adds six movement options and real stamina, so a policy now chooses between 11 actions. The live C# bot knows only the first five: a v14 policy cannot even be shadow-logged until its C# copy is updated. Jumping and crawling use map collider boxes on a flat grid, not real height. v14 scores are not comparable with v13.",
     "v15 replaces the last 12 stand-in enemies, Bella, Elsa and Oogly with ports of the game code, and lets enemies throw or carry the player. Enemies that despawn do not come back during an episode. v15 scores are not comparable with v14.",
+    "v16 adds three fighting options, enemy health and weapons. Carts, healing, grenades and picking weapons up from the floor are not modeled yet; awake enemies cannot be lifted, which matches a player without strength upgrades. The live C# bot has none of these options. v16 scores are not comparable with v15.",
     "Honest evaluation: v11 saves Rules baseline alongside BC, best-checkpoint selection has a per-scenario survival guard vs BC/Rules, and periodic test_eval runs on the 5 held-out dumps (not training maps). Validation/test episodes default to 30/scenario on the server; 1000-episode held-out gate pilots remain the promotion criterion.",
-    "Enemy coverage: all 31 enemies in the current game build have their own state machine. Unknown names (a future game update) use a careful stand-in. Petting Elsa and grabbing enemies need hands, which the player does not have yet; values marked APPROX in the code are still estimates.",
+    "Enemy coverage: all 31 enemies in the current game build have their own state machine. Unknown names (a future game update) use a careful stand-in. Petting Elsa is not modeled; values marked APPROX in the code are still estimates.",
     "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; the v2 C# adapter is shadow-only and has not been run in the game.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."

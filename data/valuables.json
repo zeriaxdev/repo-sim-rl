@@ -1,0 +1,790 @@
+{
+"Valuable Arctic 3D Printer": [
+3.0,
+50.0
+],
+"Valuable Arctic Barrel": [
+4.0,
+50.0
+],
+"Valuable Arctic Big Sample": [
+1.0,
+90.0
+],
+"Valuable Arctic Bonsai": [
+1.0,
+80.0
+],
+"Valuable Arctic Calculator": [
+1.0,
+50.0
+],
+"Valuable Arctic Camera": [
+1.0,
+40.0
+],
+"Valuable Arctic Centrifuge": [
+6.0,
+40.0
+],
+"Valuable Arctic Coffee Cup": [
+0.65,
+100.0
+],
+"Valuable Arctic Computer": [
+2.0,
+50.0
+],
+"Valuable Arctic Creature Leg": [
+5.0,
+50.0
+],
+"Valuable Arctic Cryo Pod": [
+5.0,
+50.0
+],
+"Valuable Arctic Eraser": [
+0.8,
+40.0
+],
+"Valuable Arctic Fan": [
+1.0,
+50.0
+],
+"Valuable Arctic Fire Extinguisher": [
+1.5,
+50.0
+],
+"Valuable Arctic Flamethrower": [
+3.0,
+50.0
+],
+"Valuable Arctic Flashlight": [
+1.5,
+40.0
+],
+"Valuable Arctic Guitar": [
+3.0,
+50.0
+],
+"Valuable Arctic HDD": [
+2.0,
+80.0
+],
+"Valuable Arctic Heavy Water": [
+8.0,
+40.0
+],
+"Valuable Arctic Ice Block": [
+5.0,
+50.0
+],
+"Valuable Arctic Ice Saw": [
+1.0,
+40.0
+],
+"Valuable Arctic Icepick": [
+2.0,
+30.0
+],
+"Valuable Arctic Jackhammer": [
+3.5,
+40.0
+],
+"Valuable Arctic Keycard": [
+0.8,
+30.0
+],
+"Valuable Arctic Laptop": [
+1.0,
+80.0
+],
+"Valuable Arctic Phone": [
+0.5,
+50.0
+],
+"Valuable Arctic Pills": [
+0.5,
+40.0
+],
+"Valuable Arctic Propane Tank": [
+1.0,
+50.0
+],
+"Valuable Arctic Sample": [
+1.0,
+100.0
+],
+"Valuable Arctic Sample Cooler": [
+3.0,
+50.0
+],
+"Valuable Arctic Sample Cooler Wide": [
+6.0,
+50.0
+],
+"Valuable Arctic Sample Six Pack": [
+2.0,
+40.0
+],
+"Valuable Arctic Scale": [
+2.0,
+50.0
+],
+"Valuable Arctic Science Station": [
+5.0,
+50.0
+],
+"Valuable Arctic Server Rack": [
+5.0,
+50.0
+],
+"Valuable Arctic Smartwatch": [
+0.8,
+50.0
+],
+"Valuable Arctic Snow Bike": [
+5.0,
+40.0
+],
+"Valuable Arctic Stapler": [
+0.5,
+40.0
+],
+"Valuable Arctic Uranium Petri Dish": [
+0.5,
+100.0
+],
+"Valuable Arctic Usb stick": [
+0.5,
+50.0
+],
+"Valuable Arctic VHS": [
+0.8,
+50.0
+],
+"Valuable Desert Backpack": [
+0.8,
+50.0
+],
+"Valuable Desert Banjo": [
+3.0,
+50.0
+],
+"Valuable Desert Bird Cage": [
+4.0,
+50.0
+],
+"Valuable Desert Cowboy action figure": [
+1.5,
+50.0
+],
+"Valuable Desert Cowboy boot trophy": [
+3.0,
+50.0
+],
+"Valuable Desert Distillery": [
+6.0,
+50.0
+],
+"Valuable Desert Energy Crystal Chunk": [
+5.0,
+50.0
+],
+"Valuable Desert Explosive Tower": [
+5.0,
+40.0
+],
+"Valuable Desert Fluffy Buddy": [
+0.8,
+50.0
+],
+"Valuable Desert Fossil": [
+1.0,
+90.0
+],
+"Valuable Desert Gold Bar": [
+2.0,
+50.0
+],
+"Valuable Desert Golden Coin": [
+1.0,
+40.0
+],
+"Valuable Desert Golden Horse Shoe": [
+1.0,
+40.0
+],
+"Valuable Desert Golden Shovel": [
+2.0,
+50.0
+],
+"Valuable Desert Golden Wheel": [
+3.0,
+50.0
+],
+"Valuable Desert Golden lock": [
+1.0,
+40.0
+],
+"Valuable Desert Golfcart": [
+6.0,
+50.0
+],
+"Valuable Desert Harmonica": [
+1.0,
+50.0
+],
+"Valuable Desert Horse on wheels": [
+1.0,
+50.0
+],
+"Valuable Desert Lighter": [
+1.0,
+50.0
+],
+"Valuable Desert Lunch box": [
+1.0,
+50.0
+],
+"Valuable Desert Magnet": [
+0.8,
+50.0
+],
+"Valuable Desert Mineral case": [
+3.0,
+50.0
+],
+"Valuable Desert Mouth Harp": [
+0.5,
+50.0
+],
+"Valuable Desert Pan Flute": [
+1.0,
+50.0
+],
+"Valuable Desert Popcorn stand": [
+6.0,
+50.0
+],
+"Valuable Desert Post card": [
+1.0,
+80.0
+],
+"Valuable Desert Rattlesnake": [
+0.65,
+50.0
+],
+"Valuable Desert Rocking Chair": [
+3.0,
+50.0
+],
+"Valuable Desert Shooting Cowboy": [
+3.0,
+50.0
+],
+"Valuable Desert Sippy cup": [
+0.8,
+50.0
+],
+"Valuable Desert Snake in a can": [
+1.0,
+50.0
+],
+"Valuable Desert Snow globe": [
+0.8,
+100.0
+],
+"Valuable Desert Suitcase": [
+2.0,
+50.0
+],
+"Valuable Desert Zero Grav crystal": [
+5.0,
+50.0
+],
+"Valuable Golden Pumpkin Big": [
+8.0,
+50.0
+],
+"Valuable Golden Pumpkin Medium": [
+6.0,
+50.0
+],
+"Valuable Golden Pumpkin Small": [
+4.0,
+50.0
+],
+"Valuable Manor Animal Crate": [
+4.0,
+50.0
+],
+"Valuable Manor Bottle": [
+1.0,
+50.0
+],
+"Valuable Manor Clown": [
+2.0,
+50.0
+],
+"Valuable Manor Coffin": [
+5.0,
+40.0
+],
+"Valuable Manor Diamond Display": [
+3.0,
+50.0
+],
+"Valuable Manor Dinosaur": [
+4.0,
+50.0
+],
+"Valuable Manor Doll": [
+1.0,
+40.0
+],
+"Valuable Manor Emerald Bracelet": [
+0.5,
+50.0
+],
+"Valuable Manor Frog": [
+0.5,
+50.0
+],
+"Valuable Manor Globe": [
+1.0,
+40.0
+],
+"Valuable Manor Goblet": [
+0.5,
+50.0
+],
+"Valuable Manor Golden Statue": [
+4.0,
+50.0
+],
+"Valuable Manor Gramophone": [
+2.0,
+50.0
+],
+"Valuable Manor Grandfather Clock": [
+5.0,
+40.0
+],
+"Valuable Manor Harp": [
+4.0,
+50.0
+],
+"Valuable Manor Instrument": [
+1.5,
+40.0
+],
+"Valuable Manor Kettle": [
+0.65,
+90.0
+],
+"Valuable Manor Magnifying Glass": [
+0.8,
+50.0
+],
+"Valuable Manor Map": [
+0.8,
+100.0
+],
+"Valuable Manor Marble Table": [
+2.0,
+50.0
+],
+"Valuable Manor Money": [
+1.0,
+40.0
+],
+"Valuable Manor Music Box": [
+1.0,
+50.0
+],
+"Valuable Manor Ocarina": [
+0.5,
+50.0
+],
+"Valuable Manor Old Camera": [
+2.0,
+50.0
+],
+"Valuable Manor Painting": [
+4.0,
+50.0
+],
+"Valuable Manor Piano": [
+6.0,
+50.0
+],
+"Valuable Manor Pocket Watch": [
+0.5,
+50.0
+],
+"Valuable Manor Radio": [
+3.0,
+50.0
+],
+"Valuable Manor Scream Doll": [
+2.0,
+50.0
+],
+"Valuable Manor Ship in a bottle": [
+1.0,
+80.0
+],
+"Valuable Manor Telescope": [
+2.0,
+50.0
+],
+"Valuable Manor Television": [
+4.0,
+50.0
+],
+"Valuable Manor Toy Monkey": [
+1.0,
+40.0
+],
+"Valuable Manor Trophy": [
+1.0,
+50.0
+],
+"Valuable Manor Uranium Mug": [
+0.5,
+100.0
+],
+"Valuable Manor Uranium Plate": [
+0.5,
+100.0
+],
+"Valuable Manor Vase": [
+1.0,
+100.0
+],
+"Valuable Manor Vase Big": [
+4.0,
+90.0
+],
+"Valuable Manor Vase Chunky": [
+6.0,
+50.0
+],
+"Valuable Manor Vase Small": [
+0.5,
+100.0
+],
+"Valuable Museum Baby Head": [
+3.0,
+50.0
+],
+"Valuable Museum Banana Bow": [
+0.8,
+50.0
+],
+"Valuable Museum Blender": [
+3.0,
+50.0
+],
+"Valuable Museum Boombox": [
+1.0,
+50.0
+],
+"Valuable Museum Car": [
+0.5,
+50.0
+],
+"Valuable Museum Cocktail": [
+0.5,
+100.0
+],
+"Valuable Museum Cool brain": [
+0.5,
+50.0
+],
+"Valuable Museum Cube ball": [
+0.65,
+30.0
+],
+"Valuable Museum Cubic Sculpture": [
+3.0,
+90.0
+],
+"Valuable Museum Cubic Tower": [
+0.65,
+50.0
+],
+"Valuable Museum Egg": [
+3.0,
+40.0
+],
+"Valuable Museum Fish": [
+0.5,
+50.0
+],
+"Valuable Museum Flesh Blob": [
+1.0,
+50.0
+],
+"Valuable Museum Gem Burger": [
+3.5,
+80.0
+],
+"Valuable Museum GoldFish": [
+0.5,
+90.0
+],
+"Valuable Museum GoldTooth": [
+0.5,
+80.0
+],
+"Valuable Museum Golden Swirl": [
+6.0,
+30.0
+],
+"Valuable Museum Gumball": [
+2.0,
+50.0
+],
+"Valuable Museum Handface": [
+3.0,
+50.0
+],
+"Valuable Museum Horse": [
+8.0,
+40.0
+],
+"Valuable Museum Milk": [
+4.0,
+40.0
+],
+"Valuable Museum MonkeyBox": [
+2.0,
+80.0
+],
+"Valuable Museum Pacifier": [
+3.0,
+50.0
+],
+"Valuable Museum PimpleGuy": [
+1.0,
+40.0
+],
+"Valuable Museum Plane": [
+0.5,
+50.0
+],
+"Valuable Museum RubenDoll": [
+1.0,
+50.0
+],
+"Valuable Museum SilverFish": [
+0.5,
+80.0
+],
+"Valuable Museum Tall Guy": [
+5.0,
+50.0
+],
+"Valuable Museum Teeth Bot": [
+1.5,
+40.0
+],
+"Valuable Museum Toast": [
+0.5,
+50.0
+],
+"Valuable Museum Tooth": [
+0.5,
+50.0
+],
+"Valuable Museum Traffic Light": [
+5.0,
+50.0
+],
+"Valuable Museum Tray": [
+4.0,
+50.0
+],
+"Valuable Museum Uranium Mug Deluxe": [
+3.5,
+80.0
+],
+"Valuable Museum Vinyl": [
+6.0,
+40.0
+],
+"Valuable Museum Wire Figure": [
+0.65,
+90.0
+],
+"Valuable Museum Worm": [
+5.0,
+40.0
+],
+"Valuable Museum duck man": [
+0.65,
+50.0
+],
+"Valuable Museum ladybug": [
+2.0,
+40.0
+],
+"Valuable RACING Barrel": [
+4.0,
+80.0
+],
+"Valuable Wizard Alchemy Station": [
+4.0,
+80.0
+],
+"Valuable Wizard Bird Skull": [
+0.65,
+50.0
+],
+"Valuable Wizard Broom": [
+3.5,
+30.0
+],
+"Valuable Wizard Bug": [
+0.5,
+50.0
+],
+"Valuable Wizard Cauldron Box": [
+4.0,
+50.0
+],
+"Valuable Wizard Chomp Book": [
+0.5,
+40.0
+],
+"Valuable Wizard Crown": [
+0.5,
+50.0
+],
+"Valuable Wizard Crystal": [
+0.5,
+90.0
+],
+"Valuable Wizard Crystal Ball": [
+1.5,
+40.0
+],
+"Valuable Wizard Cube of Knowledge": [
+6.0,
+50.0
+],
+"Valuable Wizard Diamond": [
+0.5,
+100.0
+],
+"Valuable Wizard Dragon Skull": [
+6.0,
+80.0
+],
+"Valuable Wizard Dumgolfs Staff": [
+3.5,
+50.0
+],
+"Valuable Wizard Eye Ball": [
+0.65,
+50.0
+],
+"Valuable Wizard Eye of Orpigox": [
+3.5,
+50.0
+],
+"Valuable Wizard Forever Candle": [
+4.0,
+40.0
+],
+"Valuable Wizard Fortune Card": [
+0.65,
+50.0
+],
+"Valuable Wizard Gem Box": [
+1.0,
+50.0
+],
+"Valuable Wizard Glowing Jar": [
+0.5,
+100.0
+],
+"Valuable Wizard Goblin Arm": [
+5.0,
+40.0
+],
+"Valuable Wizard Goblin Head": [
+3.0,
+50.0
+],
+"Valuable Wizard Griffin Statue": [
+8.0,
+50.0
+],
+"Valuable Wizard Levitation Potion": [
+0.65,
+100.0
+],
+"Valuable Wizard Love Potion": [
+1.0,
+90.0
+],
+"Valuable Wizard Master Potion": [
+3.0,
+50.0
+],
+"Valuable Wizard Pendant": [
+2.0,
+30.0
+],
+"Valuable Wizard Poison Chalice": [
+2.0,
+50.0
+],
+"Valuable Wizard Power Crystal": [
+1.0,
+80.0
+],
+"Valuable Wizard Red Mushroom": [
+0.65,
+100.0
+],
+"Valuable Wizard Small Gem": [
+1.0,
+50.0
+],
+"Valuable Wizard Small Potion": [
+0.5,
+100.0
+],
+"Valuable Wizard Spider Potion": [
+3.0,
+80.0
+],
+"Valuable Wizard Star Wand": [
+0.5,
+40.0
+],
+"Valuable Wizard Sword": [
+3.0,
+50.0
+],
+"Valuable Wizard Tentacle": [
+1.0,
+30.0
+],
+"Valuable Wizard Time Glass": [
+1.0,
+50.0
+],
+"Valuable Wizard Troll Finger": [
+8.0,
+40.0
+],
+"Valuable Wizard Unicorn Horn": [
+1.5,
+80.0
+]
+}

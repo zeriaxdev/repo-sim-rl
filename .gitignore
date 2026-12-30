@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 data/rl_runs/
 data/rl_status.json
+data/sim_live.json
+data/sim_control.json

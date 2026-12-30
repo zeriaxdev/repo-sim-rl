@@ -1,11 +1,7 @@
 import { fetchExperimentsData } from "./api.js";
+import { labelScenario } from "./labels.js";
 
 const $ = (id) => document.getElementById(id);
-const SCENARIO_LABELS = {
-  trudge: "Trudge", robe: "Robe", headman: "Headman", huntsman: "Huntsman",
-  snatcher: "Snatcher", gnomes: "Gnomes", cleanup: "Cleanup", mixed: "Mixed",
-  hard_mix: "Hard mix", actual_map_roster: "Actual map roster",
-};
 const SCENARIO_ORDER = [
   "trudge", "robe", "headman", "huntsman", "snatcher",
   "gnomes", "cleanup", "mixed", "hard_mix", "actual_map_roster",
@@ -25,6 +21,7 @@ const PROTOCOLS = {
   v13: "v13: values read from the game itself (docs/PREFAB_VALUES.md): Huntsman is blind and hunts by sound (sprint heard at 25 m, walking at 5 m), footsteps make noise (sprint 5 m, walk 1 m, crouch silent), Trudge/Headman/Snatcher/Gnome hear noise, real sight/speed/damage per enemy (Robe 100, Oogly 4, Elsa 5), Robe speeds up while watched, Trudge/Robe no longer force FLEE; warm-start from v12 best; masked PPO + GAE (eval_version 13).",
   v14: "v14: movement options SNEAK, SPRINT, SLIDE, JUMP, TUMBLE and HIDE (crawl under furniture) from PlayerController, PlayerTumble and the player prefab; real stamina (4 s sprint, 20 s recharge); crawl/hop spots from each map's collider boxes; look-under enemies only look under for a crawling player; Cleanup Crew bomb corrected (3 m blast, no proximity fuse) and walking on near it allowed; warm-start from v13 best; masked PPO + GAE (eval_version 14).",
   v15: "v15: every enemy now runs its own game code. Added Gambit, Heart Hugger, Mentalist, Birthday Boy, Bowtie, Bangers, Hidden, Upscream, Virus, Chef, Headgrab, Loom and the real Bella (before, she used the Clown's code); Elsa and Oogly are full ports. Enemies can knock the player over, throw, drag and carry; hits of 25 or less cannot kill a player who has 6 to 20 health; older enemies roam as far as in the game (10-25 m, was 3-9 m); 14 scenarios plus a hard mix added; warm-start from v14 best; masked PPO + GAE (eval_version 15).",
+  v16: "v16: hands and fighting. New options THROW_LOOT (throw what you carry at an enemy), SLAM (grab a stunned enemy and slam it) and WEAPON (use the weapon in the inventory); every enemy has its real health and can be killed; half of the episodes start with one of 8 weapons. Robe's look-under attack corrected to 50 damage and a 2 s knock-down (was 100). Warm-start from v15 best; masked PPO + GAE (eval_version 16).",
 };
 
 function esc(v) {
@@ -44,7 +41,6 @@ function usd(v) {
   return "$" + Math.round(Number(v)).toLocaleString();
 }
 function protoFor(v) { return PROTOCOLS[v] || "Evaluation protocol not recorded for this version."; }
-function labelScenario(k) { return SCENARIO_LABELS[k] || k || "—"; }
 function formatTs(raw) {
   if (!raw) return "—";
   return String(raw).replace("T", " ").replace(/([+-]\d\d:\d\d|Z)$/, "");
@@ -160,31 +156,31 @@ function renderChart(st) {
   for (let i = 0; i <= 4; i++) {
     const v = ymin + ((ymax - ymin) * i) / 4;
     const y = Y(v);
-    parts.push(`<line x1="${ml}" y1="${y.toFixed(1)}" x2="${W - mr}" y2="${y.toFixed(1)}" stroke="#282d31" stroke-width="1"/>`);
-    parts.push(`<text x="${ml - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#89939c" font-size="11">${fmt(v, 2)}</text>`);
+    parts.push(`<line x1="${ml}" y1="${y.toFixed(1)}" x2="${W - mr}" y2="${y.toFixed(1)}" stroke="#2c3543" stroke-width="1"/>`);
+    parts.push(`<text x="${ml - 7}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#a0abba" font-size="11">${fmt(v, 2)}</text>`);
   }
   for (let i = 0; i <= 4; i++) {
     const v = xmin + ((xmax - xmin) * i) / 4;
     const x = X(v);
-    parts.push(`<line x1="${x.toFixed(1)}" y1="${mt}" x2="${x.toFixed(1)}" y2="${H - mb}" stroke="#202629" stroke-width="1"/>`);
-    parts.push(`<text x="${x.toFixed(1)}" y="${H - mb + 16}" text-anchor="middle" fill="#89939c" font-size="11">${Math.round(v).toLocaleString()}</text>`);
+    parts.push(`<line x1="${x.toFixed(1)}" y1="${mt}" x2="${x.toFixed(1)}" y2="${H - mb}" stroke="#222a36" stroke-width="1"/>`);
+    parts.push(`<text x="${x.toFixed(1)}" y="${H - mb + 16}" text-anchor="middle" fill="#a0abba" font-size="11">${Math.round(v).toLocaleString()}</text>`);
   }
-  parts.push(`<text x="${ml}" y="${H - 6}" fill="#66717a" font-size="11">training episodes</text>`);
+  parts.push(`<text x="${ml}" y="${H - 6}" fill="#8692a3" font-size="11">training episodes</text>`);
   const path = hist.map((p, i) => `${i === 0 ? "M" : "L"}${X(Number(p.episodes)).toFixed(1)},${Y(Number(p.val)).toFixed(1)}`).join(" ");
   if (hist.length > 1) {
-    parts.push(`<path d="${path}" fill="none" stroke="#8aa7bb" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
+    parts.push(`<path d="${path}" fill="none" stroke="#5fd6a0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
   }
   for (const p of hist) {
     const x = X(Number(p.episodes)).toFixed(1), y = Y(Number(p.val)).toFixed(1);
-    parts.push(`<circle cx="${x}" cy="${y}" r="3" fill="#141719" stroke="#8aa7bb" stroke-width="2"><title>validation batch ${esc(p.batch ?? "?")} · episodes ${Number(p.episodes).toLocaleString()} · reward ${fmt(p.val)}</title></circle>`);
+    parts.push(`<circle cx="${x}" cy="${y}" r="3" fill="#161b24" stroke="#5fd6a0" stroke-width="2"><title>validation batch ${esc(p.batch ?? "?")} · episodes ${Number(p.episodes).toLocaleString()} · reward ${fmt(p.val)}</title></circle>`);
   }
   for (const p of tests) {
     const x = X(Number(p.episodes)).toFixed(1), y = Y(Number(p.test)).toFixed(1);
-    parts.push(`<circle cx="${x}" cy="${y}" r="4.2" fill="#141719" stroke="#c9a56a" stroke-width="2"><title>held-out test batch ${esc(p.batch ?? "?")} · episodes ${Number(p.episodes).toLocaleString()} · reward ${fmt(p.test)}</title></circle>`);
+    parts.push(`<circle cx="${x}" cy="${y}" r="4.2" fill="#161b24" stroke="#f2c14e" stroke-width="2"><title>held-out test batch ${esc(p.batch ?? "?")} · episodes ${Number(p.episodes).toLocaleString()} · reward ${fmt(p.test)}</title></circle>`);
   }
   chart.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Validation reward and held-out test reward against training episodes for the current run">${parts.join("")}</svg>`;
-  legend.innerHTML = '<span><i style="background:#8aa7bb"></i>validation reward (connected line)</span>' +
-    '<span><i style="background:#c9a56a"></i>held-out test reward (discrete points, not connected)</span>';
+  legend.innerHTML = '<span><i style="background:#5fd6a0"></i>validation reward (connected line)</span>' +
+    '<span><i style="background:#f2c14e"></i>held-out test reward (discrete points, not connected)</span>';
   note.textContent = `x-axis: training episodes on a linear scale. ${hist.length} validation checkpoint(s); ${tests.length} held-out test checkpoint(s) present. Missing test points are not interpolated. Only the current run (eval_version ${st.eval_version ?? "—"}) is plotted; versions are not combined.`;
 }
 
@@ -364,11 +360,11 @@ function renderEnvironment(env) {
   }
   const rows = env.map((e) => `<tr>
     <td style="text-align:left">${esc(e.system)}</td>
-    <td style="text-align:left"><code>${esc(e.source)}</code></td>
+    <td style="text-align:left;white-space:normal"><code>${esc(e.source)}</code></td>
     <td style="text-align:left;white-space:normal">${esc(e.fidelity)}</td>
   </tr>`).join("");
   $("environmentContent").innerHTML = `<div class="table-wrap"><table>
-    <thead><tr><th style="text-align:left">System</th><th style="text-align:left">Decompiled source</th><th style="text-align:left">Fidelity</th></tr></thead>
+    <thead><tr><th style="text-align:left">System</th><th style="text-align:left">Game code</th><th style="text-align:left">How exact it is</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -454,6 +450,8 @@ async function init() {
   try {
     const data = await fetchExperimentsData();
     render(data);
+    // The sections were empty when the browser first followed the #link.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: "instant" });
   } catch (err) {
     renderError(err);
   }

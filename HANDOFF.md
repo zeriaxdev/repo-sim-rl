@@ -334,3 +334,11 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - **APPROX**: when a landing counts as a hard impact, Bella's attack speed, Oogly's dive acceleration, the moments inside an attack animation, gas ball flight, shock wave reach, contact distances.
 - `EVAL_VERSION=15`, run `server_v15`, warm start `data/candidates/server_v14_best_f40b73e9.json` (v14 best after about 24 minutes, validation +1.028, start was +0.757). The option mask is unchanged (`MASK_VERSION` 14).
 - **Next**: 1,000-episode held-out gate for the v15 best, then the C# copy of the v14 options plus the state flags in `V15_COMPONENTS`, logging only.
+
+## Update 2026-12-30 — v16: hands and fighting, new page
+- **New `tools/repo_fight.py` and `data/valuables.json`**: health, weight class and slam damage of all 31 enemies, 8 weapons, weight and fragility of 197 valuables, all from the installed game.
+- **Three options** (11-13): `THROW_LOOT`, `SLAM`, `WEAPON`. `MASK_VERSION=16`; older policies still load and never get them. The 44 features are unchanged. Half the episodes start with one random weapon (APPROX), from its own random stream.
+- **Corrections**: Headman's 50 is confirmed by his bite animation (the prefab's 10 is for biting loot). Robe's look-under attack does 50 and a 2 s knock-down, not 100.
+- **Page**: full-height map, side panel with action, health, hands, enemies and event log; hits, shots, noise and dropped loot are drawn on the map. Names live in `web/labels.js`.
+- `EVAL_VERSION=16`, run `server_v16`, warm start `data/candidates/server_v15_best_053846dc.json`. Scores are not comparable with v15.
+- **Next**: carts, healing, grenades and picking up weapons (v16b); 1,000-episode held-out gate; C# copy of the options, logging only.

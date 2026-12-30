@@ -26,3 +26,12 @@ const allBlocked = computeWalkableGeometry([[0, 0, 5, 5]], 10, 0.5);
 assert.equal(allBlocked.freeCount, 0);
 assert.deepEqual(allBlocked.bounds, { xmin: 0, zmin: 0, xmax: 5, zmax: 5 });
 console.log("ok web map geometry checks");
+
+// Event lines and action words cover what the simulator sends.
+const { describeEvent, describeAction, labelScenario } = await import("../web/labels.js");
+assert.equal(describeEvent({ kind: "hit", how: "slam", who: "headgrab", v: 25, stun: 3 }).text, "Slammed Headgrab for 25, stunned");
+assert.equal(describeEvent({ kind: "hurt", v: 50, by: "headman" }).text, "Lost 50 health to Headman");
+assert.equal(describeEvent({ kind: "noise", r: 20 }), null);
+assert.equal(describeAction({ player: { option: "WEAPON" }, weapon: { name: "Shotgun" } }), "Using the shotgun");
+assert.equal(labelScenario("tick"), "Tick");
+console.log("ok web label checks");

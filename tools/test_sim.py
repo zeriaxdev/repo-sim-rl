@@ -541,7 +541,7 @@ def test_v14_cleanup_bomb_needs_its_timer():
 
 def test_v14_keeps_older_policies():
     path = S.ROOT / "data" / "candidates" / "server_v13_best_47a73f0b.json"
-    old = T.RLPolicy(path=path); new = T.RLPolicy(path=path); new.seed_new_options()
+    old = T.RLPolicy(path=path); new = T.RLPolicy(path=path); new.seed_new_options(S.N_BASE_OPTIONS)
     e = {"type": "headman", "x": 13.0, "z": 10.0, "alerted": True, "aiming": False, "investigating": False}
     state = [10.0, 10.0, 0.0, 100.0, 1.0, 1000.0, 0.0, 0.0, 1.0, 1.0]
     env = {"cover_available": True, "los": True, "can": set(range(5, 11))}
@@ -725,6 +725,72 @@ def test_v15_small_hits_leave_a_weak_player_alive():
     hp = [p["hp"] for p, _ in play("headgrab", 0, seeds=range(12))]
     low = [(a, b) for a, b in zip(hp, hp[1:]) if 5 < a <= 20 and b < a]
     assert low and all(b >= 1 for _, b in low)
+
+
+class FightFirst:
+    """Takes the first allowed option of a wish list; walks on otherwise."""
+    mask_version = 16
+    def __init__(self, *want): self.want = want
+    def choose(self, f, enemy, state, env, dist):
+        mask = S.option_mask(enemy, state, env, dist)
+        return next((o for o in self.want if mask[o]), 0), "t"
+
+
+def _fight(scenario, *want, seeds=range(8), **kw):
+    """Every event of the episodes plus their results."""
+    events, results = {}, []
+    for sd in seeds:
+        snaps = []
+        results.append(S.run_episode(sd, S.SCENARIOS[scenario], FightFirst(*want), snap_cb=snaps.append, **kw))
+        for q in snaps:
+            for x in q["events"]: events[(sd, x["t"], x["kind"], x.get("how"))] = x
+    return list(events.values()), results
+
+
+def test_v16_every_enemy_has_a_body():
+    import repo_fight as F
+    assert set(F.BODY) == set(S.ENEMIES) - {"unknown"}
+    assert F.BODY["gnome"][1:3] == (20, 20) and F.BODY["elsa"][1] == 600
+
+
+def test_v16_thrown_loot_damage_and_stun():
+    import repo_fight as F
+    assert F.throw_damage(2.0, 50, 1) == 30 and F.throw_damage(2.0, 50, 0.5) == 15  # Headman takes half
+    assert F.throw_stuns(2.0, F.HEAVY) and not F.throw_stuns(1.5, F.HEAVY)
+    ev, res = _fight("headgrab", S.SLAM, S.THROW_LOOT)
+    assert any(x["kind"] == "throw" and x["hit"] for x in ev)
+    assert any(x["kind"] == "hit" and x["how"] == "slam" and x["v"] == 25 for x in ev)
+    assert any(r["kills"] for r in res)
+
+
+def test_v16_slam_needs_a_stunned_enemy():
+    ev, _ = _fight("headgrab", S.SLAM)
+    assert not any(x["kind"] == "hit" for x in ev)
+
+
+def test_v16_weapons_use_ammo_and_kill():
+    import repo_fight as F
+    ev, res = _fight("bangers", S.WEAPON, seeds=range(16))
+    used = {x["how"] for x in ev if x["kind"] in ("shot", "swing")}
+    assert used and used <= set(F.WEAPONS)
+    assert any(r["kills"] for r in res) and {r["weapon"] for r in res} >= {None}
+
+
+def test_v16_older_policies_never_fight():
+    env = {"can": set(range(5, len(S.OPTIONS))), "cover_available": True, "los": True}
+    enemy = {"type": "headman", "alerted": True, "state": "Chase"}
+    state = [0, 0, 0, 100, True, 1, False, False, 2, 1]
+    assert any(S.option_mask(enemy, state, env, 3.0)[11:])
+    assert not any(S.option_mask(enemy, state, env, 3.0, 14)[11:])
+    assert not any(S.option_mask(enemy, state, env, 3.0, 12)[5:])
+
+
+def test_v16_robe_look_under_does_50_and_knocks_over():
+    sm = S.RX.RobeSM(random.Random(1)); sm.enter("LookUnderAttack"); knocks = []; dmg = 0
+    ctx = {"px": 1.0, "pz": 0.0, "pos": (0.0, 0.0), "player_crouch": 2, "player_crawl": True, "player_visible": True, "dist": 1.0,
+           "carrying": False, "facing": 1.0, "on_screen": True, "culled": False, "knock": lambda *a: knocks.append(a)}
+    for _ in range(6): dmg += sm.update(0.1, ctx) or 0
+    assert dmg == 50 and knocks[0][0] == 2.0
 
 
 if __name__ == "__main__":

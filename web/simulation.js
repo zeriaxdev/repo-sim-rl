@@ -2,23 +2,11 @@ import {
   fetchSim, fetchStatus, fetchControl, fetchMapInfo, fetchScenarios, sendControl,
 } from "./api.js";
 import { MapRenderer } from "./map-renderer.js";
+import { describeAction, describeEvent, labelScenario, labelType } from "./labels.js";
 
 const $ = (id) => document.getElementById(id);
-const SCENARIO_LABELS = {
-  trudge: "Trudge", robe: "Robe", headman: "Headman", huntsman: "Huntsman",
-  snatcher: "Snatcher", gnomes: "Gnomes", cleanup: "Cleanup", mixed: "Mixed",
-  hard_mix: "Hard mix", actual_map_roster: "Actual map roster",
-};
-const TYPE_LABELS = {
-  trudge: "Trudge", gnome: "Gnome", robe: "Robe", headman: "Headman",
-  huntsman: "Huntsman", snatcher: "Snatcher", cleanup: "Cleanup Crew", bella: "Bella", clown: "Clown",
-  animal: "Animal", reaper: "Reaper", rugrat: "Rugrat", spewer: "Spewer", duck: "Apex Predator", tick: "Tick",
-  shadow: "Shadow Child", peeper: "Peeper", elsa: "Elsa", oogly: "Oogly", gambit: "Gambit", heart: "Heart Hugger",
-  mentalist: "Mentalist", banger: "Banger", birthday: "Birthday Boy", bowtie: "Bowtie", hidden: "Hidden",
-  upscream: "Upscream", virus: "Virus", tumbler: "Chef", headgrab: "Headgrab", loom: "Loom",
-};
-const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>';
-const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l9 5-9 5z" fill="currentColor"/></svg>';
+const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.6"/></svg>';
+const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.2l7.5 4.8L5 12.8z" fill="currentColor"/></svg>';
 
 const state = {
   sim: null,
@@ -29,7 +17,7 @@ const state = {
   selected: null,
   inspectorOpen: false,
   userRotateTouched: false,
-  autoRotateInit: false,
+  rotatedFor: null,
   lastSimOk: 0,
   lastStatusOk: 0,
   simError: null,
@@ -40,6 +28,10 @@ const state = {
   scenariosError: null,
   uiTick: 0,
   lastInspectorSig: "",
+  feed: [],
+  feedEpisode: null,
+  seen: new Set(),
+  lastEnemySig: "",
 };
 
 const canvas = $("map");
@@ -54,8 +46,6 @@ function fmt(v, digits = 3) {
   return (n >= 0 ? "+" : "") + n.toFixed(digits);
 }
 function mono(v) { return `<span class="mono">${esc(v)}</span>`; }
-function labelScenario(k) { return SCENARIO_LABELS[k] || k || "—"; }
-function labelType(t) { return TYPE_LABELS[t] || t || "unknown"; }
 function setKv(el, rows) {
   el.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join("");
 }
@@ -86,17 +76,14 @@ function applyControlUI() {
   const paused = !!state.controlDoc.paused;
   const btn = $("btnPause");
   btn.innerHTML = paused ? ICON_PLAY : ICON_PAUSE;
-  btn.title = paused ? "Resume simulation" : "Pause simulation";
-  btn.setAttribute("aria-label", paused ? "Resume simulation" : "Pause simulation");
-  btn.classList.toggle("active", paused);
+  btn.title = paused ? "Play" : "Pause";
+  btn.setAttribute("aria-label", paused ? "Play" : "Pause");
   const sp = Number(state.controlDoc.speed);
   const ss = $("selSpeed");
   if ([...ss.options].some((o) => Number(o.value) === sp)) ss.value = String(sp);
   if (state.controlDoc.policy) {
     $("selPolicy").value = state.controlDoc.policy;
   }
-  const policyNames = { rl_best: "RL candidate", bc_neural: "BC neural", rules: "Rules baseline" };
-  $("policyDisplay").textContent = policyNames[state.controlDoc.policy || "rl_best"] || "RL candidate";
   const sc = $("selScenario");
   const want = state.controlDoc.scenario || "";
   if ([...sc.options].some((o) => o.value === want)) sc.value = want;
@@ -106,24 +93,23 @@ function setFollowUI(on) {
   renderer.setFollow(on);
   const b = $("btnFollow");
   b.setAttribute("aria-pressed", on ? "true" : "false");
-  b.classList.toggle("active", on);
 }
 
 function setRotateUI(on) {
   renderer.setRotation(on);
   const b = $("btnRotate");
   b.setAttribute("aria-pressed", on ? "true" : "false");
-  b.classList.toggle("active", on);
 }
 
 function maybeAutoRotate() {
-  if (state.userRotateTouched || state.autoRotateInit) return;
   const geom = renderer.geometry(state.sim, state.mapInfo);
   if (!geom || !geom.bounds) return;
   const w = geom.bounds.xmax - geom.bounds.xmin;
   const h = geom.bounds.zmax - geom.bounds.zmin;
-  setRotateUI(h > w * 1.3);
-  state.autoRotateInit = true;
+  // Turn each new map so its long side follows the long side of the view.
+  if (state.userRotateTouched || state.rotatedFor === geom) return;
+  state.rotatedFor = geom;
+  setRotateUI((h > w) !== (renderer.ch > renderer.cw));
 }
 
 function wireControls() {
@@ -146,9 +132,9 @@ function wireControls() {
   });
 
   $("btnInspClose").addEventListener("click", closeInspector);
-  $("telemetryRow").addEventListener("click", (e) => {
-    if (e.target.closest("a")) return;
-    openInspector({ kind: "agent" });
+  $("enemyList").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) openInspector({ kind: "enemy", idx: Number(b.dataset.idx) });
   });
 
   document.addEventListener("pointerdown", (e) => {
@@ -209,6 +195,7 @@ async function pollSim() {
     state.sim = await fetchSim();
     state.lastSimOk = Date.now();
     state.simError = null;
+    collectEvents();
   } catch (err) {
     state.simError = err.message;
   }
@@ -217,6 +204,8 @@ async function pollSim() {
   if (now - state.uiTick > 150) {
     state.uiTick = now;
     updateTelemetry();
+    updateEnemies();
+    updateFeed();
     updateEpisodeStatus();
     updateInspector();
   }
@@ -259,6 +248,7 @@ function redrawLoop() {
     trail: $("tglTrail").checked,
     extraction: $("tglExtraction").checked,
     labels: $("tglLabels").checked,
+    fx: $("tglFx").checked,
   };
   const selected = state.inspectorOpen ? state.selected : null;
   renderer.draw(state.sim, state.mapInfo, opts, selected);
@@ -273,18 +263,18 @@ function updateOverlay() {
   const showcaseOff = statusLive && state.statusDoc.showcase_running === false;
   let title = null, detail = null;
   if (!state.sim && state.simError) {
-    title = "Simulation feed unavailable";
+    title = "The simulation feed is not answering";
     detail = state.simError;
   } else if (showcaseOff) {
-    title = "Showcase worker offline";
-    detail = "The server supervisor restarts it automatically.";
+    title = "The live view is restarting";
+    detail = "This takes about five seconds.";
   } else if (!state.sim) {
-    title = "Loading simulation feed…";
+    title = "Loading the simulation…";
   } else if (!state.sim.player) {
-    title = "Waiting for first episode frame…";
+    title = "Waiting for the first round…";
   } else if (simStale) {
-    title = "Feed stale";
-    detail = `Last snapshot received ${ageSeconds(state.lastSimOk).toFixed(1)}s ago.` +
+    title = "The feed stopped";
+    detail = `Last update came ${ageSeconds(state.lastSimOk).toFixed(1)}s ago.` +
       (state.simError ? ` Feed error: ${state.simError}` : "");
   }
   if (title) {
@@ -305,10 +295,10 @@ function updateConnection() {
   if (state.statusDoc && !state.statusError) {
     const on = !!state.statusDoc.worker_running;
     dot.className = "dot " + (on ? "on" : "off");
-    txt.textContent = on ? "Online" : "Offline";
+    txt.textContent = on ? "Training" : "Training stopped";
   } else if (state.statusDoc && state.statusError) {
     dot.className = "dot warn";
-    txt.textContent = "Cached";
+    txt.textContent = "Reconnecting";
   } else {
     const feedOk = state.lastSimOk && ageSeconds(state.lastSimOk) < 4;
     dot.className = "dot " + (feedOk ? "warn" : "off");
@@ -318,30 +308,91 @@ function updateConnection() {
   dot.closest(".conn").title = errors.length ? errors.join("\n") : "Connection status";
 }
 
-// ---------- telemetry row ----------
+// ---------- side panel ----------
+const setText = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
+const setBar = (el, share) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, share))})`; };
+const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
+
 function updateTelemetry() {
   const sim = state.sim;
   const p = sim && sim.player;
-  if (!p) {
-    for (const id of ["tDecision", "tHealth", "tSpeed", "tExtDist"]) $(id).textContent = "—";
-    $("tHealthBar").style.width = "0%";
-    return;
-  }
-  const hp = Number(p.hp ?? 0);
-  const ext = sim.extraction;
-  const distExt = ext ? Math.hypot(p.x - ext[0], p.z - ext[1]) : null;
-  $("tDecision").textContent = p.option || "—";
-  $("tHealth").textContent = `${hp >= 99.95 ? Math.round(hp) : hp.toFixed(1)} / 100`;
-  $("tHealthBar").style.width = Math.max(0, Math.min(100, hp)) + "%";
+  if (!p) return;
+  const hp = Number(p.hp ?? 0), stamina = Number(p.stamina ?? 0), ext = sim.extraction;
+  const done = sim.episode_done && sim.result;
+  setText("tDecision", done ? (sim.result.alive ? (sim.result.delivered > 0 ? "Got out with the loot" : "Survived without the loot") : "Died") : describeAction(sim));
+  setText("tHealth", `${Math.ceil(hp)}`);
+  setBar($("tHealthBar"), hp / 100);
   $("tHealthMeter").classList.toggle("low", hp < 40);
-  $("tSpeed").textContent = Number(p.speed || 0).toFixed(2) + " m/s";
-  $("tExtDist").textContent = distExt === null ? "—" : distExt.toFixed(1) + " m";
+  setText("tStamina", `${Math.round(stamina * 100)}%`);
+  setBar($("tStaminaBar"), stamina);
+  setText("tSpeed", `Moving ${Number(p.speed || 0).toFixed(1)} m/s`);
+  setText("tExtDist", ext ? `${Math.hypot(p.x - ext[0], p.z - ext[1]).toFixed(0)} m to extraction` : "");
+  const loot = sim.loot || {}, w = sim.weapon;
+  setText("tLoot", (loot.name || "None").replace(/^Valuable\s+/, "").replace(/^(Arctic|Desert|Manor|Museum|Wizard)\s+/, ""));
+  setText("tLootSub", p.carrying ? `${money(loot.carried_value)}, in hand` : loot.dropped ? `${money(loot.dropped.value)}, on the floor` : done ? "" : "not carried");
+  setText("tWeapon", w ? w.name : "None");
+  setText("tWeaponSub", w ? `${w.uses} of ${w.max} uses${w.in_hand ? ", in hand" : ""}` : "");
+}
+
+/** Enemy state names from the game code, as words. */
+function enemyWords(e) {
+  if (e.stun > 0) return `Stunned ${e.stun.toFixed(1)} s`;
+  const words = String(e.state || "").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  if (e.aiming) return "Attacking";
+  return words ? words[0].toUpperCase() + words.slice(1) : (e.alerted ? "Hunting" : "Calm");
+}
+
+function updateEnemies() {
+  const enemies = (state.sim && state.sim.enemies) || [];
+  const picked = state.inspectorOpen && state.selected && state.selected.kind === "enemy" ? state.selected.idx : -1;
+  const kills = (state.sim && state.sim.kills) || [];
+  setText("enemyCount", kills.length ? `${enemies.length} left, ${kills.length} killed` : String(enemies.length));
+  const order = enemies.map((e, i) => [e, i]).sort((a, b) => a[1] - b[1]);
+  const html = order.map(([e, i]) => {
+    const max = e.max_hp || 1, cls = e.stun > 0 ? "stunned" : e.alerted ? "alerted" : "";
+    return `<li><button type="button" class="${cls}" data-idx="${i}" aria-pressed="${i === picked}">` +
+      `<b>${esc(labelType(e.type))}</b><span class="num">${Number(e.dist || 0).toFixed(0)} m</span>` +
+      `<span class="st">${esc(enemyWords(e))}</span><span class="num">${Math.max(0, e.hp ?? 0)} / ${max}</span>` +
+      `<i class="meter"><i style="transform:scaleX(${Math.max(0, Math.min(1, (e.hp ?? 0) / max))})"></i></i></button></li>`;
+  }).join("") || '<li class="none">No enemies left.</li>';
+  if (html !== state.lastEnemySig) { state.lastEnemySig = html; $("enemyList").innerHTML = html; }
+}
+
+/** Each frame repeats the last seconds of events; keep the ones not seen yet. */
+function collectEvents() {
+  const sim = state.sim;
+  if (!sim) return;
+  if (sim.episode !== state.feedEpisode || sim.t < (state.feedT ?? 0)) {
+    state.feedEpisode = sim.episode; state.feed = []; state.seen.clear(); state.feedDirty = true;
+  }
+  state.feedT = sim.t;
+  for (const e of sim.events || []) {
+    const key = [e.t, e.kind, e.x, e.z, e.v, e.how].join("|");
+    if (state.seen.has(key)) continue;
+    state.seen.add(key);
+    renderer.addFx(e);
+    const line = describeEvent(e);
+    if (!line) continue;
+    const last = state.feed[0];
+    if (last && last.text === line.text) last.n += 1;
+    else state.feed.unshift({ ...line, t: e.t, n: 1 });
+    state.feedDirty = true;
+  }
+  state.feed.length = Math.min(state.feed.length, 30);
+}
+
+function updateFeed() {
+  if (!state.feedDirty) return;
+  state.feedDirty = false;
+  $("eventFeed").innerHTML = state.feed.map((l) =>
+    `<li><time>${l.t.toFixed(0)} s</time><span class="${l.tone}">${esc(l.text)}${l.n > 1 ? ` (${l.n} times)` : ""}</span></li>`,
+  ).join("") || '<li class="none">Nothing yet this round.</li>';
 }
 
 function updateTrainingInline() {
   const doc = state.statusDoc;
   if (!doc) {
-    $("tRun").textContent = "unavailable";
+    $("tRun").textContent = "no data";
     $("tRun").title = state.statusError || "";
     $("tVal").textContent = "—";
     $("tTest").textContent = "—";
@@ -349,7 +400,7 @@ function updateTrainingInline() {
   }
   const st = doc.status || {};
   const runName = (doc.run_dir || "").split("/").pop() || "—";
-  $("tRun").textContent = runName;
+  $("tRun").textContent = runName.replace("server_", "");
   $("tRun").title = state.statusError ? `cached status: ${state.statusError}` : (doc.run_dir || "");
   $("tVal").textContent = fmt(st.best_eval_mean);
   const hasTest = st.test_eval_mean !== null && st.test_eval_mean !== undefined && Number.isFinite(Number(st.test_eval_mean));
@@ -357,16 +408,11 @@ function updateTrainingInline() {
 }
 
 function updateEpisodeStatus() {
-  const st = $("epStatus");
   const sim = state.sim;
-  if (!sim || !sim.player) { st.textContent = "—"; return; }
-  const stale = ageSeconds(state.lastSimOk) > 4 ? " · stale" : "";
-  if (sim.episode_done && sim.result) {
-    const r = sim.result;
-    st.innerHTML = `Episode ${mono(sim.episode)} · <b>${r.alive ? "survived" : "died"}</b> · reward ${mono(fmt(r.reward))} · ${mono(Number(r.t || 0).toFixed(1) + "s")}${stale}`;
-  } else {
-    st.innerHTML = `Episode ${mono(sim.episode)} · ${mono(Number(sim.t || 0).toFixed(1) + "s")} · ${esc(labelScenario(sim.scenario))}${stale}`;
-  }
+  if (!sim || !sim.player) return;
+  const late = ageSeconds(state.lastSimOk) > 4 ? ", feed is late" : "";
+  const score = sim.episode_done && sim.result ? `, reward ${fmt(sim.result.reward, 2)}` : "";
+  $("epStatus").innerHTML = `<b>${esc(labelScenario(sim.scenario))}</b>, round ${esc(sim.episode)}, ${Number(sim.t || 0).toFixed(0)} s${score}${late}`;
 }
 
 // ---------- on-demand inspector ----------
@@ -387,7 +433,6 @@ function updateInspector(force = false) {
   const sim = state.sim;
   const kv = $("inspectorKv");
   if (!sim || !sim.player) {
-    $("inspKind").textContent = "none";
     setKv(kv, [["state", state.simError ? "feed unavailable" : "waiting for frame"]]);
     return;
   }
@@ -397,7 +442,7 @@ function updateInspector(force = false) {
     state.selected = { kind: "agent" };
   }
   const sel = state.selected || { kind: "agent" };
-  const kindTxt = sel.kind === "enemy" ? `enemy #${sel.idx + 1}` : sel.kind;
+  const kindTxt = sel.kind === "enemy" ? labelType(enemies[sel.idx].type) : sel.kind === "extraction" ? "Extraction" : "Robot";
   $("inspKind").textContent = kindTxt;
 
   const hp = Number(p.hp ?? 0);
@@ -410,7 +455,7 @@ function updateInspector(force = false) {
     rows = [
       ["Health", mono(hp.toFixed(1))],
       ["Stamina", mono(sta.toFixed(2))],
-      ["Decision", mono(p.option || "—")],
+      ["Option", mono(p.option || "—")],
       ["Speed", `${mono(Number(p.speed || 0).toFixed(2))} m/s`],
       ["Posture", esc(posture)],
       ["Carrying", p.carrying ? "Yes" : "No"],
@@ -420,17 +465,17 @@ function updateInspector(force = false) {
     ];
   } else if (sel.kind === "extraction") {
     rows = [
-      ["Entity", "Extraction"],
       ["State", mono(sim.extraction_state || "—")],
       ["Timer", sim.extraction_t ? `${mono(Number(sim.extraction_t).toFixed(1))} s` : "—"],
-      ["Distance from agent", distExt === null ? "—" : `${mono(distExt.toFixed(1))} m`],
+      ["Distance from robot", distExt === null ? "—" : `${mono(distExt.toFixed(1))} m`],
       ["Position", ext ? `${mono(Number(ext[0]).toFixed(2))}, ${mono(Number(ext[1]).toFixed(2))} m` : "—"],
     ];
   } else {
     const e = enemies[sel.idx];
     rows = [
-      ["Entity", `${esc(labelType(e.type))} ${mono(`#${sel.idx + 1}`)}`],
-      ["State", mono(e.state || "—")],
+      ["Game state", mono(e.state || "—")],
+      ["Health", mono(`${Math.max(0, e.hp ?? 0)} / ${e.max_hp ?? "—"}`)],
+      ["Stunned", e.stun > 0 ? `${mono(e.stun.toFixed(1))} s` : "No"],
       ["Alerted", e.alerted ? '<span class="bad">Yes</span>' : "No"],
       ["Aiming", e.aiming ? '<span class="warn">Yes</span>' : "No"],
       ["Distance", `${mono(Number(e.dist || 0).toFixed(1))} m`],
@@ -464,7 +509,7 @@ async function init() {
     const r = await fetchScenarios();
     state.scenarios = Array.isArray(r.scenarios) ? r.scenarios : [];
     const sel = $("selScenario");
-    sel.innerHTML = '<option value="">Auto</option>' +
+    sel.innerHTML = '<option value="">All, in turn</option>' +
       state.scenarios.map((s) => `<option value="${esc(s)}">${esc(labelScenario(s))}</option>`).join("");
   } catch (err) {
     state.scenariosError = err.message;

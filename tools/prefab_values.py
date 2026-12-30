@@ -13,6 +13,7 @@ import mmap
 import os
 import struct
 import sys
+import zlib
 from pathlib import Path
 
 DATA = Path(os.environ.get("REPO_GAME_DATA", "/Applications/R.E.P.O.app/Contents/Resources/Data"))
@@ -114,6 +115,23 @@ def extract():
     return dict(out)
 
 
+def clip_value(s, clip, attribute):
+    """First value of a constant float an AnimationClip sets on a script. Clips can
+    override prefab fields: Headman's bite raises his Hurt Box from 10 to 50."""
+    crc = struct.pack("<I", zlib.crc32(attribute.encode()))
+    for o, size, cls, _ in s.obj.values():
+        if cls != 74 or s.text(o)[0] != clip: continue
+        b = s.b[o:o + size]
+        hit = b.find(crc) - 4                      # GenericBinding: path, attribute, script, type, flags = 28 bytes
+        start = next(p for p in range(hit, 100, -28)
+                     if (hit - p) // 28 < struct.unpack_from("<i", b, p - 4)[0] < 500)
+        count = struct.unpack_from("<i", b, start - 4)[0]
+        width = lambda p: {2: 4}.get(struct.unpack_from("<I", b, p + 4)[0], 3) \
+            if struct.unpack_from("<i", b, p + 20)[0] == 4 else 1
+        after = sum(width(p) for p in range(hit, start + 28 * count, 28))
+        return struct.unpack_from("<f", b, start - 20 - 8 * after)[0]
+
+
 def check(v):
     """Values also known from the C# defaults or telemetry must come out right."""
     assert len(v) >= 25, len(v)
@@ -121,6 +139,8 @@ def check(v):
     assert ("Hurt Collider", 100, 2.0) in v["Hunter"]["hits"]   # logged Huntsman hit = 100
     assert v["Animal"]["hits"][0][1] == 2                        # logged Animal hits = 2
     assert "vision" not in v["Hunter"] and v["Hunter"]["hearing"] == 5.0
+    res = SerializedFile.open("resources.assets")
+    assert clip_value(res, "Enemy Head - Chase Bite", "playerDamage") == 50  # logged Headman hits = 50
 
 
 def markdown(v):

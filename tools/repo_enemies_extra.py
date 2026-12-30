@@ -148,7 +148,8 @@ class RobeSM(_BaseSM):
     ATTACK_DAMAGE = 100.0     # prefab HurtCollider.playerDamage
     LOOK_START_RANGE = 4.0    # APPROX (EnemyLookUnderCondition trigger)
     LOOK_UNDER_RANGE = 2.5    # StateLookUnder: dist < 2.5f -> LookUnderAttack
-    LOOK_DAMAGE = 100.0       # prefab: Robe has one HurtCollider (100)
+    LOOK_DAMAGE = 50.0        # animation "Robe Look Under Attack" sets playerDamage 50
+    LOOK_FORCE, LOOK_TUMBLE = 10.0, 2.0  # same animation: playerTumbleForce, playerTumbleTime
     ATTACK_RADIUS = 2.3       # APPROX hit box
     IDLE_BREAK = (45.0, 90.0)
 
@@ -288,6 +289,9 @@ class RobeSM(_BaseSM):
                 self.attack_hit = True
                 if dist <= 2.8 and ctx.get("player_crawl", False):
                     dmg += self.LOOK_DAMAGE
+                    if "knock" in ctx:
+                        k = self.LOOK_FORCE / max(dist, 0.05)
+                        ctx["knock"](self.LOOK_TUMBLE, (px - ctx["pos"][0]) * k, (pz - ctx["pos"][1]) * k)
             if self.timer <= 0:
                 self.enter("LookUnder" if ctx.get("player_crawl", False) else "LookUnderStop")
         elif s == "LookUnderStop":
@@ -913,14 +917,14 @@ class HeadmanSM(_BaseSM):
     CHASESLOW_MIN, CHASESLOW_MAX = 5.0, 5.0       # prefab StateTimeMin/Max
     SNEAK_MIN, SNEAK_MAX = 3.0, 3.0               # prefab StateTimeMin/Max
     ATTACK_RANGE = 2.2          # ENEMIES rng 2.2
-    # Conflict: prefab Hurt Box says 10, but the one logged Headman hit
-    # (telemetry 2026-12-22) was 50. Direct observation wins until re-measured.
+    # The animation "Chase Bite" sets playerDamage 50 and cooldown 5 on the Hurt Box; four
+    # logged hits agree. The prefab's 10 is only used when he bites at loot ("Idle Bite").
     ATTACK_DAMAGE = 50.0
-    ATTACK_COOLDOWN = 5.0       # prefab Hurt Box playerDamageCooldown
+    ATTACK_COOLDOWN = 5.0
     LOOKUNDER_WAIT = 0.3        # prefab WaitTimerMin/Max 0.1-0.5 (midpoint)
     LOOKUNDER_TIME = 3.0        # prefab LookTimerMin/Max 2-4 (midpoint)
     LOOKUNDER_RANGE = 3.0       # APPROX
-    LOOKUNDER_DAMAGE = 50.0     # APPROX
+    LOOKUNDER_DAMAGE = 50.0     # same Chase Bite
 
     def __init__(self, rng=None):
         super().__init__(rng)

@@ -113,6 +113,14 @@ Options 5..10 are `SNEAK`, `SPRINT`, `SLIDE`, `JUMP`, `TUMBLE`, `HIDE`. They nee
 | `TUMBLE` | sprinted within 0.5 s, target in sight within 4 m and light enough to stun | 1 s dive at it: 15 damage, 2 s stun, costs 5 HP | passive threat |
 | `HIDE` | space under furniture within 7 m | walk there, crawl in, stay | passive threat; gnome; explosive; alerted look-under enemy |
 
+Options 11..13 are the v16 fighting options (`mask_version >= 16`, not in the C# copy yet; numbers in `tools/repo_fight.py`):
+
+| Option | Possible when | Does | Also masked when |
+|---|---|---|---|
+| `THROW_LOOT` | carrying, threat in sight within 4 m and hurt by objects | throws the loot at it: damage by weight and fragility, 2 s stun if heavy enough; the loot loses value and lies there | passive threat |
+| `SLAM` | stunned threat in sight within 4 m (not Peeper) | drops the loot, grabs the enemy, one slam per second (usually 25) | never |
+| `WEAPON` | uses left, threat in range and in sight; a melee weapon must be able to stun or kill it | drops the loot, 0.4 s draw, one hit or shot | never |
+
 Passive threat = not alerted, aiming or investigating, and farther than 3 m. SLIDE, JUMP and TUMBLE cannot be interrupted.
 
 `RLPolicy.choose` always applies this mask before argmax/sampling; live C# must port it exactly or run a different policy. The reference implementation in `cs/RepoSimParity/Program.cs` mirrors this order exactly (validated by fixtures).

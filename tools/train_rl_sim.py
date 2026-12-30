@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = S.OPTIONS
-EVAL_VERSION = 15  # v15: every enemy ported from its own game code, knock-downs, real roaming distances; warm-start from v14 best
+EVAL_VERSION = 16  # v16: throw loot, slam stunned enemies, weapons, enemy health, Robe look-under damage; warm-start from v15 best
 
 
 def scenario_weights():
@@ -98,12 +98,14 @@ class RLPolicy:
         self.ep_steps = []          # (x, critic_x, mask, action, log-prob, value, potential)
         self.sample_mode = True
 
-    def seed_new_options(self, offset=2.0):
-        """Warm start from a policy without the v14 moves: each move starts as a rarer
-        copy of its nearest old option, so sampling tries it where that one is used
-        and the greedy policy still acts as before."""
-        for new, old in ((S.SNEAK, 0), (S.SPRINT, 0), (S.HIDE, 2), (S.SLIDE, 3), (S.JUMP, 3), (S.TUMBLE, 3)):
-            self.W2[:, new] = self.W2[:, old]; self.b2[new] = self.b2[old] - offset
+    def seed_new_options(self, known, offset=2.0):
+        """Warm start from a policy that knows the first `known` options: each newer one
+        starts as a rarer copy of its nearest old option, so sampling tries it where that
+        one is used and the greedy policy still acts as before."""
+        for new, old in ((S.SNEAK, 0), (S.SPRINT, 0), (S.HIDE, 2), (S.SLIDE, 3), (S.JUMP, 3), (S.TUMBLE, 3),
+                         (S.THROW_LOOT, 3), (S.SLAM, 0), (S.WEAPON, 3)):
+            if new >= known:
+                self.W2[:, new] = self.W2[:, old]; self.b2[new] = self.b2[old] - offset
         self.init = [p.copy() for p in self.params()]
 
     def params(self):
@@ -122,7 +124,7 @@ class RLPolicy:
 
     def _probs(self, x, mask):
         h, logits = self._net(x, self.params())
-        short = logits.shape[-1] - np.shape(mask)[-1]  # masks logged before v14 have 5 options
+        short = logits.shape[-1] - np.shape(mask)[-1]  # masks logged before v16 have 5 or 11 options
         if short:
             mask = np.concatenate([mask, np.zeros((*np.shape(mask)[:-1], short), bool)], -1)
         z = np.where(mask, logits, -1e9)
@@ -262,8 +264,9 @@ def main():
     run.mkdir(parents=True, exist_ok=True)
     ckpt = run / "checkpoint.npz"
     policy = RLPolicy(path=args.init_policy, seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, temperature=args.temperature)
-    if S.policy_mask_version(args.init_policy) < 14:
-        policy.seed_new_options()
+    known = len(S.policy_options(S.policy_mask_version(args.init_policy)))
+    if known < len(OPTIONS):
+        policy.seed_new_options(known)
     opt_state = {}
     episodes_done = 0
     batch_idx = 0

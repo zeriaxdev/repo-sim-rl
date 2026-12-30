@@ -3,46 +3,23 @@
 // Inaccessible space is background; walkable NavMesh cells form the floor
 // footprint. Camera can rotate 90 degrees while preserving world coordinates.
 
+import { labelType } from "./labels.js";
+
 export const COLORS = {
-  bg: "#0f1113",
-  panel: "#1a1c1e",
-  floor: "#36434a",
-  obstacle: "#191d20",
-  wall: "#33393e",
-  text: "#dfe3e6",
-  muted: "#8a949c",
-  faint: "#657078",
-  accent: "#8aa7bb",
-  agent: "#6fd396",
-  extraction: "#e8a15d",
-  enemy: "#9aa5ad",
-  good: "#7fa48a",
-  warn: "#c9a56a",
-  bad: "#e06666",
+  bg: "#0f131a", panel: "#161b24", floor: "#2a3343", obstacle: "#1a212c",
+  text: "#edf0f4", muted: "#a0abba", agent: "#5fd6a0", loot: "#f2c14e",
+  enemy: "#b7c0cd", bad: "#ff7466", stun: "#86b6ff",
 };
+const FONT = "Geist, -apple-system, sans-serif";
+const FX_MS = 1500;  // wall clock, so a hit stays readable at 16x speed
 
-export const ENEMY_COLORS = {
-  trudge: "#c98b6b", gnome: "#7ecb8b", robe: "#b58cd6", headman: "#e0b25c",
-  huntsman: "#e06c75", snatcher: "#d68bb5", cleanup: "#d9c06b", bella: "#6fb8cc",
-};
-
-export function enemyColor(type, alerted) {
-  return alerted ? COLORS.bad : (ENEMY_COLORS[type] || COLORS.enemy);
+function enemyColor(e) {
+  return e.stun > 0 ? COLORS.stun : e.alerted ? COLORS.bad : COLORS.enemy;
 }
 
 function hexToRgb(hex) {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "");
-  return m ? `${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)}` : "154,165,173";
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",");
 }
-
-export const TYPE_LABELS = {
-  trudge: "Trudge", gnome: "Gnome", robe: "Robe", headman: "Headman",
-  huntsman: "Huntsman", snatcher: "Snatcher", cleanup: "Cleanup Crew", bella: "Bella", clown: "Clown",
-  animal: "Animal", reaper: "Reaper", rugrat: "Rugrat", spewer: "Spewer", duck: "Apex Predator", tick: "Tick",
-  shadow: "Shadow Child", peeper: "Peeper", elsa: "Elsa", oogly: "Oogly", gambit: "Gambit", heart: "Heart Hugger",
-  mentalist: "Mentalist", banger: "Banger", birthday: "Birthday Boy", bowtie: "Bowtie", hidden: "Hidden",
-  upscream: "Upscream", virus: "Virus", tumbler: "Chef", headgrab: "Headgrab", loom: "Loom",
-};
 
 // Exported for unit tests: one scale factor is used for both axes.
 export function computeUniformTransform(bounds, cw, ch, pad = 14) {
@@ -187,6 +164,34 @@ export class MapRenderer {
     this.geomKey = "";
     this.geom = null;
     this.transform = { scale: 1, ox: 0, oz: 0 };
+    this.fx = [];
+    this.shown = new Map();
+    this.lastDraw = 0;
+    this.calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  addFx(e) {
+    this.fx.push({ ...e, born: performance.now() });
+    if (this.fx.length > 60) this.fx.shift();
+  }
+
+  /** The feed arrives about nine times a second; glide between frames. */
+  smooth(sim, episode) {
+    const now = performance.now();
+    const k = 1 - Math.exp(-Math.min(200, now - this.lastDraw) / 80);
+    this.lastDraw = now;
+    if (episode !== this.shownEpisode) { this.shown.clear(); this.shownEpisode = episode; }
+    const glide = (key, p) => {
+      const s = this.shown.get(key);
+      const jump = !s || this.calm || Math.hypot(p.x - s.x, p.z - s.z) > 4;
+      const at = jump ? { x: p.x, z: p.z } : { x: s.x + (p.x - s.x) * k, z: s.z + (p.z - s.z) * k };
+      this.shown.set(key, at);
+      return { ...p, ...at };
+    };
+    return {
+      ...sim, player: glide("player", sim.player),
+      enemies: (sim.enemies || []).map((e, i) => glide(`${i}${e.type}`, e)),
+    };
   }
 
   resize() {
@@ -244,7 +249,7 @@ export class MapRenderer {
     const key = [b.xmin, b.zmin, b.xmax, b.zmax, this.rotate90 ? 1 : 0, this.cw, this.ch].join("|");
     if (key !== this.boundsKey) {
       this.boundsKey = key;
-      this.base = computeUniformTransform(vb, this.cw, this.ch, 18);
+      this.base = computeUniformTransform(vb, this.cw, this.ch, this.cw > 700 ? 44 : 22);
     }
     const scale = this.base.scale * this.zoom;
     let ox = this.base.ox + this.panX;
@@ -360,6 +365,7 @@ export class MapRenderer {
   }
 
   draw(sim, mapInfo, opts, selected) {
+    if (sim && sim.player) sim = this.smooth(sim, sim.episode);
     this.resize();
     const ctx = this.ctx;
     const { cw, ch, dpr } = this;
@@ -421,7 +427,7 @@ export class MapRenderer {
       }
       // Thin navigable-boundary outline (actual free-cell edges).
       if (geom.boundarySegments && geom.boundarySegments.length) {
-        ctx.strokeStyle = "rgba(198,216,226,0.34)";
+        ctx.strokeStyle = "rgba(160,176,200,0.42)";
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (const seg of geom.boundarySegments) {
@@ -464,6 +470,7 @@ export class MapRenderer {
       const radius = 10.0 * scale;
       for (let i = 0; i < enemies.length; i++) {
         const e = enemies[i];
+        if (e.stun > 0) continue;
         const [ex, ey] = this.toScreen(e.x, e.z);
         const heading = Number.isFinite(e.heading) ? e.heading : 0;
         const dx = Math.sin(heading), dz = Math.cos(heading);
@@ -471,7 +478,7 @@ export class MapRenderer {
         const dv = this.rotate90 ? dx : dz;
         const center = Math.atan2(dv, du);
         const isSel = selected && selected.kind === "enemy" && selected.idx === i;
-        const rgb = hexToRgb(enemyColor(e.type, e.alerted));
+        const rgb = hexToRgb(enemyColor(e));
         ctx.beginPath();
         ctx.moveTo(ex, ey);
         ctx.arc(ex, ey, radius, center - half, center + half);
@@ -491,7 +498,7 @@ export class MapRenderer {
         const [x, y] = this.toScreen(p[0], p[1]);
         if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = "rgba(138,167,187,0.55)";
+      ctx.strokeStyle = "rgba(95,214,160,0.45)";
       ctx.lineWidth = 1.6;
       ctx.setLineDash([4, 3]);
       ctx.stroke();
@@ -508,8 +515,8 @@ export class MapRenderer {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = active ? "rgba(232,161,93,0.55)" : "rgba(232,161,93,0.3)";
-      ctx.strokeStyle = sel ? "#fff0e0" : COLORS.extraction;
+      ctx.fillStyle = active ? "rgba(242,193,78,0.55)" : "rgba(242,193,78,0.3)";
+      ctx.strokeStyle = sel ? "#fff0e0" : COLORS.loot;
       ctx.lineWidth = sel ? 2 : 1.5;
       ctx.fillRect(-s / 2, -s / 2, s, s);
       ctx.strokeRect(-s / 2, -s / 2, s, s);
@@ -531,7 +538,7 @@ export class MapRenderer {
       const e = enemies[i];
       const [x, y] = this.toScreen(e.x, e.z);
       const isSel = i === selectedIdx;
-      const col = enemyColor(e.type, e.alerted);
+      const col = enemyColor(e);
       const rad = clamp(0.55 * scale, 7, 13);
       const heading = Number.isFinite(e.heading) ? e.heading : 0;
       const dx = Math.sin(heading), dz = Math.cos(heading);
@@ -553,13 +560,27 @@ export class MapRenderer {
       if (e.alerted) {
         ctx.beginPath();
         ctx.arc(x, y, rad + 3.5, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(224,102,102,0.55)";
+        ctx.strokeStyle = "rgba(255,116,102,0.55)";
         ctx.lineWidth = 1;
         ctx.stroke();
       }
       if (e.aiming) {
-        ctx.fillStyle = COLORS.warn;
+        ctx.fillStyle = COLORS.loot;
         ctx.fillRect(x - 1.5, y - rad - 8, 3, 3);
+      }
+      if (e.stun > 0) {
+        ctx.beginPath();
+        ctx.arc(x, y, rad + 4, 0, Math.PI * 2);
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (e.max_hp && e.hp < e.max_hp) {
+        const w = 30, by = y + rad + 6;
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(x - w / 2 - 1, by - 1, w + 2, 6);
+        ctx.fillStyle = col;
+        ctx.fillRect(x - w / 2, by, w * clamp(e.hp / e.max_hp, 0, 1), 4);
       }
       if (isSel) {
         ctx.beginPath();
@@ -569,6 +590,20 @@ export class MapRenderer {
         ctx.stroke();
       }
       markers.push({ x0: x - rad - 4, x1: x + rad + 4, y0: y - rad - 4, y1: y + rad + 4 });
+    }
+
+    // Loot on the floor
+    const dropped = sim && sim.loot && sim.loot.dropped;
+    if (dropped) {
+      const [x, y] = this.toScreen(dropped.x, dropped.z);
+      ctx.fillStyle = COLORS.loot;
+      ctx.strokeStyle = COLORS.bg;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 6, y - 6, 12, 12, 3);
+      ctx.fill();
+      ctx.stroke();
+      markers.push({ x0: x - 8, x1: x + 8, y0: y - 8, y1: y + 8 });
     }
 
     // Agent
@@ -587,7 +622,7 @@ export class MapRenderer {
       if (p.carrying) {
         ctx.beginPath();
         ctx.arc(x, y, rad + 3.5, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(111,211,150,0.65)";
+        ctx.strokeStyle = "rgba(242,193,78,0.95)";
         ctx.lineWidth = 1;
         ctx.stroke();
       }
@@ -604,7 +639,7 @@ export class MapRenderer {
     // Labels avoid all entity markers first, then each other.
     const placed = markers.slice();
     if (opts.extraction && extLabel) {
-      this.placeLabel(ctx, extLabel.text, extLabel.x, extLabel.y, 13, placed, true, "#f0be8c", extLabel.selected);
+      this.placeLabel(ctx, extLabel.text, extLabel.x, extLabel.y, 13, placed, true, COLORS.loot, extLabel.selected);
     }
     if (opts.labels || selected || (sim && sim.player)) {
       const order = [];
@@ -616,16 +651,22 @@ export class MapRenderer {
         const [x, y] = this.toScreen(e.x, e.z);
         const rad = clamp(0.55 * scale, 7, 13);
         const isSel = i === selectedIdx;
-        this.placeLabel(ctx, TYPE_LABELS[e.type] || e.type, x, y, rad + 9, placed, isSel, enemyColor(e.type, e.alerted), isSel);
+        this.placeLabel(ctx, labelType(e.type), x, y, rad + 9, placed, isSel, enemyColor(e), isSel);
       }
       if (sim && sim.player) {
         const p = sim.player;
         const [x, y] = this.toScreen(p.x, p.z);
         const sel = selected && selected.kind === "agent";
         const rad = clamp(0.45 * scale, 7, 10);
-        this.placeLabel(ctx, "Agent", x, y, rad + 9, placed, true, "#8fe0b0", sel);
+        this.placeLabel(ctx, "Robot", x, y, rad + 9, placed, true, COLORS.agent, sel);
       }
     }
+
+    if (dropped && opts.labels) {
+      const [x, y] = this.toScreen(dropped.x, dropped.z);
+      this.placeLabel(ctx, `Dropped loot $${Math.round(dropped.value).toLocaleString("en-US")}`, x, y, 14, placed, false, COLORS.loot);
+    }
+    if (opts.fx) this.drawFx(ctx, scale);
 
     // Metric scale bar (bottom-left).
     const choices = [0.5, 1, 2, 5, 10, 20, 50, 100];
@@ -643,18 +684,60 @@ export class MapRenderer {
     ctx.moveTo(bx, by); ctx.lineTo(bx + barPx, by);
     ctx.moveTo(bx + barPx, by - 4); ctx.lineTo(bx + barPx, by + 4);
     ctx.stroke();
-    ctx.font = "10px ui-monospace, Menlo, monospace";
+    ctx.font = `500 12px ${FONT}`;
     ctx.textAlign = "left";
     const barLabel = `${barDist} m`;
     const btw = ctx.measureText(barLabel).width;
-    ctx.fillStyle = "rgba(16,18,20,0.8)";
+    ctx.fillStyle = "rgba(15,19,26,0.8)";
     ctx.fillRect(bx - 3, by - 22, btw + 6, 13);
     ctx.fillStyle = COLORS.muted;
     ctx.fillText(barLabel, bx, by - 12);
   }
 
+  /** Short-lived marks: shot lines, noise rings, damage numbers. */
+  drawFx(ctx, scale) {
+    const now = performance.now();
+    this.fx = this.fx.filter((f) => now - f.born < FX_MS);
+    for (const f of this.fx) {
+      const age = (now - f.born) / FX_MS;
+      const [x, y] = this.toScreen(f.x, f.z);
+      ctx.globalAlpha = 1 - age * age;
+      if (f.kind === "noise") {
+        ctx.beginPath();
+        ctx.arc(x, y, f.r * scale * (this.calm ? 1 : Math.min(1, 0.2 + age * 2)), 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(237,240,244,0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else if (f.fx !== undefined) {
+        const [x0, y0] = this.toScreen(f.fx, f.fz);
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x, y);
+        ctx.strokeStyle = COLORS.loot;
+        ctx.lineWidth = f.kind === "shot" ? 2.5 : 2;
+        ctx.setLineDash(f.kind === "throw" ? [2, 6] : []);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        const text = { hurt: `-${f.v}`, heal: `+${f.v}`, hit: `${f.v}`, kill: "Dead", knocked: "Knocked over" }[f.kind];
+        if (text && f.v !== 0) {
+          ctx.font = `700 ${f.kind === "knocked" ? 13 : 18}px ${FONT}`;
+          ctx.textAlign = "center";
+          const ty = y - 24 - (f.kind === "kill" ? 20 : 0) - (this.calm ? 0 : age * 22);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = COLORS.bg;
+          ctx.strokeText(text, x, ty);
+          ctx.fillStyle = f.kind === "hurt" || f.kind === "knocked" ? COLORS.bad : f.kind === "heal" ? COLORS.agent : COLORS.loot;
+          ctx.fillText(text, x, ty);
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+  }
+
   placeLabel(ctx, text, anchorX, anchorY, offset, placed, force, color, highlight) {
-    ctx.font = "11px ui-monospace, Menlo, monospace";
+    ctx.font = `500 12px ${FONT}`;
     ctx.textAlign = "left";
     const tw = ctx.measureText(text).width;
     const candidates = [
@@ -683,12 +766,14 @@ export class MapRenderer {
   }
 
   drawPlate(ctx, text, x, y, tw, color, highlight) {
-    ctx.fillStyle = "rgba(16,18,20,0.85)";
-    ctx.fillRect(x - 3, y - 10, tw + 6, 13);
+    ctx.fillStyle = "rgba(15,19,26,0.82)";
+    ctx.beginPath();
+    ctx.roundRect(x - 5, y - 12, tw + 10, 17, 5);
+    ctx.fill();
     if (highlight) {
       ctx.strokeStyle = "rgba(223,227,230,0.28)";
       ctx.lineWidth = 1;
-      ctx.strokeRect(x - 3.5, y - 10.5, tw + 7, 14);
+      ctx.stroke();
     }
     ctx.fillStyle = color || COLORS.text;
     ctx.fillText(text, x, y);

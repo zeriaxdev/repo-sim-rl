@@ -68,5 +68,8 @@ Names on screen: `EnemyTumbler` is "Chef", `EnemyHeadGrabber` is "Headgrab", `En
 
 Checked against recorded games (moving speed, median): Bella 3.45 logged / 3.5 agent, Gambit 1.29 / 1.30, Elsa 1.00 / 1.00, Oogly 2.08 / 2.10, Clown 1.50 / 1.47; Heart Hugger stands still 97% of the time in both.
 
-Open conflict: the Headman Hurt Box says 10 damage, but the only logged Headman hit (2026-12-22) was 50. The simulator keeps 50 until more hits are logged.
+Settled (v16): the Headman Hurt Box says 10 damage in the prefab, but the animation "Enemy Head - Chase Bite" sets it to 50 with a 5 s cooldown. The 10 only applies when he bites at loot ("Idle Bite"). Four logged hits on three players (2026-12-22) were 50 too.
+"Robe Look Under Attack" also overrides its box: 50 damage, 2 s knock-down (the normal swing is 100). These three are the only animations in the game that change player damage. `tools/prefab_values.py` checks the Headman value.
+
+Enemy health, weight class, slam damage and grab force are in `BODY`, weapon values in `WEAPONS`, both in `tools/repo_fight.py`; weight and fragility of 197 valuables are in `data/valuables.json`. All were read from the installed game on 2026-12-30.
 Agent speed is a ceiling, not a measured speed: Headman Chase is 6 here but 3.9-4.3 m/s in telemetry, so the simulator keeps the measured value.

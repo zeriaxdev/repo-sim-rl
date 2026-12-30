@@ -25,17 +25,21 @@ import repo_enemies as RE
 import repo_enemies_extra as RX
 import repo_enemies_new as RN
 import repo_enemies_v15 as RV
+import repo_fight as F
 from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICY_JSON = ROOT / "data" / "decision_policy.json"
 # Options 0-4 keep their meaning and order: older policies and the live C# bot only
-# know those. v14 appended the movement options.
+# know those. v14 appended the movement options, v16 the fighting ones.
 OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW",
-           "SNEAK", "SPRINT", "SLIDE", "JUMP", "TUMBLE", "HIDE"]
+           "SNEAK", "SPRINT", "SLIDE", "JUMP", "TUMBLE", "HIDE",
+           "THROW_LOOT", "SLAM", "WEAPON"]
 N_BASE_OPTIONS = 5
-SNEAK, SPRINT, SLIDE, JUMP, TUMBLE, HIDE = range(N_BASE_OPTIONS, len(OPTIONS))
+N_V14_OPTIONS = 11
+SNEAK, SPRINT, SLIDE, JUMP, TUMBLE, HIDE, THROW_LOOT, SLAM, WEAPON = range(N_BASE_OPTIONS, len(OPTIONS))
+FIGHT = (THROW_LOOT, SLAM, WEAPON)
 
 # Mechanics constants from docs/ENEMIES.md (approx, for scenario lab only).
 # speed m/s, notice m, attack_range m, damage, cooldown s, lookunder, drop_loot,
@@ -109,11 +113,8 @@ TUMBLE_HIT_SPEED = 4.0  # PlayerTumble: hurts enemies only while faster than thi
 TUMBLE_HIT_DAMAGE, TUMBLE_SELF_DAMAGE, TUMBLE_STUN = 15.0, 5.0, 2.0
 THROW_MAX = 10.0        # APPROX cap on the speed an enemy can throw the player
 TUMBLE_REACH = 0.8      # APPROX: 0.3 m hurt box plus both bodies
-# Enemies a tumble stuns (Enemy.Type <= Medium) and their health (EnemyHealth), prefab
-# values. Peeper hangs on the ceiling, out of reach.
-TUMBLE_HP = {"animal": 150, "bella": 200, "birthday": 150, "duck": 150, "elsa": 600, "gnome": 20,
-             "headgrab": 150, "hidden": 100, "spewer": 65, "shadow": 150, "tick": 10, "tumbler": 150,
-             "upscream": 50, "rugrat": 150, "banger": 50}
+# Enemies a tumble stuns (Enemy.Type <= Medium). Peeper hangs on the ceiling, out of reach.
+TUMBLE_TYPES = {k for k, b in F.BODY.items() if b[0] <= F.MEDIUM and k != "peeper"}
 DEFAULT_MAX_T = 90.0
 
 CELL = 0.5
@@ -147,7 +148,7 @@ def load_policy_arrays(path, dtype):
     """Return (mean, std, W1, b1, W2, b2), zero-padding v1 policies to v2.
 
     Padded inputs have zero weights, so a v1 policy acts exactly as before.
-    Policies from before v14 have 5 outputs; the mask keeps them to those five.
+    Policies from before v14 have 5 outputs, before v16 11; the mask keeps them to those.
     """
     doc = json.loads(Path(path).read_text())
     n = len(doc["mean"]); ver = doc.get("feature_schema_version", 1)
@@ -159,7 +160,7 @@ def load_policy_arrays(path, dtype):
     std[std < 1e-4] = 1.0
     W1 = np.pad(np.array(w["W1"], dtype=dtype), ((0, pad), (0, 0)))
     b1, W2, b2 = (np.array(w[k], dtype=dtype) for k in ("b1", "W2", "b2"))
-    if len(b2) not in (N_BASE_OPTIONS, len(OPTIONS)):
+    if len(b2) not in (N_BASE_OPTIONS, N_V14_OPTIONS, len(OPTIONS)):
         raise ValueError(f"{path}: unsupported option count {len(b2)}")
     extra = len(OPTIONS) - len(b2)
     return (mean, std, W1, b1, np.pad(W2, ((0, 0), (0, extra))),
@@ -842,7 +843,7 @@ def features(state, enemy, env):
     ], dtype=np.float32)
 
 
-MASK_VERSION = 14  # saved with every policy; 12 = Trudge/Robe locked to FLEE (the bot's C# copy)
+MASK_VERSION = 16  # saved with every policy; 12 = Trudge/Robe locked to FLEE (the bot's C# copy)
 
 
 def policy_mask_version(path):
@@ -852,7 +853,7 @@ def policy_mask_version(path):
 
 def policy_options(mask_version):
     """Options a policy with this mask version may use."""
-    return OPTIONS if mask_version >= 14 else OPTIONS[:N_BASE_OPTIONS]
+    return OPTIONS if mask_version >= 16 else OPTIONS[:N_V14_OPTIONS if mask_version >= 14 else N_BASE_OPTIONS]
 
 
 def option_mask(enemy, state, env, dist, mask_version=MASK_VERSION):
@@ -862,7 +863,7 @@ def option_mask(enemy, state, env, dist, mask_version=MASK_VERSION):
 
 
 def _veto_move(opt, enemy, env, threat_dist):
-    """v14 movement options: physically possible now, and not plainly suicidal."""
+    """Movement (v14) and fighting (v16): physically possible now, and not plainly suicidal."""
     nm = enemy["type"]; spec = ENEMIES[nm]
     if opt not in env.get("can", ()):
         return 0, "not_possible"
@@ -872,7 +873,7 @@ def _veto_move(opt, enemy, env, threat_dist):
     if opt == HIDE and (nm == "gnome" or spec["explosive"] or (nm in CLASS_LOOKUNDER and alerted)):
         return 0, "veto_hide"
     passive = not alerted and not enemy.get("aiming") and not enemy.get("investigating") and threat_dist > 3.0
-    if passive and opt not in (SNEAK, SPRINT):
+    if passive and opt not in (SNEAK, SPRINT, SLAM, WEAPON):
         return 0, "passive_threat"
     return opt, "net_move"
 
@@ -1034,12 +1035,24 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     dropped = None  # {"x","z","value"} when FLEE/Snatcher forces release
     crouch = False; sprint = False; speed = 0.0
     enemies = []
+    # Own random stream, so fights leave the older parts of an episode's seed alone.
+    fight_rng = random.Random(map_seed * 977 + 13)
+    weapon = fight_rng.choice(sorted(F.WEAPONS)) if fight_rng.random() < F.WEAPON_CHANCE else None
+    ammo = F.WEAPONS[weapon][6] if weapon else 0
+    loot_mass, loot_frag = F.loot_body(loot_name)
+    armed_until = -1.0; foe = None; act_t = 0.0; kills = []; events = []
+
+    def event(kind, x, z, **more):
+        """Something the page shows; training runs without snapshots skip it."""
+        if snap_cb is not None:
+            events.append({"t": round(t, 2), "kind": kind, "x": round(x, 2), "z": round(z, 2), **more})
+            del events[:-40]
 
     def new_enemy(typ, x, z, d):
         # Per-episode deterministic RNG (was position-seeded => identical every episode).
         era = random.Random(rng.randrange(1 << 30))
         sm = SM_CLASSES[typ](era) if typ in SM_CLASSES else None
-        return {"type": typ, "x": x, "z": z, "alerted": False, "aiming": False,
+        return {"type": typ, "x": x, "z": z, "hp": float(F.BODY.get(typ, F.UNKNOWN)[1]), "alerted": False, "aiming": False,
                 "aim_t": 0.0, "cd": 0.0, "closing": 0.0, "last_d": d,
                 "heading": era.uniform(-math.pi, math.pi), "unseen_t": 5.0, "state_t": 0.0,
                 "investigating": False, "los_lost": 0.0, "sm": sm, "state": sm.state if sm else ""}
@@ -1105,6 +1118,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "start_dist": round(start_route, 1)}
     def emit_noise(nx, nz, radius):
         """SemiFunc.EnemyInvestigate(position, range): only real game noise events."""
+        event("noise", nx, nz, r=radius)
         for e in list(enemies):
             sm = e.get("sm")
             if sm is not None and hasattr(sm, "hear_noise"):
@@ -1116,6 +1130,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     hide_spot = None; under = False  # under: crawling below furniture
     knock_until = 0.0; throw = (0.0, 0.0); throw_t = -9.0; impact = 0.0; impact_t = -9.0  # knocked over by an enemy
     can_move = getattr(policy, "mask_version", 0) >= 14
+    can_fight = getattr(policy, "mask_version", 0) >= 16
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
     cover_dwell_until = 0.0
     dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
@@ -1126,9 +1141,10 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     dropped_value = 0.0
     stride = 0.0
 
-    def hurt(dmg, grace=True):
+    def hurt(dmg, grace=True, by=""):
         """PlayerHealth.Hurt; a negative amount heals."""
         nonlocal hp
+        event("hurt" if dmg > 0 else "heal", px, pz, v=round(abs(dmg)), by=by)
         saved = grace and dmg <= 25 and 5 < hp <= 20
         hp = min(100.0, hp - dmg)
         if saved and hp <= 0: hp = float(rng.randrange(1, 5))
@@ -1138,6 +1154,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         the slide decays like the 119 recorded player tumbles."""
         nonlocal busy_opt, busy_until, knock_until, throw, throw_t, impact, px, pz
         busy_opt = 1; busy_until = knock_until = max(knock_until, t + sec)
+        event("knocked", px, pz, v=round(sec, 1))
         if not under and not m.walkable(px, pz):  # caught in the middle of a jump
             gx, gz = _nearest_walkable(m.walls, px / CELL, pz / CELL, 4)
             px, pz = gx * CELL, gz * CELL
@@ -1146,6 +1163,32 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             vx, vz = throw[0] * left + fx / 2, throw[1] * left + fz / 2
             k = min(1.0, THROW_MAX / math.hypot(vx, vz))
             throw = (vx * k, vz * k); throw_t = t; impact = hit_dmg
+
+    def body(e):
+        """repo_fight.BODY row; an enraged Elsa or Birthday Boy counts as Heavy."""
+        b = F.BODY.get(e["type"], F.UNKNOWN)
+        return (max(b[0], F.HEAVY), *b[1:]) if getattr(e["sm"], "heavy", False) else b
+
+    def hit_enemy(e, dmg, stun=0.0, max_type=F.VERY_HEAVY, launch=0.0, how=""):
+        """HurtCollider.EnemyHurt + EnemyHealth: damage, stun up to a weight class, and a
+        stunned enemy that is flung (over 0.5 m/s) takes its impact damage when it lands."""
+        b = body(e)
+        if stun and b[0] <= max_type:
+            e["stun_t"] = max(e.get("stun_t", 0.0), stun)
+        if e.get("stun_t", 0.0) > 0 and launch > 0.5:
+            dmg += b[2]
+            d = max(0.05, math.hypot(e["x"] - px, e["z"] - pz)); step = min(10.0, launch) * 0.3 / 4  # APPROX slide
+            ux, uz = (e["x"] - px) / d * step, (e["z"] - pz) / d * step
+            for _ in range(4):
+                if not m.walkable(e["x"] + ux, e["z"] + uz): break
+                e["x"] += ux; e["z"] += uz
+            e["path"] = None; e["path_key"] = None
+        e["hp"] -= dmg
+        event("hit", e["x"], e["z"], v=round(dmg), who=e["type"], how=how, stun=round(e.get("stun_t", 0.0), 1))
+        if hasattr(e["sm"], "on_hurt"): e["sm"].on_hurt()
+        if e["hp"] <= 0 and e in enemies:
+            enemies.remove(e); kills.append(e["type"])
+            event("kill", e["x"], e["z"], who=e["type"], how=how)
 
     def land():
         """PlayerTumble.ImpactHurtSet: a hard hit after a throw costs health once."""
@@ -1349,9 +1392,18 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                     hop_to = m.hop_target(px, pz, nearest["x"], nearest["z"],
                                           JUMP_TIME * (SPRINT_SPEED if stamina > 0.05 else WALK_SPEED))
                     if hop_to and not under: can.add(JUMP)
-                    if since_sprint <= 0.5 and los_now and dist <= 4.0 and nearest["type"] in TUMBLE_HP: can.add(TUMBLE)
+                    if since_sprint <= 0.5 and los_now and dist <= 4.0 and nearest["type"] in TUMBLE_TYPES: can.add(TUMBLE)
                     if hide_spot is None or not under: hide_spot = m.nearest_crawl(px, pz)
                     if hide_spot: can.add(HIDE)
+                    if can_fight and los_now and not under and m.walkable(px, pz):
+                        b = body(nearest); stunned = nearest.get("stun_t", 0.0) > 0.2; up_high = nearest["type"] == "peeper"
+                        if carrying and dist <= F.THROW_REACH and b[3]: can.add(THROW_LOOT)
+                        if stunned and dist <= F.GRAB_RANGE and not up_high: can.add(SLAM)
+                        if ammo > 0:
+                            w = F.WEAPONS[weapon]; gun = w[4] > 10
+                            # A melee hit that can neither stun nor finish the enemy off only angers it.
+                            if (dist <= (min(w[4], PERCEIVE_RADIUS) if gun else w[4] + 1.5) and (gun or not up_high)
+                                    and (gun or b[0] <= w[2] or stunned or nearest["hp"] <= w[0])): can.add(WEAPON)
                     env["can"] = can
                 env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm)
                 f = features(state, nearest, env)
@@ -1371,6 +1423,17 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 if nearest["type"] == "gnome" and opt != 4: opt = 0
                 elif nearest["type"] in CLASS_LOOKUNDER and opt != 3: opt = 3
             hold_opt = opt; hold_until = t + 0.35
+            if opt in FIGHT:
+                busy_opt = opt; busy_from = t; foe = nearest
+                if opt == THROW_LOOT:
+                    act_t = busy_until = t + F.THROW_TIME
+                else:  # needs an empty hand: put the loot down first
+                    drop_current_loot()
+                    if opt == SLAM:
+                        act_t = busy_until = t + F.SLAM_TIME
+                    else:
+                        act_t = t + F.SWING_TIME + (0.0 if t < armed_until else F.EQUIP_TIME)
+                        busy_until = act_t + F.WEAPONS[weapon][5]; armed_until = busy_until + 2.0
             if opt in (SLIDE, JUMP, TUMBLE):
                 busy_opt = opt; busy_until = t + {SLIDE: SLIDE_TIME, JUMP: JUMP_TIME, TUMBLE: TUMBLE_TIME}[opt]
                 busy_from = t; act_dir = move_dir; tumble_hits = set()
@@ -1464,11 +1527,52 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                     continue
                 tumble_hits.add(id(e))
                 hurt(TUMBLE_SELF_DAMAGE)
-                if e["type"] in TUMBLE_HP:
-                    e["hp"] = e.get("hp", TUMBLE_HP[e["type"]]) - TUMBLE_HIT_DAMAGE
-                    if hasattr(e["sm"], "on_hurt"): e["sm"].on_hurt()
-                    if not getattr(e["sm"], "heavy", False): e["stun_t"] = TUMBLE_STUN
-                    if e["hp"] <= 0: enemies.remove(e)
+                if e["type"] in TUMBLE_TYPES:
+                    hit_enemy(e, TUMBLE_HIT_DAMAGE, TUMBLE_STUN, F.MEDIUM, how="tumble")
+        elif opt in FIGHT:
+            if foe not in enemies:
+                busy_until = t; foe = None
+            else:
+                fx, fz = foe["x"] - px, foe["z"] - pz; fd = max(0.05, math.hypot(fx, fz))
+                heading = math.atan2(fx, fz)
+                now = act_t is not None and t + dt >= act_t
+                if opt == SLAM:
+                    if foe.get("stun_t", 0.0) <= 0:  # woke up: too strong to hold alone
+                        busy_until = t
+                    else:
+                        # The beam pulls it in front of the player, then into the floor or a wall.
+                        step = min(5.0 * dt, max(0.0, fd - F.HOLD_DIST))
+                        nx, nz = foe["x"] - fx / fd * step, foe["z"] - fz / fd * step
+                        if m.walkable(nx, nz): foe["x"], foe["z"] = nx, nz
+                        if now: hit_enemy(foe, body(foe)[2], how="slam")
+                elif opt == THROW_LOOT:
+                    if now and carrying:
+                        v = value; carrying = False; value = 0.0
+                        b = body(foe)
+                        # APPROX aim: sure up to 1 m, 55% at 4 m.
+                        landed = m.los(px, pz, foe["x"], foe["z"]) and fight_rng.random() < 1.0 - 0.15 * max(0.0, fd - 1.0)
+                        lost = F.throw_loss(loot_mass) + fight_rng.uniform(-0.05, 0.05) if landed else 0.1  # a miss breaks less, APPROX
+                        gx, gz = _nearest_walkable(m.walls, foe["x"] / CELL, foe["z"] / CELL, 8)
+                        dropped = {"x": gx * CELL, "z": gz * CELL, "value": v * (1.0 - lost)}
+                        emit_noise(foe["x"], foe["z"], 10.0 if landed else 5.0)
+                        event("throw", foe["x"], foe["z"], fx=round(px, 2), fz=round(pz, 2), hit=bool(landed))
+                        if landed:
+                            hit_enemy(foe, F.throw_damage(loot_mass, loot_frag, b[3]),
+                                      F.THROW_STUN if b[4] and F.throw_stuns(loot_mass, b[0]) else 0.0, how="loot")
+                else:
+                    dmg, stun, max_type, launch, reach, _cd, _uses, noise, pellets = F.WEAPONS[weapon]
+                    if reach < 10 and fd > 1.2:  # step into melee reach
+                        px, pz = m.steer(px, pz, foe["x"], foe["z"], min(WALK_SPEED * dt, fd - 1.2))
+                    if now:
+                        act_t = None
+                        landed = fd <= reach and m.los(px, pz, foe["x"], foe["z"])
+                        if noise or landed: ammo -= 1  # a missed swing costs no durability, a shot does
+                        if noise: emit_noise(px, pz, noise)
+                        event("shot" if noise else "swing", foe["x"], foe["z"], fx=round(px, 2), fz=round(pz, 2), hit=bool(landed), how=weapon)
+                        if landed:
+                            # Shotgun: six 50s inside a 40 degree cone, APPROX share that hits a 0.8 m wide body.
+                            n = max(1, round(pellets * min(1.0, math.atan(0.4 / fd) / math.radians(20))))
+                            hit_enemy(foe, dmg * n, stun, max_type, launch, how=weapon)
         elif moving_target:
             speed = COVER_CARRY_SPEED if carrying else COVER_SPEED
             nx, nz = follow_path("cover", px, pz, moving_target[0], moving_target[1], speed, dt)
@@ -1602,9 +1706,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                        "loot_available": loot_available, "loot_pos": loot_pos,
                        "pickup_loot": pickup_loot, "throw_loot": throw_loot,
                        "damage_loot": damage_loot, "loot_near": loot_near,
-                       "teleport": _teleport, "explosion": explosion_at}
+                       "teleport": _teleport, "explosion": explosion_at, "knock": knock}
                 if hasattr(sm, "after_stun"):  # v15 enemies
-                    ctx.update(hp=hp, knock=knock, drag=drag, hold=hold,
+                    ctx.update(hp=hp, drag=drag, hold=hold,
                                goal=lambda r0, r1, _e=e: ring(_e["x"], _e["z"], r0, r1),
                                goal_near_player=lambda r0, r1: ring(px, pz, r0, r1),
                                leave_goal=lambda _e=e: leave_goal(_e),
@@ -1614,7 +1718,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                                glide=lambda vx, vz, step_dt, _e=e: glide(_e, vx, vz, step_dt))
                 dmg_sm = sm.update(dt, ctx)
                 if dmg_sm:
-                    hurt(dmg_sm, grace=e["type"] != "tick")  # Tick's bites are logged without it
+                    hurt(dmg_sm, grace=e["type"] != "tick", by=e["type"])  # Tick's bites are logged without it
                     e["cd"] = 1.0
                 e["alerted"] = bool(getattr(sm, "alerted", False))
                 e["aiming"] = bool(getattr(sm, "aiming", False))
@@ -1686,10 +1790,13 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
                            "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint), "crawling": under,
                            "stamina": round(stamina, 2), "option": "KNOCKED" if knocked else OPTIONS[opt], "speed": round(speed, 2)},
-                "loot": {"carried_value": round(value, 1),
+                "loot": {"name": loot_name, "mass": loot_mass, "start_value": round(loot_value), "carried_value": round(value, 1),
                          "dropped": ({"x": round(dropped["x"], 2), "z": round(dropped["z"], 2),
                                       "value": round(dropped["value"], 1)} if dropped else None)},
-                "enemies": [{"type": e["type"], "x": round(e["x"], 2), "z": round(e["z"], 2),
+                "weapon": {"name": weapon, "uses": ammo, "max": F.WEAPONS[weapon][6], "in_hand": t < armed_until} if weapon else None,
+                "kills": list(kills), "events": [x for x in events if t - x["t"] <= 4.0],
+                "enemies": [{"type": e["type"], "hp": round(e["hp"]), "max_hp": F.BODY.get(e["type"], F.UNKNOWN)[1],
+                             "stun": round(max(0.0, e.get("stun_t", 0.0)), 1), "x": round(e["x"], 2), "z": round(e["z"], 2),
                              "heading": round(float(e.get("heading", 0.0)), 3),
                              "alerted": bool(e["alerted"]), "aiming": bool(e["aiming"]),
                              "state": e.get("state", ""),
@@ -1729,7 +1836,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     return {"alive": alive, "delivered": delivered, "reward": reward, "t": t,
             "hp": max(0.0, hp), "carrying": carrying, "extraction_active": bool(extraction_active),
             "extraction_state": extraction_sm.state, "opt_time": dict(opt_time),
-            "loot_value": loot_value, "loot_name": loot_name,
+            "loot_value": loot_value, "loot_name": loot_name, "weapon": weapon, "kills": kills,
             "start": [round(start_px, 2), round(start_pz, 2)],
             "start_dist": round(start_route, 1)}
 
