@@ -14,7 +14,7 @@ Run:
   .venv/bin/python tools/train_rl_sim.py --run-dir data/rl_runs/run1 --batches 50
 """
 from __future__ import annotations
-import argparse, datetime as dt, json, math, os, random, sys, time
+import argparse, datetime as dt, json, math, multiprocessing as mp, os, random, sys, time
 from pathlib import Path
 
 import numpy as np
@@ -47,6 +47,16 @@ def scenario_weights():
     return w
 
 
+_EVAL_JOB = None
+EVAL_WORKERS = int(os.environ.get("RL_EVAL_WORKERS", "3"))
+
+
+def _eval_scenario(idx):
+    policy, episodes, seed_base = _EVAL_JOB
+    scen = list(S.SCENARIOS.values())[idx]
+    return [S.run_episode(seed_base + i * 131 + 37 * idx, scen, policy, use_veto=False, max_t=S.DEFAULT_MAX_T) for i in range(episodes)]
+
+
 def eval_fixed_policy(policy, episodes=20, seed_base=9100, map_dir=None):
     """Deterministic fixed-seed eval, optionally on a map-dump directory.
 
@@ -60,11 +70,12 @@ def eval_fixed_policy(policy, episodes=20, seed_base=9100, map_dir=None):
         S.set_multi_maps_dir(str(map_dir))
     out = {}
     try:
-        for idx, (name, scen) in enumerate(S.SCENARIOS.items()):
-            rs = []
-            for i in range(max(1, episodes)):
-                r = S.run_episode(seed_base + i * 131 + 37 * idx, scen, policy, use_veto=False, max_t=S.DEFAULT_MAX_T)
-                rs.append(r)
+        global _EVAL_JOB
+        _EVAL_JOB = (policy, max(1, episodes), seed_base)
+        # Forked helpers inherit the policy and the map set above; low priority, the server hosts other sites.
+        with mp.get_context("fork").Pool(EVAL_WORKERS, os.nice, (10,)) as pool:
+            rounds = pool.map(_eval_scenario, range(len(S.SCENARIOS)), chunksize=1)
+        for name, rs in zip(S.SCENARIOS, rounds):
             out[name] = {
                 "survival": round(sum(1 for r in rs if r["alive"]) / len(rs), 3),
                 "delivered": round(sum(1 for r in rs if r["delivered"] > 0) / len(rs), 3),

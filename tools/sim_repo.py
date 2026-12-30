@@ -623,62 +623,60 @@ class Map2D:
                     and not (low and self.crawl is not None and self.crawl[cz, cx]): return False
         return True
 
+    def flat_walls(self):
+        """Walls as one bytes string: plain lookups are several times faster than numpy's."""
+        if getattr(self, "_flat", None) is None: self._flat = np.asarray(self.walls, bool).tobytes()
+        return self._flat
+
     def clear(self, ax, az, bx, bz, r=0.0):
         """A body can walk this straight line with r metres to spare on both sides."""
         dx, dz = bx - ax, bz - az; d = math.hypot(dx, dz)
-        k = max(1, int(d / 0.12)); w, n = self.walls, self.n
+        k = max(1, int(d / 0.12)); w, n = self.flat_walls(), self.n
         ox, oz = (-dz / d * r / CELL, dx / d * r / CELL) if r and d > 1e-6 else (0.0, 0.0)
-        ax /= CELL; az /= CELL; dx /= CELL * k; dz /= CELL * k
-        for i in range(1, k + 1):
-            x, z = ax + dx * i, az + dz * i
-            for sx, sz in ((x + ox, z + oz), (x - ox, z - oz)) if r else ((x, z),):
-                cx, cz = int(sx + 0.5), int(sz + 0.5)
-                if not (0 <= cx < n and 0 <= cz < n) or w[cz, cx]: return False
+        x = ax / CELL + 0.5; z = az / CELL + 0.5; dx /= CELL * k; dz /= CELL * k
+        for _ in range(k):
+            x += dx; z += dz
+            cx, cz = int(x + ox), int(z + oz)
+            if not (0 <= cx < n and 0 <= cz < n) or w[cz * n + cx]: return False
+            if r:
+                cx, cz = int(x - ox), int(z - oz)
+                if not (0 <= cx < n and 0 <= cz < n) or w[cz * n + cx]: return False
         return True
 
     def bfs_path(self, sx, sz, tx, tz, max_expand=9000):
-        """Shortest 4-neighbor path on the walkable grid (real-map safe)."""
-        n = self.n
+        """Shortest walk on the grid, pulled tight into the straight lines a NavMeshAgent walks."""
+        n = self.n; w = self.flat_walls()
         sc = (max(0, min(n - 1, int(round(sx / CELL)))), max(0, min(n - 1, int(round(sz / CELL)))))
         tc = (max(0, min(n - 1, int(round(tx / CELL)))), max(0, min(n - 1, int(round(tz / CELL)))))
-        if self.walls[sc[1], sc[0]]:
-            sc = _nearest_walkable(self.walls, sc[0], sc[1], 8)
-        if self.walls[tc[1], tc[0]]:
-            tc = _nearest_walkable(self.walls, tc[0], tc[1], 8)
-        if sc == tc:
-            return [(tx, tz)]
-        prev = {sc: None}
-        dq = collections.deque([sc])
-        found = False; expanded = 0
-        while dq and expanded < max_expand:
-            cur = dq.popleft(); expanded += 1
-            if cur == tc:
-                found = True; break
-            cx, cz = cur
-            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nx, nz = cx + dx, cz + dz
-                if 0 <= nx < n and 0 <= nz < n and not self.walls[nz, nx] and (nx, nz) not in prev:
-                    prev[(nx, nz)] = cur
-                    dq.append((nx, nz))
-        if not found:
-            return [(tx, tz)]
-        path = []
-        cur = tc
-        while cur is not None:
-            path.append((cur[0] * CELL, cur[1] * CELL))
-            cur = prev[cur]
+        if w[sc[1] * n + sc[0]]: sc = _nearest_walkable(self.walls, sc[0], sc[1], 8)
+        if w[tc[1] * n + tc[0]]: tc = _nearest_walkable(self.walls, tc[0], tc[1], 8)
+        if sc == tc: return [(tx, tz)]
+        start, goal = sc[1] * n + sc[0], tc[1] * n + tc[0]
+        prev = {start: -1}; queue = [start]
+        for cur in queue:  # grows while it is walked through
+            if cur == goal or len(queue) > max_expand + 200: break
+            cx = cur % n
+            c = cur + 1
+            if cx + 1 < n and not w[c] and c not in prev: prev[c] = cur; queue.append(c)
+            c = cur - 1
+            if cx and not w[c] and c not in prev: prev[c] = cur; queue.append(c)
+            c = cur + n
+            if c < n * n and not w[c] and c not in prev: prev[c] = cur; queue.append(c)
+            c = cur - n
+            if c >= 0 and not w[c] and c not in prev: prev[c] = cur; queue.append(c)
+        if goal not in prev: return [(tx, tz)]
+        path = []; cur = goal
+        while cur != -1: path.append((cur % n * CELL, cur // n * CELL)); cur = prev[cur]
         path.reverse()
-        # Pull it tight: grid steps become the straight lines a NavMeshAgent walks.
-        tight = [path[0]]; i = 0
-        while i < len(path) - 1:
-            j = i + 1
-            while j + 1 < len(path) and self.clear(*path[i], *path[j + 1], 0.2): j += 1
+        tight = [path[0]]; i = 0; last = len(path) - 1
+        while i < last:
+            j = i + 1; step = 1  # reach further in doubling steps, then halve back
+            while step:
+                if j + step <= last and self.clear(*path[i], *path[j + step], 0.2): j += step; step *= 2
+                else: step //= 2
             tight.append(path[j]); i = j
-        path = tight
-        # Replace final cell with exact target if walkable.
-        if path:
-            path[-1] = (tx, tz)
-        return path
+        tight[-1] = (tx, tz)  # the exact target instead of its cell's middle
+        return tight
 
     def steer(self, x, z, tx, tz, step):
         """Simple grid-steered movement toward target, with slide fallback."""
@@ -1341,6 +1339,11 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             damage_loot(0.5)
         emit_noise(ex, ez, 10.0)  # BreakHeavy / explosion impact noise
 
+    def passed(x, z, here, ahead):
+        """Time for the next corner. The wide 0.3 m matters: momentum circles a tighter mark forever."""
+        d = math.hypot(here[0] - x, here[1] - z)
+        return d < 0.12 or m.clear(x, z, *ahead, 0.0 if d < 0.3 else 0.2)
+
     def follow_path(key, x, z, tx, tz, speed, step_dt):
         ent = path_cache.get(key)
         if ent is None or abs(ent[0][0] - tx) > 0.6 or abs(ent[0][1] - tz) > 0.6 or ent[2] >= len(ent[1]):
@@ -1350,7 +1353,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             ent = [(tx, tz), path, 0]
             path_cache[key] = ent
         target, path, idx = ent
-        while idx < len(path) - 1 and (math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.12 or m.clear(x, z, *path[idx + 1], 0.2)):
+        while idx < len(path) - 1 and passed(x, z, path[idx], path[idx + 1]):
             idx += 1
         if idx < len(path) and idx > 0 and not m.clear(x, z, *path[idx]):  # pushed off: the new path starts at this cell's middle
             path = m.bfs_path(x, z, tx, tz) or [(tx, tz)]
@@ -1365,7 +1368,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             e["path"] = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
             e["path_t"] = now_t; e["path_key"] = key; e["path_i"] = 0
         path = e["path"]; idx = e.get("path_i", 0)
-        while idx < len(path) - 1 and (math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.12 or m.clear(x, z, *path[idx + 1], 0.2)):
+        while idx < len(path) - 1 and passed(x, z, path[idx], path[idx + 1]):
             idx += 1
         if idx < len(path) and idx > 0 and not m.clear(x, z, *path[idx]):
             path = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
