@@ -789,6 +789,14 @@ def test_v15_knocked_player_keeps_loot_and_cannot_act():
     assert 6.0 < max(q["player"]["speed"] for q in k) <= S.THROW_MAX + 0.1
 
 
+def test_being_held_counts_as_one_knock_down():
+    snaps = []
+    for sd in range(8): S.run_episode(sd, S.SCENARIOS["gambit"], Prefer(0), snap_cb=snaps.append)
+    down = sum(q["player"]["option"] == "KNOCKED" for q in snaps)
+    falls = {(e["t"], round(e["x"], 1)) for q in snaps for e in q["events"] if e["kind"] == "knocked"}
+    assert down > 20 and 0 < len(falls) < down / 5, (down, len(falls))
+
+
 def test_v15_small_hits_leave_a_weak_player_alive():
     """PlayerHealth.Hurt savingGrace: up to 25 damage cannot kill between 6 and 20 hp."""
     hp = [p["hp"] for p, _ in play("headgrab", 0, seeds=range(12))]

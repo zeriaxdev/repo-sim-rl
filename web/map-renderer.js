@@ -238,7 +238,7 @@ export class MapRenderer {
 
   /** Room the HUD needs on each side of the map. */
   insets() {
-    return this.cw > 980 ? { l: 48, r: 316, t: 84, b: 176 } : { l: 18, r: 18, t: 22, b: 66 };
+    return this.cw > 980 ? { l: 180, r: 316, t: 84, b: 176 } : { l: 18, r: 18, t: 22, b: 66 };
   }
 
   geometry(sim, mapInfo) {

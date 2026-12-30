@@ -1219,8 +1219,8 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         """PlayerTumble forced by an enemy: loot stays in hand. Force / 2 kg = speed;
         the slide decays like the 119 recorded player tumbles."""
         nonlocal busy_opt, busy_until, knock_until, throw, throw_t, impact, px, pz
+        if t > knock_until + 0.15: event("knocked", px, pz, v=round(sec, 1))  # once, not every step an enemy holds on
         busy_opt = 1; busy_until = knock_until = max(knock_until, t + sec)
-        event("knocked", px, pz, v=round(sec, 1))
         if not under and not m.walkable(px, pz):  # caught in the middle of a jump
             gx, gz = _nearest_walkable(m.walls, px / CELL, pz / CELL, 4)
             px, pz = gx * CELL, gz * CELL
