@@ -45,8 +45,10 @@ def build_manifest(policy_path, canary_enemy=None, expires_at=None, cs_file=LP.D
     if feats and list(feats) != list(S.FEATURE_NAMES):
         reasons.append("feature names/order differ from sim_repo.FEATURE_NAMES")
     opts = doc.get("options") or []
-    if list(opts) != list(S.OPTIONS):
+    if list(opts) != list(S.policy_options(int(doc.get("mask_version", 12)))):
         reasons.append("options differ from sim_repo.OPTIONS")
+    elif len(opts) != S.N_BASE_OPTIONS:
+        reasons.append(f"live C# bot knows {S.N_BASE_OPTIONS} options, candidate has {len(opts)}")
     cs = LP.check_schema(policy_path, cs_file)
     if not cs.get("accepted_by_live_cs"):
         reasons.extend(cs.get("reasons") or ["live C# schema gate rejected candidate"])

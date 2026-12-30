@@ -314,3 +314,13 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - EVAL_VERSION 13, run `server_v13`, warm start `server_v12_best_e24ec35f.json`. Scores are not comparable with v12.
 - Open: Headman bite 10 (prefab) vs 50 (one logged hit), kept at 50. The option set has no crouch-walk, although silent movement is the counter to the Huntsman. Generic profiles remain for Birthday Boy, Heart Hugger and Gambit. The game's Bella is EnemyTricycle; the simulator still uses the Clown for it.
 - Next: 1000-episode held-out gate on the v13 best, then port the v13 mask to C#.
+
+## Update 2026-12-30 — v14: the player can sneak, sprint, slide, jump, tumble and hide
+- Options 5-10 appended (`SNEAK`, `SPRINT`, `SLIDE`, `JUMP`, `TUMBLE`, `HIDE`); 0-4 keep their meaning. Rules and possibility checks: `docs/CSHARP_ADAPTER_SPEC.md` section 4. Values come from PlayerController/PlayerAvatar/PlayerTumble and the player prefab, checked against human telemetry (crouch 0.98 m/s, slide 4.66 m/s, tumble stops after about 0.9 s, loot does not slow walking, sprinting or crouching).
+- Stamina was wrong: 4 s of sprint, then 1 s delay and 20 s to refill (was 5 s and 4 s). FLEE therefore got weaker, as in the game.
+- Crawling = crouching where standing is blocked. Seen after 20 sightings instead of 10 for most enemies; look-under attacks now need a crawling player (`SemiFunc.EnemyLookUnderCondition`), not just a crouched one.
+- Crawl and hop spots come from the dump's static collider boxes (`_vertical_layers`); the dumps' `crawl_triggers` lists are empty.
+- Cleanup Crew: no proximity fuse, 3 m blast (was 5 m), the bomb hops 2.9 m per second and stays put within 2 m, one bomb at a time. The mask no longer bans walking on near it.
+- Older policies load unchanged (missing outputs are padded and never chosen). Training warm-starts from `server_v13_best_47a73f0b.json`; each new option starts as a rarer copy of its nearest old one.
+- EVAL_VERSION 14, run `server_v14`. Scores are not comparable with v13. The bot's C# copy is still v12/five options, so a v14 policy cannot be shadow-logged yet.
+- Not modeled: loot breaking while sprinting or tumbling, the uranium cloud, bomb bounces, sprinting with no enemy near. Plan: `docs/ROADMAP.md`.

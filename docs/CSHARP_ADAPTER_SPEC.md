@@ -94,10 +94,26 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 3. **passive threat:** `look_zone = look && threat_dist <= max(4.0, spec.rng + 2.0)`. If `!alerted && !enemy.aiming && !enemy.investigating && threat_dist > 3.0 && !look_zone`: return 0. (Look-under danger zone keeps its FLEE fixed point.)
 4. **Snatcher cover rule (v12):** if `nm == "snatcher" && alerted && cover_avail && opt == 3`: return 2 (FLEE becomes MOVE_TO_COVER while cover is reachable; without cover FLEE remains allowed).
 5. **hard_explosive:** opt3→3; opt2 && cover_avail→2; opt1 && !los_now→1; else→3.
+   **Mask v14 (not in the C# copy yet):** also opt0→0. The bomb has a 3 m blast and no proximity fuse.
 6. **crouch safety:** `avoid_hide = spec.avoid_hide && alerted`; `crouch_safe = !look && !spec.explosive && (!alerted || !los_now) && !avoid_hide`. If `opt in {1,2} && !crouch_safe`: if `nm in CLASS_COVER && !avoid_hide`: opt2&&cover_avail→2; opt1&&!los_now→1; then→3.
 7. **throw non-gnome:** opt4 → `1 if crouch_safe else 3`.
 8. **hard-chase safety:** `snatcher_near = nm=="snatcher" && threat_dist <= spec.notice`. If `opt==0 && ((alerted && nm in CLASS_COVER && threat_dist <= max(4.0, spec.rng + 1.5)) || snatcher_near)`: if `cover_avail && !avoid_hide`→2 else→3.
 9. Otherwise return opt.
+
+### Movement options (mask v14, not in the C# copy yet)
+
+Options 5..10 are `SNEAK`, `SPRINT`, `SLIDE`, `JUMP`, `TUMBLE`, `HIDE`. They need `mask_version >= 14`; older policies only have 0..4. Each is first checked for being possible (`env.can`, filled in `run_episode`):
+
+| Option | Possible when | Does | Also masked when |
+|---|---|---|---|
+| `SNEAK` | always | crouch-walk to the objective, 1 m/s, silent | alerted, in sight and `threat_dist <= max(4.0, spec.rng + 1.5)` |
+| `SPRINT` | stamina > 0.05 | run to the objective, 4.9 m/s, heard at 5 m | never |
+| `SLIDE` | sprinted within 0.5 s, stamina >= 5/40, not crouched | 0.5 s in the sprint direction, silent | passive threat |
+| `JUMP` | a low obstacle with floor behind it within reach | 0.69 s over it, landing heard at 10 m | passive threat |
+| `TUMBLE` | sprinted within 0.5 s, target in sight within 4 m and light enough to stun | 1 s dive at it: 15 damage, 2 s stun, costs 5 HP | passive threat |
+| `HIDE` | space under furniture within 7 m | walk there, crawl in, stay | passive threat; gnome; explosive; alerted look-under enemy |
+
+Passive threat = not alerted, aiming or investigating, and farther than 3 m. SLIDE, JUMP and TUMBLE cannot be interrupted.
 
 `RLPolicy.choose` always applies this mask before argmax/sampling; live C# must port it exactly or run a different policy. The reference implementation in `cs/RepoSimParity/Program.cs` mirrors this order exactly (validated by fixtures).
 

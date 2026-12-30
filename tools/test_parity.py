@@ -216,6 +216,9 @@ def test_shadow_manifest_is_default_off_and_gate_checked():
         adapter = Path(td) / LP.V2_ADAPTER
         adapter.write_text('const string PolicySchema = "repo.decision_option_policy.v2"; const int SchemaVersion = 2; const int FeatureCount = 44;')
         m = SM.build_manifest(pp, cs_file=old)
+        assert m["eligible_for_shadow"] is False and "options" in m["reasons"][0]  # the bot has no v14 moves yet
+        pp = ROOT / "data" / "candidates" / "server_v12_best_e24ec35f.json"
+        m = SM.build_manifest(pp, cs_file=old)
         assert m["eligible_for_shadow"] is True and m["live_cs_gate"]["accepted_for"] == "shadow", m["reasons"]
         assert m["canary_template"]["enabled"] is False and m["promotion"]["automatic"] is False
         adapter.write_text(adapter.read_text().replace("44", "43"))

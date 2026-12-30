@@ -296,7 +296,7 @@ def main():
     if human:
         md += ["| Mode | Telemetry median / p90 (m/s) | Simulator (m/s) |", "|---|---|---|"]
         sim_speed = {"walk": f"{S.WALK_SPEED}", "carry": f"{S.CARRY_SPEED}", "sprint": f"{S.SPRINT_SPEED}",
-                     "crouch": "0 (CROUCH_FREEZE stationary)"}
+                     "crouch": f"{S.CROUCH_SPEED} (SNEAK)"}
         for k, v in human.items():
             md.append(f"| {k} | {v['median']} / {v['p90']} (n={v['n']}) | {sim_speed.get(k, '—')} |")
         md.append("")
@@ -321,8 +321,8 @@ def main():
             md += ["Sim initial enemies: `" + str(ex["sim_initial_enemies"]) + "`", ""]
     md += [
         "## Known deviations / not modeled yet", "",
-        "- 2D 0.5 m grid rasterized from the real NavMesh; no verticality, stairs/drops/jumps, carts, movable props, or multi-floor layers. Doors are forced passable (bot opens them).",
-        "- Player upgrades (health/energy/sprint/grab strength/etc.) are not modeled; crouch-move is collapsed into CROUCH_FREEZE (stationary).",
+        "- 2D 0.5 m grid rasterized from the real NavMesh; no stairs or drops (JUMP only clears low obstacles), carts, movable props, or multi-floor layers. Doors are forced passable (bot opens them).",
+        "- Player upgrades (health/energy/sprint/grab strength/etc.) are not modeled.",
         "- Prefab-serialized constants (enemy speeds, vision distances, HurtCollider damage) are not in the C# scripts; unobserved values remain APPROX and are marked in code (`APPROX`) and in the damage table.",
         "- Enemy pathing uses BFS on the grid with simple steering; no physics, no projectile trajectories, no sound-propagation occlusion. Hits are range/LOS/vision-cone tests.",
         "- Generic profiles remain for Gambit, Heart Hugger, Birthday Boy and the rest of the roster without a dedicated state machine; small passive Elsa/petting is not modeled (Elsa scenario is the big form).",

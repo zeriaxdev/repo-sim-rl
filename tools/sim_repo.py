@@ -29,7 +29,12 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICY_JSON = ROOT / "data" / "decision_policy.json"
-OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
+# Options 0-4 keep their meaning and order: older policies and the live C# bot only
+# know those. v14 appended the movement options.
+OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW",
+           "SNEAK", "SPRINT", "SLIDE", "JUMP", "TUMBLE", "HIDE"]
+N_BASE_OPTIONS = 5
+SNEAK, SPRINT, SLIDE, JUMP, TUMBLE, HIDE = range(N_BASE_OPTIONS, len(OPTIONS))
 
 # Mechanics constants from docs/ENEMIES.md (approx, for scenario lab only).
 # speed m/s, notice m, attack_range m, damage, cooldown s, lookunder, drop_loot,
@@ -82,8 +87,26 @@ WALK_SPEED = 2.0        # telemetry human walk median 1.86 m/s (actions.jsonl)
 CARRY_SPEED = 2.0       # telemetry human carry median ~1.98 m/s
 COVER_SPEED = 2.4
 COVER_CARRY_SPEED = 2.1
-FLEE_CARRY_SPEED = 2.6
 SPRINT_SPEED = 4.9      # telemetry human sprint median 4.96 m/s
+# Player movement (PlayerController.cs; numbers are the "Controller" prefab in level0).
+CROUCH_SPEED = 1.0      # CrouchSpeed; telemetry crouch median 0.98 m/s, loot in hand or not
+# Energy as a fraction of EnergyStart 40: sprint drains 10/s, then after 1 s it
+# recharges 2/s, plus 1/s crouched and still or 0.5/s crouched and moving
+# (PlayerAvatar.cs:474-510). Longest human sprint in telemetry: 3.1 s.
+SPRINT_DRAIN, ENERGY_RECHARGE, ENERGY_DELAY = 10 / 40, 2 / 40, 1.0
+CROUCH_REST_STILL, CROUCH_REST_MOVING = 1 / 40, 0.5 / 40
+SLIDE_ENERGY, SLIDE_TIME = 5 / 40, 0.5   # crouch within 0.5 s of sprinting (PlayerController.cs:875)
+JUMP_TIME = 0.69        # JumpForce 17 / mass 2, gravity 9.81 + 30/2
+JUMP_NOISE = 10.0       # PlayerAvatar.Land: heard 10 m away (falls faster than 4 m/s)
+TUMBLE_TIME = 1.0       # PlayerTumble input cooldown before getting up again
+TUMBLE_HIT_SPEED = 4.0  # PlayerTumble: hurts enemies only while faster than this
+TUMBLE_HIT_DAMAGE, TUMBLE_SELF_DAMAGE, TUMBLE_STUN = 15.0, 5.0, 2.0
+TUMBLE_REACH = 0.8      # APPROX: 0.3 m hurt box plus both bodies
+# Enemies a tumble stuns (Enemy.Type <= Medium) and their health (EnemyHealth), prefab
+# values. Peeper hangs on the ceiling, out of reach.
+TUMBLE_HP = {"animal": 150, "bella": 200, "birthday": 150, "duck": 150, "elsa": 600, "gnome": 20,
+             "headgrab": 150, "hidden": 100, "spewer": 65, "shadow": 150, "tick": 10, "tumbler": 150,
+             "upscream": 50, "rugrat": 150, "banger": 50}
 DEFAULT_MAX_T = 90.0
 
 CELL = 0.5
@@ -117,6 +140,7 @@ def load_policy_arrays(path, dtype):
     """Return (mean, std, W1, b1, W2, b2), zero-padding v1 policies to v2.
 
     Padded inputs have zero weights, so a v1 policy acts exactly as before.
+    Policies from before v14 have 5 outputs; the mask keeps them to those five.
     """
     doc = json.loads(Path(path).read_text())
     n = len(doc["mean"]); ver = doc.get("feature_schema_version", 1)
@@ -127,7 +151,12 @@ def load_policy_arrays(path, dtype):
     std = np.pad(np.array(doc["std"], dtype=dtype), (0, pad), constant_values=1.0)
     std[std < 1e-4] = 1.0
     W1 = np.pad(np.array(w["W1"], dtype=dtype), ((0, pad), (0, 0)))
-    return (mean, std, W1) + tuple(np.array(w[k], dtype=dtype) for k in ("b1", "W2", "b2"))
+    b1, W2, b2 = (np.array(w[k], dtype=dtype) for k in ("b1", "W2", "b2"))
+    if len(b2) not in (N_BASE_OPTIONS, len(OPTIONS)):
+        raise ValueError(f"{path}: unsupported option count {len(b2)}")
+    extra = len(OPTIONS) - len(b2)
+    return (mean, std, W1, b1, np.pad(W2, ((0, 0), (0, extra))),
+            np.pad(b2, (0, extra), constant_values=-1e3))
 
 
 _MAP_CACHE = {}
@@ -212,6 +241,36 @@ def _nearest_walkable(walls, cx, cz, max_r=10):
     return cx, cz
 
 
+def _vertical_layers(walls, floor, colliders, minx, minz, cell):
+    """(crawl, hop) grids from the dump's static collider boxes.
+
+    crawl: a crouched player fits (1.7 m capsule x 0.25 scale, prefab) and a
+    standing one does not, i.e. under furniture. Enemies follow the NavMesh.
+    hop: blocked by something a jump clears. Jump apex 1.46 m = (17/2)^2 / (2*24.8)
+    from JumpForce 17, mass 2, gravity 9.81 + CustomGravity 30/mass.
+    ponytail: axis-aligned bounds, so rotated or hollow meshes count as solid
+    (too few spots, never invented ones); use real meshes with v16 heights.
+    """
+    f = floor.copy()
+    for _ in range(4):  # carry the floor height into the furniture next to it
+        for ax, sh in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            f = np.where(np.isnan(f), np.roll(f, sh, axis=ax), f)
+    n = len(walls); r = 0.2  # capsule radius
+    low = np.zeros((n, n), bool); mid = low.copy(); high = low.copy()
+    for c in colliders:
+        if c.get("kind") != "static": continue
+        x0 = max(0, math.ceil((c["x"] - c["sx"] / 2 - r - minx) / cell)); x1 = min(n - 1, math.floor((c["x"] + c["sx"] / 2 + r - minx) / cell))
+        z0 = max(0, math.ceil((c["z"] - c["sz"] / 2 - r - minz) / cell)); z1 = min(n - 1, math.floor((c["z"] + c["sz"] / 2 + r - minz) / cell))
+        if x1 < x0 or z1 < z0: continue
+        s = np.s_[z0:z1 + 1, x0:x1 + 1]
+        b, t = c["y"] - c["sy"] / 2 - f[s], c["y"] + c["sy"] / 2 - f[s]  # NaN compares False
+        low[s] |= (b < 0.45) & (t > 0.15)
+        mid[s] |= (b < 1.7) & (t > 0.45)
+        high[s] |= (b < 2.2) & (t > 1.3)
+    known = ~np.isnan(f)
+    return known & ~low & mid, known & walls & (low | mid) & ~high
+
+
 def load_latest_real_map(map_dir=None, force=False, map_file=None):
     """Load the newest real map dump written by RepoBot MapDump.cs, if any.
 
@@ -261,6 +320,7 @@ def load_latest_real_map(map_dir=None, force=False, map_file=None):
         cell = 0.5
         n = int(math.ceil(max(maxx - minx, maxz - minz) / cell)) + 1
         walls = np.ones((n, n), dtype=bool)
+        floor = np.full((n, n), np.nan)  # walkable height, for crawl/hop spots
         # Rasterize the game's actual NavMesh triangles at 0.5 m cells.
         vg = [((v[0] - minx) / cell, (v[2] - minz) / cell) for v in verts]
         for ti in range(0, len(tris) - 2, 3):
@@ -269,11 +329,12 @@ def load_latest_real_map(map_dir=None, force=False, map_file=None):
             ax, az = vg[ia]; bx, bz = vg[ib]; cx, cz = vg[ic]
             x0 = max(0, int(math.floor(min(ax, bx, cx)))); x1 = min(n - 1, int(math.ceil(max(ax, bx, cx))))
             z0 = max(0, int(math.floor(min(az, bz, cz)))); z1 = min(n - 1, int(math.ceil(max(az, bz, cz))))
+            tri_y = (verts[ia][1] + verts[ib][1] + verts[ic][1]) / 3.0
             for gz in range(z0, z1 + 1):
                 pz = gz + 0.5
                 for gx in range(x0, x1 + 1):
                     if walls[gz, gx] and _in_tri(gx + 0.5, pz, ax, az, bx, bz, cx, cz):
-                        walls[gz, gx] = False
+                        walls[gz, gx] = False; floor[gz, gx] = tri_y
         # Real levels have closed-door navmesh cuts: make door footprints passable
         # (the bot opens doors) and dilate walkable cells by 0.5 m once (player
         # capsule clearance) so the whole level is connected in the top-down grid.
@@ -298,6 +359,7 @@ def load_latest_real_map(map_dir=None, force=False, map_file=None):
         m.rng = random.Random(0)
         m.n = n
         m.walls = walls
+        m.crawl, m.hop = _vertical_layers(walls, floor, d.get("colliders") or [], minx, minz, cell)
         ps = d.get("player_start") or [0, 0, 0]
         scx = (ps[0] - minx) / cell; scz = (ps[2] - minz) / cell
         m.spawn = _nearest_walkable(walls, scx, scz)
@@ -486,19 +548,60 @@ class Map2D:
                     if d < bd: bd = d; best = (xx, yy)
         return best
 
+    crawl = hop = None  # synthetic maps have no heights
+
+    def nearest_crawl(self, x, z, max_dist=7.0):
+        """((spot), (entry)) of the closest reachable space under furniture, or None."""
+        if self.crawl is None: return None
+        cx, cz = int(round(x / CELL)), int(round(z / CELL))
+        if not hasattr(self, "crawl_cache"): self.crawl_cache = {}
+        if (cx, cz) in self.crawl_cache: return self.crawl_cache[cx, cz]
+        k = int(max_dist / CELL); best = None; bd = max_dist
+        z0, x0 = max(1, cz - k), max(1, cx - k)
+        for dz, dx in np.argwhere(self.crawl[z0:min(self.n - 1, cz + k + 1), x0:min(self.n - 1, cx + k + 1)]):
+            sz, sx = int(z0 + dz), int(x0 + dx); d = math.hypot(sx - cx, sz - cz) * CELL
+            if d >= bd: continue
+            for ez, ex in ((sz, sx), (sz + 1, sx), (sz - 1, sx), (sz, sx + 1), (sz, sx - 1)):
+                if not self.walls[ez, ex] and self.los(cx * CELL, cz * CELL, ex * CELL, ez * CELL):
+                    bd = d; best = ((sx * CELL, sz * CELL), (ex * CELL, ez * CELL)); break
+        self.crawl_cache[cx, cz] = best
+        return best
+
+    def hop_target(self, x, z, ex, ez, reach):
+        """Landing spot behind a low obstacle, farthest from the threat, or None."""
+        if self.hop is None: return None
+        cx, cz = int(round(x / CELL)), int(round(z / CELL)); best = None; bs = -1e9
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            for k in range(1, int(reach / (CELL * math.hypot(dx, dz))) + 1):
+                gx, gz = cx + dx * k, cz + dz * k
+                if not (0 <= gx < self.n and 0 <= gz < self.n): break
+                if not self.walls[gz, gx]:
+                    if k > 1:
+                        lx, lz = gx * CELL, gz * CELL
+                        s = math.hypot(lx - ex, lz - ez) - 0.3 * self.extract_dist(lx, lz)
+                        if s > bs: bs = s; best = (lx, lz)
+                    break
+                if not self.hop[gz, gx]: break
+        return best
+
     def walkable(self, x, z):
         cx, cz = int(round(x / CELL)), int(round(z / CELL))
         return 0 <= cx < self.n and 0 <= cz < self.n and not self.walls[cz, cx]
 
-    def los(self, ax, az, bx, bz):
-        """Grid line-of-sight at torso height (obstacles block)."""
+    def los(self, ax, az, bx, bz, low=False):
+        """Grid line-of-sight at torso height (obstacles block).
+
+        low: one end lies under furniture, so furniture with space under it does
+        not hide them. APPROX, and the harsher choice for the player.
+        """
         ax /= CELL; az /= CELL; bx /= CELL; bz /= CELL
         d = math.hypot(bx - ax, bz - az)
         steps = max(1, int(d * 2.0))
         for i in range(1, steps):
             x = ax + (bx - ax) * i / steps; z = az + (bz - az) * i / steps
             cx, cz = int(round(x)), int(round(z))
-            if 0 <= cx < self.n and 0 <= cz < self.n and self.walls[cz, cx]: return False
+            if 0 <= cx < self.n and 0 <= cz < self.n and self.walls[cz, cx] \
+                    and not (low and self.crawl is not None and self.crawl[cz, cx]): return False
         return True
 
     def bfs_path(self, sx, sz, tx, tz, max_expand=9000):
@@ -732,12 +835,39 @@ def features(state, enemy, env):
     ], dtype=np.float32)
 
 
-MASK_VERSION = 13  # saved with every policy; 12 = Trudge/Robe locked to FLEE (the bot's C# copy)
+MASK_VERSION = 14  # saved with every policy; 12 = Trudge/Robe locked to FLEE (the bot's C# copy)
 
 
 def policy_mask_version(path):
     """Mask a saved policy was built for (files before v13 do not record it)."""
     return int(json.loads(Path(path).read_text()).get("mask_version", 12))
+
+
+def policy_options(mask_version):
+    """Options a policy with this mask version may use."""
+    return OPTIONS if mask_version >= 14 else OPTIONS[:N_BASE_OPTIONS]
+
+
+def option_mask(enemy, state, env, dist, mask_version=MASK_VERSION):
+    """An option is allowed only if veto(option) would leave it unchanged."""
+    n = len(policy_options(mask_version))
+    return [i < n and veto(i, enemy, state, env, dist, mask_version)[0] == i for i in range(len(OPTIONS))]
+
+
+def _veto_move(opt, enemy, env, threat_dist):
+    """v14 movement options: physically possible now, and not plainly suicidal."""
+    nm = enemy["type"]; spec = ENEMIES[nm]
+    if opt not in env.get("can", ()):
+        return 0, "not_possible"
+    alerted = bool(enemy.get("alerted")); los = bool(env.get("los", True))
+    if opt == SNEAK and alerted and los and threat_dist <= max(4.0, spec["rng"] + 1.5):
+        return 0, "veto_sneak_close"
+    if opt == HIDE and (nm == "gnome" or spec["explosive"] or (nm in CLASS_LOOKUNDER and alerted)):
+        return 0, "veto_hide"
+    passive = not alerted and not enemy.get("aiming") and not enemy.get("investigating") and threat_dist > 3.0
+    if passive and opt not in (SNEAK, SPRINT):
+        return 0, "passive_threat"
+    return opt, "net_move"
 
 
 def veto(opt, enemy, state, env, threat_dist, mask_version=MASK_VERSION):
@@ -749,6 +879,8 @@ def veto(opt, enemy, state, env, threat_dist, mask_version=MASK_VERSION):
     The mask now keeps only real safety constraints and lets the policy choose
     MOVE_TO_COVER / CROUCH_FREEZE when cover is available.
     """
+    if opt >= N_BASE_OPTIONS:
+        return _veto_move(opt, enemy, env, threat_dist)
     nm = enemy["type"]; spec = ENEMIES[nm]
     x, z, heading, hp, carrying, value, crouch, sprint, speed, stamina = state
     look = nm in CLASS_LOOKUNDER
@@ -791,6 +923,9 @@ def veto(opt, enemy, state, env, threat_dist, mask_version=MASK_VERSION):
         # Cover is the counter-play; never allow freezing in the open.
         if opt == 3: return 3, "net"
         if opt == 2 and cover_avail: return 2, "net_cover"
+        # v14: the bomb has no proximity trigger and a 3 m blast, so walking on is a
+        # real choice (the 5 m radius and early fuse behind this rule were wrong).
+        if opt == 0 and mask_version >= 14: return 0, "net"
         if opt == 1 and not los_now: return 1, "net_covered"
         return 3, "veto_explosive"
     # EnemyVision: crouching only slows sight; once an enemy is alerted and has
@@ -838,6 +973,12 @@ class RulesPolicy:
 class RandomPolicy:
     def __init__(self, seed=0): self.rng = random.Random(seed)
     def act(self, state, enemy, env): return self.rng.randrange(5)
+
+
+def _toward(x, z, tx, tz, step):
+    """Straight step that ignores the grid (crawling into or out of furniture)."""
+    d = math.hypot(tx - x, tz - z)
+    return (tx, tz) if d <= step else (x + (tx - x) / d * step, z + (tz - z) / d * step)
 
 
 def potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm=60.0):
@@ -991,6 +1132,10 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 if math.hypot(e["x"] - nx, e["z"] - nz) < radius * getattr(sm, "HEAR_MULT", 1.0):
                     sm.hear_noise(nx, nz)
 
+    busy_opt = 0; busy_until = 0.0  # a slide, jump or tumble cannot be interrupted
+    since_sprint = 99.0; move_dir = (0.0, 0.0); act_dir = (0.0, 0.0); tumble_hits = set()
+    hide_spot = None; under = False  # under: crawling below furniture
+    can_move = getattr(policy, "mask_version", 0) >= 14
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
     cover_dwell_until = 0.0
     dt = 0.1; t = 0.0; delivered = 0.0; last_opt_log = []; trail = [(px, pz)]
@@ -1143,13 +1288,26 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         opt = 0
         if nearest is None:
             cover_target = None; cover_until = 0.0; cover_dwell_until = 0.0
-        if nearest is not None and cover_target is not None and t < cover_until:
+        if t < busy_until:
+            opt = busy_opt
+        elif nearest is not None and cover_target is not None and t < cover_until:
             opt = 2
             cover_spot = cover_target
         elif nearest is not None and t < cover_dwell_until:
             opt = 1
         elif nearest is not None and t >= hold_until:
             if hasattr(policy, "choose"):
+                if can_move:
+                    can = {SNEAK}
+                    if stamina > 0.05: can.add(SPRINT)
+                    if since_sprint <= 0.5 and stamina >= SLIDE_ENERGY and not crouch: can.add(SLIDE)
+                    hop_to = m.hop_target(px, pz, nearest["x"], nearest["z"],
+                                          JUMP_TIME * (SPRINT_SPEED if stamina > 0.05 else WALK_SPEED))
+                    if hop_to and not under: can.add(JUMP)
+                    if since_sprint <= 0.5 and los_now and dist <= 4.0 and nearest["type"] in TUMBLE_HP: can.add(TUMBLE)
+                    if hide_spot is None or not under: hide_spot = m.nearest_crawl(px, pz)
+                    if hide_spot: can.add(HIDE)
+                    env["can"] = can
                 env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm)
                 f = features(state, nearest, env)
                 opt, why = policy.choose(f, nearest, state, env, dist)
@@ -1168,11 +1326,21 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 if nearest["type"] == "gnome" and opt != 4: opt = 0
                 elif nearest["type"] in CLASS_LOOKUNDER and opt != 3: opt = 3
             hold_opt = opt; hold_until = t + 0.35
+            if opt in (SLIDE, JUMP, TUMBLE):
+                busy_opt = opt; busy_until = t + {SLIDE: SLIDE_TIME, JUMP: JUMP_TIME, TUMBLE: TUMBLE_TIME}[opt]
+                busy_from = t; act_dir = move_dir; tumble_hits = set()
+                if opt == SLIDE:
+                    stamina = max(0.0, stamina - SLIDE_ENERGY)
+                elif opt == JUMP:
+                    act_dir = ((hop_to[0] - px) / JUMP_TIME, (hop_to[1] - pz) / JUMP_TIME)
+                else:  # dive at the threat
+                    act_dir = ((nearest["x"] - px) / max(dist, 1e-6), (nearest["z"] - pz) / max(dist, 1e-6))
         elif nearest is not None:
             opt = hold_opt
         opt_time[OPTIONS[opt]] += dt
         # --- execute option ---
         crouch = False; sprint = False; moving_target = None
+        blocked = not m.walkable(px, pz)  # inside furniture: crawl out before anything else
         if opt == 2 and nearest is not None:
             # Commit to the cover target until reached/invalid instead of
             # re-deciding every 0.35s and chattering between cover and CONTINUE.
@@ -1206,7 +1374,46 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 drop_current_loot()
             sprint = stamina > 0.05
         # damage / movement for threats handled below; if moving target:
-        if moving_target:
+        if blocked and hide_spot and opt not in (1, HIDE, JUMP):
+            crouch = True; sprint = False
+            px, pz = _toward(px, pz, *hide_spot[1], CROUCH_SPEED * dt)
+        elif opt == HIDE:
+            (sx, sz), (gx, gz) = hide_spot
+            at_entry = under or blocked or math.hypot(gx - px, gz - pz) < 0.3
+            if at_entry:
+                crouch = True
+                px, pz = _toward(px, pz, sx, sz, CROUCH_SPEED * dt)
+            else:
+                px, pz = follow_path("hide", px, pz, gx, gz, WALK_SPEED, dt)
+                heading = math.atan2(gx - px, gz - pz)
+        elif opt == SLIDE:
+            # Keeps the sprint direction, 5 -> 2.5 m/s plus crouch speed; telemetry median 4.66 m/s.
+            crouch = True
+            v = SPRINT_SPEED * (1.0 - 0.5 * (t - busy_from) / SLIDE_TIME) + CROUCH_SPEED
+            px, pz = m.steer(px, pz, px + act_dir[0], pz + act_dir[1], v * dt)
+        elif opt == JUMP:
+            step = min(dt, max(0.0, busy_until - t))
+            px += act_dir[0] * step; pz += act_dir[1] * step
+            if t + dt >= busy_until:
+                gx, gz = _nearest_walkable(m.walls, px / CELL, pz / CELL, 4)
+                px, pz = gx * CELL, gz * CELL
+                emit_noise(px, pz, JUMP_NOISE)
+        elif opt == TUMBLE:
+            # Telemetry (119 tumbles): full speed for 0.3 s, stopped after 0.9 s.
+            crouch = True
+            v = SPRINT_SPEED * min(1.0, max(0.0, 1.0 - (t - busy_from - 0.3) / 0.6))
+            px, pz = m.steer(px, pz, px + act_dir[0], pz + act_dir[1], v * dt) if v > 0 else (px, pz)
+            for e in list(enemies) if v > TUMBLE_HIT_SPEED else ():
+                if id(e) in tumble_hits or math.hypot(e["x"] - px, e["z"] - pz) > TUMBLE_REACH:
+                    continue
+                tumble_hits.add(id(e))
+                # savingGrace (PlayerHealth.Hurt): the self-damage never kills
+                hp = max(1.0, hp - TUMBLE_SELF_DAMAGE) if hp <= 20 else hp - TUMBLE_SELF_DAMAGE
+                if e["type"] in TUMBLE_HP:
+                    e["hp"] = e.get("hp", TUMBLE_HP[e["type"]]) - TUMBLE_HIT_DAMAGE
+                    e["stun_t"] = TUMBLE_STUN
+                    if e["hp"] <= 0: enemies.remove(e)
+        elif moving_target:
             speed = COVER_CARRY_SPEED if carrying else COVER_SPEED
             nx, nz = follow_path("cover", px, pz, moving_target[0], moving_target[1], speed, dt)
             px, pz = nx, nz
@@ -1216,31 +1423,29 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 cover_target = None; cover_until = 0.0
                 cover_dwell_until = t + 0.8
         elif opt == 3 and nearest is not None:
-            if carrying:
-                speed = FLEE_CARRY_SPEED
-            else:
-                speed = SPRINT_SPEED if sprint else WALK_SPEED
+            speed = SPRINT_SPEED if sprint else WALK_SPEED  # with loot too (telemetry median 4.9 m/s)
             px, pz = m.away_step(px, pz, nearest["x"], nearest["z"], speed * dt)
-            if sprint: stamina = max(0.0, stamina - dt / 5.0)
             heading = math.atan2(px - nearest["x"], pz - nearest["z"])
-        elif opt in (0, 4):
+        elif opt in (0, 4, SNEAK, SPRINT):
+            crouch = opt == SNEAK
+            sprint = opt == SPRINT and stamina > 0
+            pace = CROUCH_SPEED if crouch else SPRINT_SPEED if sprint else WALK_SPEED
             if (not carrying) and dropped is not None and not extraction_active:
                 # Recover loot dropped to escape: walk back and re-grab it.
                 dd = math.hypot(dropped["x"] - px, dropped["z"] - pz)
                 if dd <= 1.0:
                     carrying = True; value = dropped["value"]; dropped = None
                 else:
-                    px, pz = follow_path("loot_recover", px, pz, dropped["x"], dropped["z"], WALK_SPEED, dt)
+                    px, pz = follow_path("loot_recover", px, pz, dropped["x"], dropped["z"], pace, dt)
                     heading = math.atan2(dropped["x"] - px, dropped["z"] - pz)
             # keep objective: walk to extraction (also when no enemy is currently nearby)
             elif math.hypot(ex_x - px, ex_z - pz) > 1.2:
-                speed = CARRY_SPEED if carrying else WALK_SPEED
+                speed = CARRY_SPEED if carrying and pace == WALK_SPEED else pace  # telemetry: loot does not slow sprint or crouch
                 target_c = path_cache.get("extract")
                 if target_c is not None and (abs(target_c[0][0] - ex_x) > 0.6 or abs(target_c[0][1] - ex_z) > 0.6):
                     path_cache.pop("extract", None)
                 px, pz = follow_path("extract", px, pz, ex_x, ex_z, speed, dt)
                 heading = math.atan2(ex_x - px, ex_z - pz)
-        if not sprint: stamina = min(1.0, stamina + dt / 4.0)
         # ExtractionPoint (ported state machine): drop item on platform, activate
         # 3 s Warning -> 5 s Extracting; must leave before hurt colliders (solo).
         if not extraction_active and carrying and math.hypot(ex_x - px, ex_z - pz) <= 1.3:
@@ -1253,9 +1458,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             emit_noise(ex_x, ex_z, 20.0)
         if extraction_active:
             d_ep = math.hypot(ex_x - px, ex_z - pz)
-            if d_ep < 4.8:
-                speed = SPRINT_SPEED if stamina > 0.05 else WALK_SPEED
-                if stamina > 0.05: stamina = max(0.0, stamina - dt / 5.0)
+            if d_ep < 4.8 and not blocked and t >= busy_until:
+                sprint = stamina > 0.05; crouch = False
+                speed = SPRINT_SPEED if sprint else WALK_SPEED
                 dx_ep = px - ex_x; dz_ep = pz - ex_z
                 dl = math.hypot(dx_ep, dz_ep) or 1.0
                 tx = ex_x + dx_ep / dl * 6.0; tz = ex_z + dz_ep / dl * 6.0
@@ -1268,10 +1473,22 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         # Actual movement speed this tick (fixes stale speed after CROUCH_FREEZE,
         # loot recovery, or blocked movement; used by features and enemy SM ctx).
         speed = math.hypot(px - tick_px, pz - tick_pz) / max(dt, 1e-6)
+        if speed > 0.3: move_dir = ((px - tick_px) / (speed * dt), (pz - tick_pz) / (speed * dt))
+        sprint = sprint and speed > 0.3
+        if sprint:
+            since_sprint = 0.0; stamina = max(0.0, stamina - SPRINT_DRAIN * dt)
+        else:
+            since_sprint += dt
+            if since_sprint > ENERGY_DELAY: stamina += ENERGY_RECHARGE * dt
+            if crouch and opt not in (SLIDE, TUMBLE):
+                stamina += (CROUCH_REST_MOVING if speed > 0.3 else CROUCH_REST_STILL) * dt
+            stamina = min(1.0, stamina)
+        cx, cz = int(round(px / CELL)), int(round(pz / CELL))
+        under = bool(crouch and opt not in (SLIDE, TUMBLE) and m.crawl is not None and m.crawl[cz, cx])
         # Footsteps (CameraBob.cs:129-144 -> PlayerAvatar.Footstep): heard at 5 m
         # sprinting, 1 m walking, silent crouched. Prefab bobUpLerpSpeed = 2 steps/s,
         # x1.5 when sprinting.
-        if speed > 0.3 and not crouch:
+        if speed > 0.3 and not crouch and opt != JUMP:
             running = sprint or speed > 3.0
             stride += dt * (3.0 if running else 2.0)
             if stride >= 1.0:
@@ -1283,7 +1500,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             dx, dz = px - e["x"], pz - e["z"]
             d = max(0.05, math.hypot(dx, dz))
             e["closing"] = max(-1.0, min(1.0, (e["last_d"] - d) / dt / 4.0)); e["last_d"] = d
-            los = m.los(e["x"], e["z"], px, pz)
+            if e.get("stun_t", 0.0) > 0:
+                # EnemyStateStunned: does nothing, then goes back to roaming.
+                e["stun_t"] -= dt; e["alerted"] = e["aiming"] = e["investigating"] = False; e["state"] = "Stun"
+                if e["stun_t"] <= 0 and e["sm"] is not None:
+                    e["sm"].enter("Stand" if e["type"] == "shadow" else "Idle")
+                    if hasattr(e["sm"], "vision"): e["sm"].vision.reset()
+                continue
+            los = m.los(e["x"], e["z"], px, pz, low=under)
             e["unseen_t"] = 0.0 if los else e["unseen_t"] + dt
             sm = e.get("sm")
             if sm is not None:
@@ -1312,7 +1536,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 def _teleport(tx, tz, _e=e):
                     _e["x"] = float(tx); _e["z"] = float(tz)
                     _e["path"] = None; _e["path_key"] = None
-                ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": bool(crouch),
+                ctx = {"px": px, "pz": pz, "pos": (e["x"], e["z"]), "player_crouch": 2 if under else int(crouch), "player_crawl": under,
                        "player_visible": bool(los), "dist": d, "on_screen": on_screen, "culled": culled,
                        "facing": math.cos(e["heading"] - math.atan2(dx, dz)),
                        "carrying": bool(carrying), "player_speed": speed, "player_sprinting": bool(sprint),
@@ -1400,7 +1624,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             snap_cb({
                 "t": round(t, 2), "map_seed": map_seed, "scenario": scenario,
                 "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
-                           "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint),
+                           "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint), "crawling": under,
                            "stamina": round(stamina, 2), "option": OPTIONS[opt], "speed": round(speed, 2)},
                 "loot": {"carried_value": round(value, 1),
                          "dropped": ({"x": round(dropped["x"], 2), "z": round(dropped["z"], 2),

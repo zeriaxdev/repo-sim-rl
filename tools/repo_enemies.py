@@ -117,7 +117,7 @@ class TrudgeSM:
         self.last_pos = None
         self.alerted = False
         self.investigating = False
-        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
+        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3, dot_crawl=0.4)  # prefab
 
     def enter(self, state):
         self.state = state
@@ -207,7 +207,7 @@ class TrudgeSM:
                 self.alerted = False; self.enter("Idle")
             elif dist < 8.0 and self.timer > 1.5:
                 self.enter("Attack")
-            elif ctx["player_crouch"] and dist < self.LOOKUNDER_RANGE and ctx["player_visible"]:
+            elif ctx.get("player_crawl", False) and dist < self.LOOKUNDER_RANGE and ctx["player_visible"]:
                 self.lookunder_pos = (px, pz)
                 self.enter("LookUnderStart")
             elif self.moving_timer > 3.0:
@@ -229,7 +229,7 @@ class TrudgeSM:
             if self.impulse:
                 self.impulse = False; self.timer = 1.0
                 self.lookunder_pos = (px, pz)
-            if not ctx["player_crouch"]:
+            if not ctx.get("player_crawl", False):
                 self.enter("GoToPlayer")
             else:
                 lx, lz = self.lookunder_pos or (px, pz)
@@ -250,7 +250,7 @@ class TrudgeSM:
                 self.impulse = False; self.timer = 3.0
                 return dmg
             self.timer -= dt
-            if not ctx["player_crouch"]:
+            if not ctx.get("player_crawl", False):
                 self.enter("LookUnderStop")
             elif (self.timer < 2.75 and self.lookunder_attacks < 10 and dist < 3.0):
                 self.enter("LookUnderAttack")
@@ -267,7 +267,7 @@ class TrudgeSM:
                 self.bite_hit_done = True
                 if dist < 3.0: dmg += self.BITE_DAMAGE
             if self.timer <= 0:
-                if ctx["player_crouch"]: self.enter("LookUnder")
+                if ctx.get("player_crawl", False): self.enter("LookUnder")
                 else: self.enter("LookUnderStop")
         elif s == "LookUnderStop":
             if self.impulse:

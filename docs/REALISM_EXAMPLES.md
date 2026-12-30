@@ -1,6 +1,6 @@
 # Realism audit: example episodes vs game code + telemetry
 
-Generated: 2026-12-28T02:08:26+02:00 · maps: eval_maps/ (5 held-out Desert dumps) · policy: BC baseline (`data/decision_policy.json`).
+Generated: 2026-12-30T03:33:07+02:00 · maps: eval_maps/ (5 held-out Desert dumps) · policy: BC baseline (`data/decision_policy.json`).
 
 This audit picks concrete deterministic episodes and checks them against decompiled game code and real telemetry. It is intentionally blunt: grounded mechanics are marked as such, approximations are marked APPROX, and one example shows a policy failure (not a simulator bug).
 
@@ -20,7 +20,7 @@ This audit picks concrete deterministic episodes and checks them against decompi
 |---|---|---|
 | walk | 1.86 / 2.36 (n=26207) | 2.0 |
 | sprint | 4.96 / 7.0 (n=7092) | 4.9 |
-| crouch | 0.83 / 3.29 (n=14785) | 0 (CROUCH_FREEZE stationary) |
+| crouch | 0.83 / 3.29 (n=14785) | 1.0 (SNEAK) |
 | carry | 1.91 / 2.0 (n=18008) | 2.0 |
 
 ## Damage calibration
@@ -100,9 +100,9 @@ Verdict: Realistic qualitative behavior: BC moves to cover/crouches when the Hun
 | 38.5 | 100 | MOVE_TO_COVER | LeaveStart | 3.2 | Y- | Y | 2900 |  | Idle |
 | 39.0 | 100 | CONTINUE | LeaveStart | 3.3 | Y- | Y | 2900 |  | Idle |
 | 40.9 | 100 | CONTINUE | Leave | 3.8 | Y- | Y | 2900 |  | Idle |
-| 59.4 | 100 | CROUCH_FREEZE | InvestigateWalk | 5.7 | Y- | - | 2900 |  | Extracting |
+| 54.4 | 100 | CONTINUE | InvestigateWalk | 13.6 | Y- | - | 2900 |  | Extracting |
 
-Option counts: `{'CONTINUE': 365, 'MOVE_TO_COVER': 101, 'CROUCH_FREEZE': 128, 'FLEE': 1}`
+Option counts: `{'CONTINUE': 376, 'MOVE_TO_COVER': 91, 'CROUCH_FREEZE': 127, 'FLEE': 1}`
 
 ### `rugrat_steal_throw` — seed 500407
 
@@ -259,8 +259,8 @@ Sim initial enemies: `[('shadow', 37.5, 69.5)]`
 
 ## Known deviations / not modeled yet
 
-- 2D 0.5 m grid rasterized from the real NavMesh; no verticality, stairs/drops/jumps, carts, movable props, or multi-floor layers. Doors are forced passable (bot opens them).
-- Player upgrades (health/energy/sprint/grab strength/etc.) are not modeled; crouch-move is collapsed into CROUCH_FREEZE (stationary).
+- 2D 0.5 m grid rasterized from the real NavMesh; no stairs or drops (JUMP only clears low obstacles), carts, movable props, or multi-floor layers. Doors are forced passable (bot opens them).
+- Player upgrades (health/energy/sprint/grab strength/etc.) are not modeled.
 - Prefab-serialized constants (enemy speeds, vision distances, HurtCollider damage) are not in the C# scripts; unobserved values remain APPROX and are marked in code (`APPROX`) and in the damage table.
 - Enemy pathing uses BFS on the grid with simple steering; no physics, no projectile trajectories, no sound-propagation occlusion. Hits are range/LOS/vision-cone tests.
 - Generic profiles remain for Gambit, Heart Hugger, Birthday Boy and the rest of the roster without a dedicated state machine; small passive Elsa/petting is not modeled (Elsa scenario is the big form).

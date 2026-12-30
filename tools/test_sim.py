@@ -26,7 +26,7 @@ def test_v1_policy_is_zero_padded():
     f = np.random.default_rng(0).normal(size=S.N_FEATURES)
     x = (f[:28] - np.array(d["mean"])) / np.array(d["std"])
     old = np.tanh(x @ np.array(w["W1"]) + np.array(w["b1"])) @ np.array(w["W2"]) + np.array(w["b2"])
-    assert np.allclose(old, p._net((f - p.mean) / p.std, p.params())[1], atol=1e-5)
+    assert np.allclose(old, p._net((f - p.mean) / p.std, p.params())[1][:5], atol=1e-5)
 
 
 def test_export_roundtrip_and_bad_schema():
@@ -178,7 +178,7 @@ def test_temperature_keeps_greedy_actions():
 
 def test_shaping_telescopes():
     p = T.RLPolicy(gamma=1.0, lam=1.0)
-    x = np.zeros(S.N_FEATURES); m = np.ones(5, bool)
+    x = np.zeros(S.N_FEATURES); m = np.ones(len(S.OPTIONS), bool)
     p.ep_steps = [(x, x, m, 0, 0.0, 0.0, phi) for phi in (0.5, 1.3, 0.9)]
     assert np.allclose([row[6] for row in p.finish_episode(2.0)], [1.1, 0.7, 1.5])
 
@@ -187,7 +187,7 @@ def test_ppo_gradient_matches_finite_difference():
     rng = np.random.default_rng(0)
     p = T.RLPolicy(temperature=3.0, entropy=0.05, clip=1e9)
     X = rng.normal(size=(6, S.N_FEATURES)); a = np.array([0, 1, 2, 3, 0, 2])
-    mask = np.ones((6, 5), bool); mask[:, 4] = False
+    mask = np.ones((6, len(S.OPTIONS)), bool); mask[:, 4:] = False
     adv = np.abs(rng.normal(size=6)); logp0 = np.full(6, -1.2)
 
     def objective():
@@ -476,6 +476,79 @@ def test_prefab_vision_values():
     assert not any(r.update(0.25, True, 3.0, False, carrying=True, facing=-1.0) for _ in range(8))
     b = BombThrowerSM(random.Random(1)).vision  # sees behind itself
     assert any(b.update(0.25, True, 9.0, False, facing=-1.0) for _ in range(8))
+
+
+class Prefer:
+    """Test player: takes the first allowed option from a list."""
+    mask_version = 14
+    def __init__(self, *order): self.order = order
+    def choose(self, f, e, state, env, dist):
+        m = S.option_mask(e, state, env, dist)
+        return next((o for o in self.order if m[o]), m.index(True)), "test"
+
+
+def play(scenario, *order, seeds=range(6)):
+    snaps = []
+    for s in seeds:
+        S.run_episode(s, S.SCENARIOS[scenario], Prefer(*order), use_veto=False, snap_cb=snaps.append)
+    return [(q["player"], q["enemies"]) for q in snaps]
+
+
+def test_v14_moves_have_the_game_speeds_and_costs():
+    sneak = [p for p, _ in play("headman", S.SNEAK, 0) if p["option"] == "SNEAK" and not p["sprinting"]]  # runs off the extraction pad
+    assert sneak and all(p["crouching"] and p["speed"] <= 1.05 for p in sneak)
+    run = [p for p, _ in play("headman", S.SPRINT, 0) if p["option"] == "SPRINT" and p["sprinting"]]
+    assert run and max(p["speed"] for p in run) > 4.5 and min(p["stamina"] for p in run) < 0.3
+    slide = [p for p, _ in play("rugrat", S.SLIDE, S.SPRINT, 0) if p["option"] == "SLIDE"]
+    assert slide and all(p["crouching"] and not p["sprinting"] for p in slide)
+    assert any(p["crawling"] for p, _ in play("snatcher", S.HIDE, 0))
+
+
+def test_v14_tumble_stuns_light_enemies_only():
+    assert any(e["state"] == "Stun" for _, es in play("rugrat", S.TUMBLE, S.SPRINT, 0) for e in es)
+    assert not any(p["option"] == "TUMBLE" for p, _ in play("robe", S.TUMBLE, S.SPRINT, 0))
+
+
+def test_v14_crawl_and_hop_spots():
+    walls = np.zeros((20, 20), bool); walls[5, 5] = walls[5, 10] = walls[5, 15] = True
+    floor = np.where(walls, np.nan, 0.0)
+    box = lambda gx, y0, y1: {"kind": "static", "x": gx * 0.5, "z": 2.5, "y": (y0 + y1) / 2, "sx": 0.2, "sz": 0.2, "sy": y1 - y0}
+    crawl, hop = S._vertical_layers(walls, floor, [box(5, 0.6, 0.9), box(10, 0.0, 0.8), box(15, 0.0, 3.0)], 0.0, 0.0, 0.5)
+    assert crawl[5, 5] and not crawl[5, 10] and not crawl[5, 15]  # table, crate, wall
+    assert hop[5, 5] and hop[5, 10] and not hop[5, 15]
+
+
+def test_v14_crawling_is_harder_to_see():
+    from repo_enemies_extra import VisionModel
+    ticks = []
+    for level in (0, 1, 2):
+        v = VisionModel(); n = 0
+        while not v.update(0.25, True, 6.0, level): n += 1
+        ticks.append(n + 1)
+    assert ticks == [4, 10, 20]
+
+
+def test_v14_cleanup_bomb_needs_its_timer():
+    from repo_enemies_extra import BombThrowerSM
+    for px, hurt in ((0.5, True), (3.5, False)):
+        b = BombThrowerSM(random.Random(1))
+        b.head = {"x": 0.0, "z": 0.0, "state": "Active", "timer": 0.0, "impulse": True}
+        b.HEAD_HOP = 0.0
+        dmg = [b._update_head({"px": px, "pz": 0.0}, 0.1, 0.0) for _ in range(60)]
+        assert sum(dmg[:45]) == 0 and (sum(dmg) == 75.0) == hurt, (px, sum(dmg))
+
+
+def test_v14_keeps_older_policies():
+    path = S.ROOT / "data" / "candidates" / "server_v13_best_47a73f0b.json"
+    old = T.RLPolicy(path=path); new = T.RLPolicy(path=path); new.seed_new_options()
+    e = {"type": "headman", "x": 13.0, "z": 10.0, "alerted": True, "aiming": False, "investigating": False}
+    state = [10.0, 10.0, 0.0, 100.0, 1.0, 1000.0, 0.0, 0.0, 1.0, 1.0]
+    env = {"cover_available": True, "los": True, "can": set(range(5, 11))}
+    assert not any(S.option_mask(e, state, env, 3.0, 13)[5:])
+    mask = np.ones(len(S.OPTIONS), bool)
+    for x in np.random.default_rng(0).normal(size=(200, S.N_FEATURES)):
+        a, b = old._probs(x, mask)[1], new._probs(x, mask)[1]
+        assert a.argmax() == b.argmax() and a[5:].max() == 0.0 and b[5:].min() > 0.0
 
 
 if __name__ == "__main__":

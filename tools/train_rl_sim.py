@@ -24,8 +24,8 @@ sys.path.insert(0, str(ROOT / "tools"))
 import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
-OPTIONS = ["CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW"]
-EVAL_VERSION = 13  # v13: blind Huntsman, footstep noise, prefab sight/hearing/speed/damage values, Trudge/Robe FLEE lock removed; warm-start from v12 best
+OPTIONS = S.OPTIONS
+EVAL_VERSION = 14  # v14: movement options (sneak, sprint, slide, jump, tumble, hide), real stamina, corrected Cleanup Crew bomb; warm-start from v13 best
 
 
 def scenario_weights():
@@ -98,6 +98,14 @@ class RLPolicy:
         self.ep_steps = []          # (x, critic_x, mask, action, log-prob, value, potential)
         self.sample_mode = True
 
+    def seed_new_options(self, offset=2.0):
+        """Warm start from a policy without the v14 moves: each move starts as a rarer
+        copy of its nearest old option, so sampling tries it where that one is used
+        and the greedy policy still acts as before."""
+        for new, old in ((S.SNEAK, 0), (S.SPRINT, 0), (S.HIDE, 2), (S.SLIDE, 3), (S.JUMP, 3), (S.TUMBLE, 3)):
+            self.W2[:, new] = self.W2[:, old]; self.b2[new] = self.b2[old] - offset
+        self.init = [p.copy() for p in self.params()]
+
     def params(self):
         return [self.W1, self.b1, self.W2, self.b2]
 
@@ -114,13 +122,15 @@ class RLPolicy:
 
     def _probs(self, x, mask):
         h, logits = self._net(x, self.params())
+        short = logits.shape[-1] - np.shape(mask)[-1]  # masks logged before v14 have 5 options
+        if short:
+            mask = np.concatenate([mask, np.zeros((*np.shape(mask)[:-1], short), bool)], -1)
         z = np.where(mask, logits, -1e9)
         p = np.exp(z - z.max(-1, keepdims=True))
         return h, p / p.sum(-1, keepdims=True)
 
     def _mask_for(self, enemy, state, env, dist):
-        # An option is allowed only if veto(option) would leave it unchanged.
-        return np.array([S.veto(o, enemy, state, env, dist, self.mask_version)[0] == o for o in range(5)], dtype=bool)
+        return np.array(S.option_mask(enemy, state, env, dist, self.mask_version), dtype=bool)
 
     def choose(self, f, enemy, state, env, dist):
         mask = self._mask_for(enemy, state, env, dist)
@@ -252,6 +262,8 @@ def main():
     run.mkdir(parents=True, exist_ok=True)
     ckpt = run / "checkpoint.npz"
     policy = RLPolicy(path=args.init_policy, seed=args.seed, lr=args.lr, anchor=args.anchor, entropy=args.entropy, temperature=args.temperature)
+    if S.policy_mask_version(args.init_policy) < 14:
+        policy.seed_new_options()
     opt_state = {}
     episodes_done = 0
     batch_idx = 0

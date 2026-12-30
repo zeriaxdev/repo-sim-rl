@@ -18,7 +18,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v13")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v14")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -82,7 +82,7 @@ def _start_proc(kind):
                 "--save-every", "10", "--seed", str(BASE_SEED),
             ]
             init_env = os.environ.get("RL_INIT_POLICY")
-            init_path = Path(init_env) if init_env else ROOT / "data" / "candidates" / "server_v12_best_e24ec35f.json"
+            init_path = Path(init_env) if init_env else ROOT / "data" / "candidates" / "server_v13_best_47a73f0b.json"
             if not init_path.is_absolute():
                 init_path = ROOT / init_path
             if init_path.exists():

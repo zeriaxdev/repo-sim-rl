@@ -29,6 +29,8 @@ class VisionModel:
 
     Polls every 0.25 s; standing needs VisionsToTrigger=4 sightings, crouch 10,
     crawl 20. Close range (3.5 m standing / 2.0 m crouched) triggers instantly.
+    `crouch` is 0 standing, 1 crouched or tumbling (EnemyVision.cs:236-240),
+    2 crawling, i.e. crouched where standing up is blocked (under furniture).
     LOS is supplied by the caller (ctx['player_visible']); held loot can be
     sensed up to 10 m (PhysObjectVision) like the game. `facing` is the dot of
     the enemy's forward and the direction to the player (ctx['facing']).
@@ -37,13 +39,13 @@ class VisionModel:
 
     def __init__(self, distance=10.0, close=3.5, close_crouch=2.0,
                  triggers=4, triggers_crouch=10, check_time=0.25,
-                 phys_object_radius=10.0, dot=0.4, dot_crouch=0.6):
-        self.dot, self.dot_crouch = dot, dot_crouch  # VisionDotStanding / VisionDotCrouch
+                 phys_object_radius=10.0, dot=0.4, dot_crouch=0.6,
+                 dot_crawl=0.9, triggers_crawl=20):
+        self.dots = (dot, dot_crouch, dot_crawl)  # VisionDotStanding / Crouch / Crawl
         self.distance = distance
         self.close = close
         self.close_crouch = close_crouch
-        self.triggers = max(1, triggers)
-        self.triggers_crouch = max(1, triggers_crouch)
+        self.needs = (max(1, triggers), max(1, triggers_crouch), max(1, triggers_crawl))
         self.check_time = check_time
         self.phys_object_radius = phys_object_radius
         self.acc = 0.0
@@ -57,7 +59,7 @@ class VisionModel:
 
     def update(self, dt, visible, dist, crouch, carrying=False, force=False, facing=1.0):
         if force:
-            self.count = self.triggers_crouch if crouch else self.triggers
+            self.count = self.needs[int(crouch)]
             self.triggered = True
             return True
         self.acc += dt
@@ -68,7 +70,7 @@ class VisionModel:
             self.count = 0
             self.triggered = False
             return False
-        in_cone = facing >= (self.dot_crouch if crouch else self.dot)
+        in_cone = facing >= self.dots[int(crouch)]
         holds_seen = carrying and dist <= self.phys_object_radius and facing >= self.DOT_PHYS_OBJECT
         can_sense = (dist <= self.distance and in_cone) or holds_seen
         close = dist <= (self.close_crouch if crouch else self.close)
@@ -76,7 +78,7 @@ class VisionModel:
             self.count = 0
             self.triggered = False
             return False
-        need = self.triggers_crouch if crouch else self.triggers
+        need = self.needs[int(crouch)]
         if close:
             self.count = need
             self.triggered = True
@@ -151,7 +153,7 @@ class RobeSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
+        self.vision = VisionModel(10.0, 2.0, 0.5, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3, dot_crawl=0.4)  # prefab
         self.stare = 0.0
         self.idle_break_timer = self.rng.uniform(*self.IDLE_BREAK)
         self.chase_time = 0.0
@@ -243,7 +245,7 @@ class RobeSM(_BaseSM):
                 self.enter("Leave"); return dmg
             if self.moving_timer > 3.0:
                 self.seek_dest = (px, pz); self.enter("SeekPlayer"); return dmg
-            if ctx["player_crouch"] and dist <= self.LOOK_START_RANGE and ctx["player_visible"]:
+            if ctx.get("player_crawl", False) and dist <= self.LOOK_START_RANGE and ctx["player_visible"]:
                 self.look_pos = (px, pz); self.enter("LookUnderStart")
         elif s == "Attack":
             if self.impulse:
@@ -271,7 +273,7 @@ class RobeSM(_BaseSM):
             if self.impulse:
                 self.impulse = False; self.timer = 5.0
             self.timer -= dt
-            if not ctx["player_crouch"]:
+            if not ctx.get("player_crawl", False):
                 self.enter("LookUnderStop"); return dmg
             if dist < self.LOOK_UNDER_RANGE:
                 self.enter("LookUnderAttack")
@@ -283,10 +285,10 @@ class RobeSM(_BaseSM):
             self.timer -= dt
             if not self.attack_hit and self.timer <= 1.7:
                 self.attack_hit = True
-                if dist <= 2.8 and ctx["player_crouch"]:
+                if dist <= 2.8 and ctx.get("player_crawl", False):
                     dmg += self.LOOK_DAMAGE
             if self.timer <= 0:
-                self.enter("LookUnder" if ctx["player_crouch"] else "LookUnderStop")
+                self.enter("LookUnder" if ctx.get("player_crawl", False) else "LookUnderStop")
         elif s == "LookUnderStop":
             if self.impulse:
                 self.impulse = False; self.timer = 2.0
@@ -505,19 +507,24 @@ class BombThrowerSM(_BaseSM):
     HEAD_SPAWN_TIME = 2.0       # EnemyBombThrowerHead.StateSpawn stateTimer = 2f
     HEAD_ACTIVE_TIME = 5.0      # StateActive stateTimer = 5f
     HEAD_EXPLODE_TIME = 1.0     # StateExplode stateTimer = 1f
-    HEAD_SPEED = 2.5            # APPROX (head hops toward player)
-    EXPLOSION_RADIUS = 5.0      # APPROX (docs: 4-6 m throw / explosion)
+    # Launch: impulse 20, mass 1, Lerp(forward, up, 0.3) => 14 m/s forward, 6 m/s up;
+    # gravity 9.81 + 15 (CustomGravity), ~1.5 m start height => lands ~9 m ahead.
+    HEAD_LAUNCH = 9.0           # APPROX: stops at walls, no bounce or roll
+    # Hop: impulse 15 at Lerp(dir, up, 0.8) => 3 m/s forward for ~1 s, once per second,
+    # only while the target is more than 2 m away (EnemyBombThrowerHead.StateActive).
+    HEAD_HOP = 2.9
+    HEAD_HOP_RANGE = 2.0
+    EXPLOSION_RADIUS = 3.0      # prefab hurt sphere 1.5 m x explosion size 2; 75 damage in the first 0.2 s only
     EXPLOSION_DAMAGE = 75.0     # EnemyBombThrowerHead.cs:410 Spawn(pos, 2f, 75, 30, 4f)
     HEAD_COOLDOWN = 0.5         # headAttackCooldown = 0.5f
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10, dot=-1.0, dot_crouch=-1.0)  # prefab: sees all round
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 10, dot=-1.0, dot_crouch=-1.0, dot_crawl=-1.0)  # prefab: sees all round
         self.melee_timer = 0.0
         self.melee_cooldown = 0.0
         self.melee_hit_done = False
         self.head_cooldown = 0.0
-        self.head_grown = True
         self.head = None       # dict(pos, state, timer, active)
         self.throw_done = False
         self.noise_pos = None
@@ -532,7 +539,14 @@ class BombThrowerSM(_BaseSM):
                 self.target_pos = (x, z); self.timer = 5.0
 
     def _spawn_head(self, ctx):
-        self.head = {"x": ctx["pos"][0], "z": ctx["pos"][1], "state": "Spawn",
+        x, z = ctx["pos"]
+        dx, dz = ctx["px"] - x, ctx["pz"] - z
+        d = math.hypot(dx, dz) or 1.0
+        clear = ctx.get("line_clear", lambda *a: True)
+        far = self.HEAD_LAUNCH  # flies past the player unless something is in the way
+        while far > 0.5 and not clear(x, z, x + dx / d * far, z + dz / d * far):
+            far -= 0.5
+        self.head = {"x": x + dx / d * far, "z": z + dz / d * far, "state": "Spawn",
                      "timer": self.HEAD_SPAWN_TIME, "impulse": True}
 
     def _update_head(self, ctx, dt, dmg):
@@ -549,32 +563,40 @@ class BombThrowerSM(_BaseSM):
         elif h["state"] == "Active":
             if h["impulse"]:
                 h["impulse"] = False; h["timer"] = self.HEAD_ACTIVE_TIME
-            h["timer"] -= dt
-            dx, dz = px - h["x"], pz - h["z"]
-            dd = math.hypot(dx, dz)
-            if dd > 0.4:
-                step = min(dd, self.HEAD_SPEED * dt)
-                h["x"] += dx / dd * step; h["z"] += dz / dd * step
-                dd -= step
-            if dd <= 1.5 or h["timer"] <= 0:
+                h["hop_cd"] = 0.5; h["v"] = (0.0, 0.0)
+            h["timer"] -= dt; h["hop_cd"] -= dt
+            if h["hop_cd"] <= 0:
+                dx, dz = px - h["x"], pz - h["z"]
+                dd = math.hypot(dx, dz)
+                hop = self.HEAD_HOP if dd > self.HEAD_HOP_RANGE else 0.0
+                clear = ctx.get("line_clear", lambda *a: True)
+                while hop > 0.5 and not clear(h["x"], h["z"], h["x"] + dx / dd * hop, h["z"] + dz / dd * hop):
+                    hop -= 0.5
+                h["v"] = (dx / dd * hop, dz / dd * hop) if dd > 0 else (0.0, 0.0)
+                h["hop_cd"] = 1.0
+            h["x"] += h["v"][0] * dt; h["z"] += h["v"][1] * dt
+            # No proximity trigger in the game: it only explodes when the timer ends.
+            if h["timer"] <= 0:
                 h["state"] = "Explode"; h["impulse"] = True
         elif h["state"] == "Explode":
             if h["impulse"]:
                 h["impulse"] = False; h["timer"] = self.HEAD_EXPLODE_TIME
                 if ctx.get("explosion"):
                     ctx["explosion"](h["x"], h["z"])
-                if _dist(h["x"], h["z"], px, pz) <= self.EXPLOSION_RADIUS:
+                # HurtCollider.cs:349: level geometry in between blocks the damage.
+                if _dist(h["x"], h["z"], px, pz) <= self.EXPLOSION_RADIUS and \
+                        ctx.get("line_clear", lambda *a: True)(h["x"], h["z"], px, pz):
                     dmg += self.EXPLOSION_DAMAGE
             h["timer"] -= dt
             if h["timer"] <= 0:
                 self.head = None
-                self.head_cooldown = 2.0
+                self.head_cooldown = 1.5  # 1 s regrow + 0.5 s attack cooldown
         return dmg
 
     def _try_melee_or_attack(self, ctx, dt):
         """AttackSetLogic + MeleeSetLogic from EnemyBombThrower.cs."""
         px, pz = ctx["px"], ctx["pz"]; dist = ctx["dist"]
-        if self.head_cooldown <= 0 and self.head_grown and ctx["player_visible"] and (
+        if self.head_cooldown <= 0 and self.head is None and ctx["player_visible"] and (
                 self.moving_timer > 3.0 or (self.ATTACK_RANGE_MIN <= dist <= self.ATTACK_RANGE_MAX)):
             self.enter("Attack"); return True
         if self.melee_cooldown <= 0 and ctx["player_visible"] and dist <= self.MELEE_RANGE:
@@ -690,7 +712,7 @@ class BombThrowerSM(_BaseSM):
                 self.impulse = False; self.timer = self.BACKAWAY_HEAD_TIME
             self.timer -= dt
             ctx["move_away"](self.SPEED, dt)
-            if self.timer <= 0:
+            if self.timer <= 0 or self.head is None:
                 self.enter("GotoPlayer")
         elif s == "Leave":
             if self.impulse:
@@ -1016,7 +1038,8 @@ class HeadmanSM(_BaseSM):
                 self.attack_cd = self.ATTACK_COOLDOWN
                 self.chase_timer = max(self.chase_timer, 1.0)
             # EnemyStateLookUnder trigger for crawling/crouched player that cannot be reached
-            if ctx["player_crouch"] and dist <= self.LOOKUNDER_RANGE and not ctx["player_visible"]:
+            # (EnemyStateChase.cs:107: target crawling and out of reach)
+            if ctx.get("player_crawl", False) and dist <= self.LOOKUNDER_RANGE:
                 self.enter("LookUnder"); return dmg
             self.chase_timer -= dt
             if self.chase_timer <= 0 or self.chase_vision_timer <= -2.0:
@@ -1040,7 +1063,7 @@ class HeadmanSM(_BaseSM):
                 self.look_timer = self.LOOKUNDER_TIME
                 self.target_pos = self.chase_position
             ctx["move_to"](self.target_pos[0], self.target_pos[1], self.SPEED_LOOKUNDER, dt)
-            if not ctx["player_crouch"] and ctx["player_visible"]:
+            if not ctx.get("player_crawl", False) and ctx["player_visible"]:
                 self.enter("Chase"); return dmg
             if ctx["dist_to"](self.target_pos) < 0.6:
                 if not self.look_wait_done:
@@ -1051,10 +1074,10 @@ class HeadmanSM(_BaseSM):
                     self.look_timer -= dt
                     if self.look_timer <= 0:
                         self.enter("ChaseSlow")
-                    elif dist <= self.LOOKUNDER_RANGE and ctx["player_crouch"] and self.attack_cd <= 0:
+                    elif dist <= self.LOOKUNDER_RANGE and ctx.get("player_crawl", False) and self.attack_cd <= 0:
                         dmg += self.LOOKUNDER_DAMAGE
                         self.attack_cd = self.ATTACK_COOLDOWN
-            if seen and ctx["player_visible"] and not ctx["player_crouch"]:
+            if seen and ctx["player_visible"] and not ctx.get("player_crawl", False):
                 self.enter("Chase")
         return dmg
 
@@ -1192,7 +1215,7 @@ class SnatcherSM(_BaseSM):
             if self.chase_vision_timer <= 0:
                 self.enter("Search"); return dmg
             # player under furniture/crouched at close range -> LookUnder
-            if ctx["player_crouch"] and dist <= self.LOOKUNDER_START_RANGE and ctx["player_visible"]:
+            if ctx.get("player_crawl", False) and dist <= self.LOOKUNDER_START_RANGE and ctx["player_visible"]:
                 self.enter("LookUnder"); return dmg
             if self.attack_pause > 0:
                 if dist > 3.0:
@@ -1234,12 +1257,12 @@ class SnatcherSM(_BaseSM):
                 self.impulse = False; self.timer = self.LOOKUNDER_TIME; self.attack_hit = False
             self.target_pos = (px, pz)
             ctx["move_to"](px, pz, 1.5, dt)
-            if not ctx["player_crouch"] and ctx["player_visible"]:
+            if not ctx.get("player_crawl", False) and ctx["player_visible"]:
                 self.enter("Chase"); return dmg
             self.timer -= dt
             if not self.attack_hit and self.timer <= self.LOOKUNDER_TIME * 0.5:
                 self.attack_hit = True
-                if dist <= self.LOOKUNDER_START_RANGE + 0.5 and ctx["player_crouch"]:
+                if dist <= self.LOOKUNDER_START_RANGE + 0.5 and ctx.get("player_crawl", False):
                     dmg += self.LOOKUNDER_DAMAGE
             if self.timer <= 0:
                 self.enter("Search")
@@ -1341,4 +1364,4 @@ class SnatcherSM(_BaseSM):
 if __name__ == "__main__":
     for cls in (RobeSM, HunterSM, BombThrowerSM, BeamerSM, HeadmanSM, SnatcherSM):
         sm = cls()
-        print(cls.__name__, "state", sm.state, "vision triggers", sm.vision.triggers)
+        print(cls.__name__, "state", sm.state, "vision triggers", sm.vision.needs[0])

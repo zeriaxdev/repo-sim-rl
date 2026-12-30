@@ -56,7 +56,8 @@ def expected_case(case_id, source, state, enemy, env, policy):
     env = clean_env(env)
     dist = math.hypot(enemy["x"] - state[0], enemy["z"] - state[1])
     feats = S.features(state, enemy, env)
-    mask = [S.veto(o, enemy, state, env, dist, policy.mask_version)[0] == o for o in range(5)]
+    n = len(S.policy_options(policy.mask_version))
+    mask = S.option_mask(enemy, state, env, dist, policy.mask_version)
     x = (feats.astype("float64") - policy.mean) / policy.std
     _h, logits = policy._net(x, policy.params())
     m = __import__("numpy").asarray(mask, dtype=bool)
@@ -69,9 +70,9 @@ def expected_case(case_id, source, state, enemy, env, policy):
         "input": {"player_state": state, "enemy": enemy, "env": env},
         "expected": {
             "features": [round(float(v), 8) for v in feats],
-            "mask": mask,
-            "logits": [round(float(v), 6) for v in logits],
-            "probs": [round(float(v), 8) for v in probs],
+            "mask": mask[:n],
+            "logits": [round(float(v), 6) for v in logits[:n]],
+            "probs": [round(float(v), 8) for v in probs[:n]],
             "action": action,
             "action_name": S.OPTIONS[action],
         },
@@ -103,6 +104,7 @@ def build_sequences(policy_path=None, max_sequences=6, max_steps=20):
     """
     policy_path = Path(policy_path or (ROOT / "data" / "decision_policy.json"))
     policy = T.RLPolicy(path=policy_path)
+    policy.mask_version = S.policy_mask_version(policy_path)
     policy.sample_mode = False
     seqs = []
 
@@ -164,6 +166,7 @@ def build_fixtures(policy_path=None, max_cases=160):
     policy_path = Path(policy_path or (ROOT / "data" / "decision_policy.json"))
     doc = json.loads(policy_path.read_text())
     policy = T.RLPolicy(path=policy_path)
+    policy.mask_version = S.policy_mask_version(policy_path)
     policy.sample_mode = False
     raw = []
 
@@ -249,7 +252,7 @@ def build_fixtures(policy_path=None, max_cases=160):
         "feature_schema_version": S.FEATURE_SCHEMA_VERSION,
         "feature_count": S.N_FEATURES,
         "feature_names": list(S.FEATURE_NAMES),
-        "options": list(S.OPTIONS),
+        "options": list(S.policy_options(policy.mask_version)),
         "policy": {
             "path": str(policy_path),
             "sha256": sha,
@@ -364,7 +367,7 @@ def rescore(policy_path, base_path):
     return {
         "schema": "repo.feature_parity_candidate.v1",
         "policy": {"path": str(policy_path.resolve().relative_to(ROOT)), "sha256": hashlib.sha256(raw).hexdigest()},
-        "feature_names": list(S.FEATURE_NAMES), "options": list(S.OPTIONS),
+        "feature_names": list(S.FEATURE_NAMES), "options": list(S.policy_options(policy.mask_version)),
         "tolerances": {"features": 1e-4, "logits": 1e-4, "probs": 1e-5},
         "cases": cases, "sequence_steps": steps, "random_cases": rand,
         "enemy_keys": {n: S.enemy_key(n) for n in names},

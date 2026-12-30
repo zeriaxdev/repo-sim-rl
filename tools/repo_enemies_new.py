@@ -46,7 +46,7 @@ class AnimalSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5)  # prefab
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5, dot_crawl=0.7, triggers_crawl=8)  # prefab
         self.agent_destination = None
         self.havoc_timer = 0.0
         self.attack_cd = 0.0
@@ -282,7 +282,7 @@ class RunnerSM(_BaseSM):
                 self.attack_cd = self.ATTACK_COOLDOWN
             self.timer -= dt
             # EnemyLookUnderCondition: crouched/hidden target close -> look under.
-            if ctx["player_crouch"] and dist <= 4.0 and self.timer <= 1.5:
+            if ctx.get("player_crawl", False) and dist <= 4.0 and self.timer <= 1.5:
                 self.enter("LookUnderStart")
             elif self.timer <= 0:
                 self.enter("SeekPlayer")
@@ -300,10 +300,10 @@ class RunnerSM(_BaseSM):
             if self.impulse:
                 self.impulse = False; self.timer = self.LOOKUNDER_TIME; self.lookunder_hit_done = False
             self.timer -= dt
-            if ctx["player_crouch"] and dist <= self.LOOK_RANGE and not self.lookunder_hit_done:
+            if ctx.get("player_crawl", False) and dist <= self.LOOK_RANGE and not self.lookunder_hit_done:
                 self.lookunder_hit_done = True
                 dmg += self.LOOK_DAMAGE
-            if not ctx["player_crouch"]:
+            if not ctx.get("player_crawl", False):
                 self.enter("LookUnderStop")
             elif self.timer <= 0:
                 self.enter("LookUnderStop")
@@ -673,7 +673,7 @@ class DuckSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, dot=0.15, dot_crouch=0.3)  # prefab
+        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, dot=0.15, dot_crouch=0.3, dot_crawl=0.3)  # prefab
         self.agent_destination = None
         self.attack_cd = 0.0
         self.lost_t = 0.0
@@ -817,7 +817,7 @@ class TickSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5)  # prefab
+        self.vision = VisionModel(10.0, 3.5, 2.0, 4, 5, dot_crouch=0.5, dot_crawl=0.7, triggers_crawl=8)  # prefab
         self.suck_timer = 0.0
         self.agent_destination = None
         self.latched = False
@@ -1114,7 +1114,7 @@ class ElsaSM(_BaseSM):
 
     def __init__(self, rng=None):
         super().__init__(rng)
-        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3)  # prefab
+        self.vision = VisionModel(10.0, 2.0, 1.0, 4, 10, phys_object_radius=0.0, dot=0.15, dot_crouch=0.3, dot_crawl=0.3)  # prefab
         self.attack_cd = 0.0
         self.agent_destination = None
 

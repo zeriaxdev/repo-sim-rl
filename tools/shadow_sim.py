@@ -50,6 +50,7 @@ def run_shadow_sim(candidate_path=None, live_path=LIVE_POLICY, scenarios=None,
     candidate_path = Path(candidate_path or latest_candidate())
     live_path = Path(live_path)
     candidate = T.RLPolicy(path=candidate_path)
+    candidate.mask_version = S.policy_mask_version(candidate_path)
     candidate.sample_mode = False
     live = S.NeuralPolicy(path=live_path)
     cand_sha, live_sha = sha256(candidate_path), sha256(live_path)
@@ -88,7 +89,7 @@ def run_shadow_sim(candidate_path=None, live_path=LIVE_POLICY, scenarios=None,
                     "feature_schema_version": S.FEATURE_SCHEMA_VERSION,
                     "live_policy_sha256": live_sha,
                     "features": [round(float(v), 6) for v in f],
-                    "mask": [bool(v) for v in mask],
+                    "mask": [bool(v) for v in mask[:len(S.policy_options(candidate.mask_version))]],
                     "primary_id": enemy.get("type"),
                     "second_id": sec.get("type") if isinstance(sec, dict) else None,
                     "feature_age_ms": 0,

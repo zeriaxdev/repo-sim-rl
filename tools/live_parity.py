@@ -168,7 +168,8 @@ def replay_input(inp, policy):
     import sim_repo as S
     st, en, env = inp["player_state"], inp["enemy"], inp["env"]
     f = [float(v) for v in S.features(st, en, env)]
-    return f, [bool(v) for v in policy._mask_for(en, st, env, math.hypot(en["x"] - st[0], en["z"] - st[1]))]
+    m = policy._mask_for(en, st, env, math.hypot(en["x"] - st[0], en["z"] - st[1]))
+    return f, [bool(v) for v in m[:S.N_BASE_OPTIONS]]  # the C# bot logs the first five options
 
 
 def analyze_shadow_log(path, policy=None, policy_sha=None):
