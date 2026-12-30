@@ -11,7 +11,11 @@ const SCENARIO_LABELS = {
 };
 const TYPE_LABELS = {
   trudge: "Trudge", gnome: "Gnome", robe: "Robe", headman: "Headman",
-  huntsman: "Huntsman", snatcher: "Snatcher", cleanup: "Cleanup Crew", bella: "Clown / Beamer",
+  huntsman: "Huntsman", snatcher: "Snatcher", cleanup: "Cleanup Crew", bella: "Bella", clown: "Clown",
+  animal: "Animal", reaper: "Reaper", rugrat: "Rugrat", spewer: "Spewer", duck: "Apex Predator", tick: "Tick",
+  shadow: "Shadow Child", peeper: "Peeper", elsa: "Elsa", oogly: "Oogly", gambit: "Gambit", heart: "Heart Hugger",
+  mentalist: "Mentalist", banger: "Banger", birthday: "Birthday Boy", bowtie: "Bowtie", hidden: "Hidden",
+  upscream: "Upscream", virus: "Virus", tumbler: "Chef", headgrab: "Headgrab", loom: "Loom",
 };
 const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>';
 const ICON_PLAY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l9 5-9 5z" fill="currentColor"/></svg>';

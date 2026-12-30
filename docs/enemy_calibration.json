@@ -22,7 +22,7 @@
       "p90": 2.0
     }
   },
-  "generated_at": "2026-12-26T12:51:08+02:00",
+  "generated_at": "2026-12-30T04:03:06+02:00",
   "telemetry_files": {
     "entities": {
       "path": "/Users/zeriax/Library/Application Support/metalport/maunopotti3000/entities.jsonl",
@@ -41,8 +41,8 @@
   },
   "map_dumps": 27,
   "enemy_names_observed": 22,
-  "state_machine_coverage_by_instances": 0.941,
-  "state_machine_coverage_by_map_presence": 0.966,
+  "state_machine_coverage_by_instances": 1.0,
+  "state_machine_coverage_by_map_presence": 1.0,
   "mapped_enemy_keys": [
     "animal",
     "banger",
@@ -50,6 +50,7 @@
     "birthday",
     "bowtie",
     "cleanup",
+    "clown",
     "duck",
     "elsa",
     "gambit",
@@ -417,7 +418,7 @@
     {
       "enemy_name": "Bella",
       "mapped_key": "bella",
-      "port_status": "BeamerSM (repo_enemies_extra)",
+      "port_status": "BellaSM (repo_enemies_v15)",
       "state_machine": true,
       "instances": 2,
       "snapshots_non_despawn": 1089,
@@ -462,8 +463,8 @@
     {
       "enemy_name": "Gambit",
       "mapped_key": "gambit",
-      "port_status": "generic conservative profile",
-      "state_machine": false,
+      "port_status": "GambitSM (repo_enemies_v15)",
+      "state_machine": true,
       "instances": 1,
       "snapshots_non_despawn": 1388,
       "map_dump_presence": 0,
@@ -505,8 +506,8 @@
     {
       "enemy_name": "Heart Hugger",
       "mapped_key": "heart",
-      "port_status": "generic conservative profile",
-      "state_machine": false,
+      "port_status": "HeartHuggerSM (repo_enemies_v15)",
+      "state_machine": true,
       "instances": 1,
       "snapshots_non_despawn": 1360,
       "map_dump_presence": 0,
@@ -548,7 +549,7 @@
     {
       "enemy_name": "Oogly",
       "mapped_key": "oogly",
-      "port_status": "OoglySM simplified teleport/dive (repo_enemies_new)",
+      "port_status": "OoglySM (repo_enemies_v15)",
       "state_machine": true,
       "instances": 1,
       "snapshots_non_despawn": 1204,
@@ -722,7 +723,7 @@
     {
       "enemy_name": "Elsa",
       "mapped_key": "elsa",
-      "port_status": "ElsaSM big-form approximation (repo_enemies_new)",
+      "port_status": "ElsaSM (repo_enemies_v15)",
       "state_machine": true,
       "instances": 1,
       "snapshots_non_despawn": 745,
@@ -924,7 +925,7 @@
     },
     {
       "enemy_name": "Clown",
-      "mapped_key": "bella",
+      "mapped_key": "clown",
       "port_status": "BeamerSM (repo_enemies_extra)",
       "state_machine": true,
       "instances": 1,
@@ -1047,8 +1048,8 @@
     {
       "enemy_name": "Birthday Boy",
       "mapped_key": "birthday",
-      "port_status": "generic conservative profile",
-      "state_machine": false,
+      "port_status": "BirthdaySM (repo_enemies_v15)",
+      "state_machine": true,
       "instances": 0,
       "snapshots_non_despawn": 0,
       "map_dump_presence": 2,

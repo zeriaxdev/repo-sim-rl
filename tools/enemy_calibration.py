@@ -36,14 +36,13 @@ DOCS = ROOT / "docs"
 SM_KEYS = {
     "trudge": "TrudgeSM (repo_enemies)", "gnome": "GnomeSM (repo_enemies)",
     "robe": "RobeSM (repo_enemies_extra)", "huntsman": "HunterSM (repo_enemies_extra)",
-    "cleanup": "BombThrowerSM (repo_enemies_extra)", "bella": "BeamerSM (repo_enemies_extra)",
+    "cleanup": "BombThrowerSM (repo_enemies_extra)", "clown": "BeamerSM (repo_enemies_extra)",
     "headman": "HeadmanSM (repo_enemies_extra)", "snatcher": "SnatcherSM (repo_enemies_extra)",
     "animal": "AnimalSM (repo_enemies_new)", "reaper": "RunnerSM (repo_enemies_new)",
     "rugrat": "ValuableThrowerSM (repo_enemies_new)", "spewer": "SlowMouthSM (repo_enemies_new)",
     "duck": "DuckSM (repo_enemies_new)", "tick": "TickSM (repo_enemies_new)",
     "shadow": "ThinManSM (repo_enemies_new)", "peeper": "CeilingEyeSM (repo_enemies_new)",
-    "elsa": "ElsaSM big-form approximation (repo_enemies_new)",
-    "oogly": "OoglySM simplified teleport/dive (repo_enemies_new)",
+    **{k: f"{c.__name__} (repo_enemies_v15)" for k, c in S.RV.SMS.items()},
 }
 
 

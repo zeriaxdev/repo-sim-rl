@@ -236,7 +236,8 @@ def test_new_enemy_sms_engage_in_scenarios():
         def choose(self, f, e, state, env, dist):
             return 0, "go"
     for scen in ("animal", "reaper", "rugrat", "spewer", "apex", "tick",
-                 "shadow_child", "peeper", "elsa", "oogly"):
+                 "shadow_child", "peeper", "elsa", "oogly", "heart", "gambit", "mentalist",
+                 "bangers", "bowtie", "upscream", "chef", "headgrab", "loom", "clown"):
         engaged = False
         for seed in range(4):
             r = S.run_episode(seed * 97 + 11, S.SCENARIOS[scen], Go(), use_veto=False, max_t=90.0)
@@ -549,6 +550,181 @@ def test_v14_keeps_older_policies():
     for x in np.random.default_rng(0).normal(size=(200, S.N_FEATURES)):
         a, b = old._probs(x, mask)[1], new._probs(x, mask)[1]
         assert a.argmax() == b.argmax() and a[5:].max() == 0.0 and b[5:].min() > 0.0
+
+
+class Arena:
+    """An empty floor with one enemy at the origin, looking at the player."""
+    def __init__(self, key, px, pz=0.0, seed=1, **ctx):
+        import repo_enemies_v15 as RV
+        self.sm = RV.SMS[key](random.Random(seed)); self.at = [0.0, 0.0]; self.p = [px, pz]
+        self.extra = {"player_visible": True, "on_screen": True, "player_crawl": False, "player_crouch": 0, **ctx}
+        self.t = 0.0; self.dmg = []; self.knocks = []; self.states = []; self.walk = (0.0, 0.0)
+
+    def go(self, tx, tz, sp, dt):
+        d = math.hypot(tx - self.at[0], tz - self.at[1]); k = min(1.0, sp * dt / max(d, 1e-9))
+        self.at = [self.at[0] + (tx - self.at[0]) * k, self.at[1] + (tz - self.at[1]) * k]
+
+    def pull(self, tx, tz, sp, dt):
+        d = math.hypot(tx - self.p[0], tz - self.p[1]); k = min(1.0, sp * dt / max(d, 1e-9))
+        self.p = [self.p[0] + (tx - self.p[0]) * k, self.p[1] + (tz - self.p[1]) * k]
+
+    def run(self, sec, dt=0.1, until=None):
+        for _ in range(int(sec / dt)):
+            self.p = [self.p[0] + self.walk[0] * dt, self.p[1] + self.walk[1] * dt]
+            ctx = {"px": self.p[0], "pz": self.p[1], "pos": tuple(self.at), "dist": math.dist(self.p, self.at),
+                   "carrying": True, "facing": 1.0, "hp": 100.0, "move_to": self.go, "crawl_to": self.go,
+                   "move_away": lambda sp, dt: None, "drag": self.pull, "glide": lambda vx, vz, dt: self.go(
+                       self.at[0] + vx, self.at[1] + vz, math.hypot(vx, vz), dt),
+                   "hold": lambda x, z: setattr(self, "p", [x, z]), "here": lambda: tuple(self.at),
+                   "goal": lambda a, b: (self.at[0] - (a + b) / 2, self.at[1]), "goal_near_player": lambda a, b: (self.p[0] + a, self.p[1]),
+                   "leave_goal": lambda: (self.at[0], self.at[1] - 40.0), "dist_to": lambda g: math.dist(g, self.at),
+                   "teleport": lambda x, z: setattr(self, "at", [x, z]), "peers": lambda: [self.sm],
+                   "knock": lambda sec, fx=0.0, fz=0.0, hit=0.0: self.knocks.append((round(self.t, 1), sec, math.hypot(fx, fz), hit)),
+                   "drop_item": lambda: setattr(self, "dropped", True), "explosion": lambda x, z: None, "loot_near": lambda r: False, "damage_loot": lambda f: None, **self.extra}
+            d = self.sm.update(dt, ctx); self.t += dt
+            if d: self.dmg.append((round(self.t, 1), d))
+            if not self.states or self.states[-1] != self.sm.state: self.states.append(self.sm.state)
+            if self.sm.done or (until and self.sm.state == until): break
+        return self
+
+
+def test_v15_every_enemy_has_its_own_code():
+    assert set(S.ENEMIES) - set(S.SM_CLASSES) == {"unknown"}
+    assert S.enemy_key("Clown") == "clown" and S.enemy_key("Bella") == "bella"
+    assert S.enemy_key("Headgrab") == "headgrab" and S.enemy_key("Chef") == "tumbler"
+    # every state a machine can enter exists, and the ones it reacts to are spelled right
+    import re, inspect, repo_enemies_v15 as RV
+    for cls in set(RV.SMS.values()):
+        src = "".join(inspect.getsource(c) for c in cls.__mro__ if c.__module__ == RV.__name__ and c is not RV._SM)
+        named = set(re.findall(r'enter\("(\w+)"\)', src)) | set(re.findall(r'then="(\w+)"', src)) | {cls.AFTER_STUN}
+        if cls.VISION is not None and cls.on_vision is RV._SM.on_vision: named.add(cls.NOTICE)
+        assert all(hasattr(cls, "s_" + n) for n in named), (cls.__name__, named)
+
+
+def test_v15_banger_burns_15_s_then_explodes():
+    a = Arena("banger", 3.0).run(30)
+    assert a.sm.done and [d for _, d in a.dmg] == [30.0]
+    assert 17.0 <= a.dmg[0][0] <= 19.0  # 2 s spawn, sighting, 0.1-1 s delay, 15 s fuse
+    assert Arena("banger", 3.0, player_visible=False).run(30).dmg == []
+
+
+def test_v15_upscream_throws_with_10_impact():
+    a = Arena("upscream", 5.0).run(8, until="Leave")
+    assert a.states[:4] == ["Spawn", "Idle", "PlayerNotice", "GoToPlayer"]
+    assert a.dropped  # the only one of the v15 enemies that forces the grabber open
+    assert a.knocks and a.knocks[0][1:] == (1.5, 18.0, 10.0) and sum(d for _, d in a.dmg) % 2 == 0
+
+
+def test_v15_virus_never_hurts():
+    seen = Arena("virus", 6.0).run(40); unseen = Arena("virus", 6.0, on_screen=False).run(40)
+    assert not seen.dmg and not seen.knocks and "Attack" in seen.states
+    assert "Sneak" in unseen.states and "Sneak" not in seen.states
+
+
+def test_v15_mentalist_slams_through_walls_but_not_past_4_8_m():
+    import repo_enemies_v15 as RV
+    for x, hurt in ((3.5, True), (4.4, False)):
+        a = Arena("mentalist", x, player_visible=False); a.sm.enter("ChargeAttack"); a.run(11)
+        assert ([d for _, d in a.dmg] == [50.0]) == hurt, (x, a.dmg)
+        if hurt: assert 10.0 <= a.dmg[0][0] <= 10.3
+    a = Arena("mentalist", 3.5); a.sm.enter("ChargeAttack"); a.run(8); a.p = [5.0, 0.0]; a.run(4)
+    assert not a.dmg  # pulled free before the slam
+
+
+def test_v15_hidden_carries_you_off_without_damage():
+    a = Arena("hidden", 4.0).run(40)
+    assert not a.dmg and a.sm.done and math.hypot(*a.p) > 25.0
+
+
+def test_v15_gambit_wheel_shares():
+    import collections
+    out = collections.Counter()
+    for s in range(400):
+        a = Arena("gambit", 1.0, seed=s); a.sm.enter("RouletteEffect"); a.run(0.2)
+        out[a.dmg[0][1] if a.dmg else 0.0] += 1
+    assert 0.42 < out[50.0] / 400 < 0.58 and 0.18 < out[-25.0] / 400 < 0.32 and out[99.0] and out[-100.0]
+
+
+def test_v15_headgrab_never_repeats_an_attack():
+    a = Arena("headgrab", 1.0); a.sm.enter("GotoPlayer"); kinds = []
+    for _ in range(300):
+        a.run(0.1)
+        if a.sm.state == "Attack" and a.sm.impulse is False and (not kinds or kinds[-1] != a.sm.kind): kinds.append(a.sm.kind)
+    assert {0, 1, 2} <= set(kinds) and {d for _, d in a.dmg} == {5.0} and any(k[3] == 10.0 for k in a.knocks)
+
+
+def test_v15_chef_flies_over_you_mid_jump():
+    for x, hurt in ((4.0, False), (8.0, True)):  # lands about 8.7 m further on
+        a = Arena("tumbler", x); a.sm.enter("Tumble"); a.run(4)
+        assert bool(a.dmg) == hurt, (x, a.dmg)
+
+
+def test_v15_bowtie_yell_only_pushes_in_front():
+    a = Arena("bowtie", 6.0); a.sm.enter("Yell"); a.run(4)
+    assert len(a.knocks) > 30 and a.knocks[0][1:] == (3.0, 10.0, 5.0) and not a.dmg
+    b = Arena("bowtie", 6.0); b.sm.enter("Yell"); b.run(0.1); b.p = [0.0, 6.0]; n = len(b.knocks); b.run(0.8)
+    assert len(b.knocks) == n  # it turns slowly, so stepping aside works
+
+
+def test_v15_loom_slap_can_be_dodged():
+    a = Arena("loom", 2.0); a.sm.enter("Follow"); a.run(3)
+    assert 100.0 in [d for _, d in a.dmg]
+    b = Arena("loom", 2.0); b.sm.enter("Follow"); b.run(3, until="Slap"); b.p[1] += 1.5; b.run(0.3)
+    assert not b.dmg and b.knocks[-1][3] == 25.0  # only the shock wave
+
+
+def test_v15_birthday_boy_hunts_after_a_balloon():
+    a = Arena("birthday", 9.0).run(60)
+    assert not a.dmg and 2 <= len(a.sm.balloons)
+    a.p = list(a.sm.balloons[0]); a.run(12)
+    assert a.dmg and a.dmg[0][1] == 10.0
+
+
+def test_v15_heart_hugger_pull_takes_about_7_s():
+    for x in (4.0, 8.0):
+        a = Arena("heart", x); a.sm.enter("LureStart"); a.run(20, until="Chomp")
+        assert 5.5 <= a.t <= 9.0, (x, a.t)
+        a.run(1.3); assert a.dmg[0][1] == 30.0
+    assert not Arena("heart", 16.0).run(4).knocks  # out of sight and out of gas range
+
+
+def test_v15_bella_rings_three_times_before_attacking():
+    def path(step_aside):
+        a = Arena("bella", 0.0, 6.0); a.sm.enter("Investigate"); a.sm.goal = (0.0, 30.0)
+        a.run(20, until="BellRing")
+        if step_aside: a.p = [6.0, 0.0]
+        return a.run(14)
+    a = path(False); i = a.states.index("BellRing")
+    assert a.states[i:i + 5] == ["BellRing", "BellRing2", "BellRing3", "AttackTell", "Attack"]
+    assert a.dmg and a.dmg[0][1] == 5.0 and not path(True).dmg
+
+
+def test_v15_elsa_needs_15_s_of_chasing():
+    a = Arena("elsa", 5.0).run(40, until="GoToPlayerBig")
+    assert not a.dmg and a.t >= 15.0 + 4.1
+    a.run(1); assert a.dmg[0][1] == 5.0 and a.knocks[0][3] == 25.0 and a.sm.heavy
+    a.run(12); assert not a.sm.heavy
+
+
+def test_v15_oogly_dives_and_wrestles():
+    a = Arena("oogly", 10.0).run(4, until="WrestlePlayer")
+    assert a.states[-3:] == ["PlayerSpotted", "Dive", "WrestlePlayer"]
+    a.run(7); assert 28.0 <= sum(d for _, d in a.dmg) <= 52.0
+
+
+def test_v15_knocked_player_keeps_loot_and_cannot_act():
+    snaps = []
+    for sd in range(6): S.run_episode(sd, ["bowtie"], Prefer(0), snap_cb=snaps.append)
+    k = [q for q in snaps if q["player"]["option"] == "KNOCKED"]
+    assert k and all(q["player"]["crouching"] and q["loot"]["dropped"] is None for q in k)
+    assert 6.0 < max(q["player"]["speed"] for q in k) <= S.THROW_MAX + 0.1
+
+
+def test_v15_small_hits_leave_a_weak_player_alive():
+    """PlayerHealth.Hurt savingGrace: up to 25 damage cannot kill between 6 and 20 hp."""
+    hp = [p["hp"] for p, _ in play("headgrab", 0, seeds=range(12))]
+    low = [(a, b) for a, b in zip(hp, hp[1:]) if 5 < a <= 20 and b < a]
+    assert low and all(b >= 1 for _, b in low)
 
 
 if __name__ == "__main__":

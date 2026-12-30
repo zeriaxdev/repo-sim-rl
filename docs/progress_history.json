@@ -461,5 +461,22 @@
     "eval_episodes": 30,
     "val_seed_base": 9100,
     "test_seed_base": 500000
+  },
+  {
+    "ts": "2026-12-30T02:07:08",
+    "fetched_at": "2026-12-30T04:07:28+02:00",
+    "version": "v14",
+    "label": "server_v14 snapshot",
+    "run": "server_v14",
+    "protocol": "v14: movement options SNEAK, SPRINT, SLIDE, JUMP, TUMBLE and HIDE (crawl under furniture) from PlayerController, PlayerTumble and the player prefab; real stamina (4 s sprint, 20 s recharge); crawl/hop spots from each map's collider boxes; look-under enemies only look under for a crawling player; Cleanup Crew bomb corrected (3 m blast, no proximity fuse) and walking on near it allowed; warm-start from v13 best; masked PPO + GAE (eval_version 14).",
+    "base": 0.4774,
+    "best": 1.0283,
+    "last": 0.9931,
+    "test": 1.2115,
+    "episodes": 10880,
+    "batches": 170,
+    "eval_episodes": 30,
+    "val_seed_base": 9100,
+    "test_seed_base": 500000
   }
 ]

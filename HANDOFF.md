@@ -324,3 +324,13 @@ Endpoint checks: `/api/status` (worker + eval), `/api/sim` (showcase snapshot), 
 - Older policies load unchanged (missing outputs are padded and never chosen). Training warm-starts from `server_v13_best_47a73f0b.json`; each new option starts as a rarer copy of its nearest old one.
 - EVAL_VERSION 14, run `server_v14`. Scores are not comparable with v13. The bot's C# copy is still v12/five options, so a v14 policy cannot be shadow-logged yet.
 - Not modeled: loot breaking while sprinting or tumbling, the uranium cloud, bomb bounces, sprinting with no enemy near. Plan: `docs/ROADMAP.md`.
+
+
+## Update 2026-12-30 — v15: every enemy runs its own game code
+- **New file `tools/repo_enemies_v15.py`**: 15 state machines from the decompiled scripts. The 12 stand-ins (Gambit, Heart Hugger, Mentalist, Birthday Boy, Bowtie, Banger, Hidden, Upscream, Virus, Chef, Headgrab, Loom), Bella (`EnemyTricycle`; before, it ran the Clown's code) and full ports of Elsa and Oogly. The type `clown` is new and keeps `BeamerSM`.
+- **Player effects**: `knock`, `drag` and `hold` in `run_episode`; a knocked player keeps the loot and cannot choose an action (`option: KNOCKED` in snapshots). `hurt()` applies the game's savingGrace rule (25 or less cannot kill from 6-20 health; Tick excepted).
+- **Older enemies**: roaming points now use each script's `LevelPointGet` range (10-25 m, or 5-15 m) instead of 3-9 m, and leaving goes 30-50 m away. `_BaseSM.enter` resets the stuck timer; before, the Clown stopped roaming the moment it started.
+- **Not modeled**: petting Elsa, grabbing enemies, Virus pop-ups, Gambit's money bag, Headgrab collecting dead players' heads, enemies coming back after they despawn, balloons popped by anything but the player, held loot knocked out of the hand when an enemy hits the loot itself (force 5 or more; needs hands).
+- **APPROX**: when a landing counts as a hard impact, Bella's attack speed, Oogly's dive acceleration, the moments inside an attack animation, gas ball flight, shock wave reach, contact distances.
+- `EVAL_VERSION=15`, run `server_v15`, warm start `data/candidates/server_v14_best_f40b73e9.json` (v14 best after about 24 minutes, validation +1.028, start was +0.757). The option mask is unchanged (`MASK_VERSION` 14).
+- **Next**: 1,000-episode held-out gate for the v15 best, then the C# copy of the v14 options plus the state flags in `V15_COMPONENTS`, logging only.

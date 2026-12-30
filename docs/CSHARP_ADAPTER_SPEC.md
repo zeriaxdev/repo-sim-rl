@@ -25,7 +25,7 @@ Schema: `repo.decision_option_policy.v2`, `feature_schema_version: 2`, `feature_
 
 Enemy aliases/classes:
 - `ENEMY_ALIASES` in `sim_repo.py` (e.g. Snatcher/Pony, Trudge/Slow Walker, etc.).
-- `CLASS_COVER = {headman, huntsman, snatcher, cleanup, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`
+- `CLASS_COVER = {headman, huntsman, snatcher, cleanup, clown, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`
 - `CLASS_LOOKUNDER = {trudge, robe, reaper}`
 - `ENEMIES` spec fields (explosive/ranged/notice/rng/lookunder/drop/cover/slow) are the lab approximations from `docs/ENEMIES.md`; mark prefab-unknown constants APPROX as in Python.
 
@@ -86,7 +86,7 @@ Note: Python computes `features` as `np.float32`; C# `float` should match within
 ## 4. Mechanics mask (`veto`) — exact order
 
 `mask[k] = (veto(k, enemy, state, env, threat_dist) == k)` for options 0..4.
-`threat_dist = hypot(enemy.x-x, enemy.z-z)`. Let `nm = enemy.type`, `spec = ENEMIES[nm]`, `look = nm in CLASS_LOOKUNDER`, `cover_avail = env.cover_available`, `hard_explosive = spec.explosive && threat_dist <= 7.5`, `alerted = enemy.alerted`, `los_now = env.los`. v10 adds 31 enemy profiles (`ENEMIES`, unknown names map to `unknown`, never `headman`) and `avoid_hide` flag (Reaper, Shadow Child, Apex Predator, Elsa, Oogly, Banger, Tumbler, Loom, unknown). `CLASS_COVER = {headman, huntsman, snatcher, cleanup, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`; `CLASS_LOOKUNDER = {trudge, robe, reaper}`.
+`threat_dist = hypot(enemy.x-x, enemy.z-z)`. Let `nm = enemy.type`, `spec = ENEMIES[nm]`, `look = nm in CLASS_LOOKUNDER`, `cover_avail = env.cover_available`, `hard_explosive = spec.explosive && threat_dist <= 7.5`, `alerted = enemy.alerted`, `los_now = env.los`. v10 adds 31 enemy profiles (`ENEMIES`, unknown names map to `unknown`, never `headman`) and `avoid_hide` flag (Reaper, Shadow Child, Apex Predator, Elsa, Oogly, Banger, Tumbler, Loom, unknown). `CLASS_COVER = {headman, huntsman, snatcher, cleanup, clown, bella, rugrat, peeper, heart, mentalist, birthday, headgrab}`; `CLASS_LOOKUNDER = {trudge, robe, reaper}`.
 
 1. **gnome:** if `!carrying && threat_dist <= 2.35`: return 4 if opt==4 else 0. Otherwise return opt if opt in {0,3} else 0.
 2. **look-under (trudge/robe/reaper):** if `look && opt != 3 && (alerted || threat_dist <= max(4.0, spec.rng + 2.0))`: return 3.
@@ -142,7 +142,7 @@ Scan every 0.1 s, decide every 0.35 s, only while the bot is driving and a threa
 | `ext_dist` | Straight line to that point, else to the bot's target point, else 30 m (`extraction_found`) | Same formula |
 | `loot_dist` | Last valuable carried, until regrabbed, stowed, extracted or destroyed | **APPROX** |
 
-Known gaps: real "Bella" is `EnemyTricycle`, but the simulator models that name with the `EnemyBeamer` (Clown) state machine, so its flags are heuristic. Stunned enemies are skipped as in the live bot; the simulator has no stun. Option execution (section 5) is not ported, because nothing executes the candidate.
+Known gaps: since v15 the simulator has separate `clown` (`EnemyBeamer`) and `bella` (`EnemyTricycle`) types and state flags for all enemies (`V15_COMPONENTS` in `tools/feature_parity_fixtures.py`); the C# copy in the bot still maps `EnemyBeamer` to `bella` and uses heuristic flags for the 14 newer components. Stunned enemies are skipped as in the live bot; the simulator has no stun. Option execution (section 5) is not ported, because nothing executes the candidate.
 
 `live_final` is what the bot did that frame: Hide → MOVE_TO_COVER, GnomeThrow → GRAB_THROW, Flee → FLEE, stationary crouch → CROUCH_FREEZE, anything else → CONTINUE. `live_raw`, `live_net_final` and `veto_reason` are set only on frames where the v1 net ran.
 

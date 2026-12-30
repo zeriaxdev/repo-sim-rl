@@ -272,7 +272,13 @@ SM_COMPONENTS = {
     "BeamerSM": "EnemyBeamer", "HeadmanSM": "Enemy", "SnatcherSM": "EnemySnatcher",
     "AnimalSM": "EnemyAnimal", "RunnerSM": "EnemyRunner", "ValuableThrowerSM": "EnemyValuableThrower",
     "SlowMouthSM": "EnemySlowMouth", "DuckSM": "EnemyDuck", "TickSM": "EnemyTick",
-    "ThinManSM": "EnemyThinMan", "CeilingEyeSM": "EnemyCeilingEye", "OoglySM": "EnemyOogly",
+    "ThinManSM": "EnemyThinMan", "CeilingEyeSM": "EnemyCeilingEye",
+}
+V15_COMPONENTS = {
+    "banger": "EnemyBang", "upscream": "EnemyUpscream", "virus": "EnemyVirus", "mentalist": "EnemyFloater",
+    "hidden": "EnemyHidden", "gambit": "EnemySpinny", "headgrab": "EnemyHeadGrabber", "tumbler": "EnemyTumbler",
+    "bowtie": "EnemyBowtie", "loom": "EnemyShadow", "birthday": "EnemyBirthdayBoy", "heart": "EnemyHeartHugger",
+    "bella": "EnemyTricycle", "elsa": "EnemyElsa", "oogly": "EnemyOogly",
 }
 
 
@@ -291,6 +297,12 @@ def state_flag_sets():
                 v = ast.literal_eval(node.value.comparators[0])
                 flags[node.targets[0].attr] = sorted([v] if isinstance(v, str) else v)
             out[SM_COMPONENTS[cls.name]] = flags
+    for key, comp in V15_COMPONENTS.items():
+        sm = S.RV.SMS[key]
+        # Elsa's small states carry a suffix in the game: Notice -> NoticeSmall
+        name = lambda n: n if key != "elsa" or n.endswith(("Big", "Small")) else n + "Small"
+        out[comp] = {"alerted": sorted(map(name, sm.ALERT)), "aiming": sorted(map(name, sm.AIM)),
+                     "investigating": [name("Investigate")] if key not in ("banger", "loom", "heart", "oogly") else []}
     missing = set(SM_COMPONENTS.values()) - set(out)
     if missing:
         raise ValueError(f"no state flags found for {sorted(missing)}")

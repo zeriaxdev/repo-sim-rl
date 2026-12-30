@@ -1,539 +1,371 @@
 {
-  "generated_at": "2026-12-27T22:16:55+02:00",
+  "generated_at": "2026-12-30T04:07:28+02:00",
   "status_ok": true,
-  "status_fetched_at": "2026-12-27T16:45:58+02:00",
-  "status_error": "not fetched in this run; cached status reused",
+  "status_fetched_at": "2026-12-30T04:07:28+02:00",
+  "status_error": null,
   "status": {
     "worker_running": true,
-    "worker_pid": 486579,
+    "worker_pid": 2880517,
     "worker_restarts": 0,
     "showcase_running": true,
-    "showcase_pid": 486581,
+    "showcase_pid": 2880519,
     "showcase_restarts": 0,
-    "server_time": 1798382758.8460574,
-    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v12",
+    "server_time": 1798596448.1632466,
+    "run_dir": "/app/repo-sim-rl/data/rl_runs/server_v14",
     "status": {
-      "updated": "2026-12-27T14:45:37",
-      "run": "/app/repo-sim-rl/data/rl_runs/server_v12",
-      "episodes": 329792,
-      "batches": 5153,
-      "elapsed_s": 72551.5,
-      "eval_version": 12,
+      "updated": "2026-12-30T02:07:08",
+      "run": "/app/repo-sim-rl/data/rl_runs/server_v14",
+      "episodes": 10880,
+      "batches": 170,
+      "elapsed_s": 1819.9,
+      "eval_version": 14,
       "eval_episodes": 30,
-      "init_policy": "/app/repo-sim-rl/data/candidates/server_v12_init.json",
-      "base_eval_mean": 0.3902,
-      "rules_eval_mean": 0.1285,
-      "rl_start_eval_mean": 0.4383,
-      "best_eval_mean": 0.5271,
-      "last_eval_mean": 0.4442,
+      "init_policy": "/app/repo-sim-rl/data/candidates/server_v13_best_47a73f0b.json",
+      "base_eval_mean": 0.4774,
+      "rules_eval_mean": 0.1857,
+      "rl_start_eval_mean": 0.757,
+      "best_eval_mean": 1.0283,
+      "last_eval_mean": 0.9931,
       "eval": {
         "trudge": {
-          "survival": 0.7,
-          "delivered": 0.567,
-          "reward": 0.362,
-          "avg_hp": 70.0,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.886,
+          "avg_hp": 93.4,
           "n": 30
         },
         "robe": {
-          "survival": 0.567,
-          "delivered": 0.567,
-          "reward": 0.167,
-          "avg_hp": 55.5,
+          "survival": 0.767,
+          "delivered": 0.767,
+          "reward": 1.079,
+          "avg_hp": 76.7,
           "n": 30
         },
         "headman": {
-          "survival": 0.4,
-          "delivered": 0.4,
-          "reward": -0.454,
-          "avg_hp": 40.0,
+          "survival": 0.333,
+          "delivered": 0.333,
+          "reward": -0.66,
+          "avg_hp": 28.3,
           "n": 30
         },
         "huntsman": {
-          "survival": 0.3,
-          "delivered": 0.3,
-          "reward": -0.823,
-          "avg_hp": 30.0,
+          "survival": 0.333,
+          "delivered": 0.333,
+          "reward": -0.699,
+          "avg_hp": 33.3,
           "n": 30
         },
         "snatcher": {
-          "survival": 0.733,
-          "delivered": 0.467,
-          "reward": 0.09,
-          "avg_hp": 64.7,
+          "survival": 0.8,
+          "delivered": 0.667,
+          "reward": 0.634,
+          "avg_hp": 52.2,
           "n": 30
         },
         "gnomes": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.789,
-          "avg_hp": 75.7,
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.646,
+          "avg_hp": 84.7,
           "n": 30
         },
         "cleanup": {
-          "survival": 0.667,
-          "delivered": 0.667,
-          "reward": 0.555,
-          "avg_hp": 64.0,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.901,
+          "avg_hp": 96.7,
           "n": 30
         },
         "mixed": {
           "survival": 0.533,
           "delivered": 0.533,
-          "reward": 0.019,
-          "avg_hp": 43.7,
+          "reward": 0.056,
+          "avg_hp": 45.7,
           "n": 30
         },
         "hard_mix": {
-          "survival": 0.033,
-          "delivered": 0.033,
-          "reward": -1.902,
-          "avg_hp": 2.0,
+          "survival": 0.067,
+          "delivered": 0.067,
+          "reward": -1.742,
+          "avg_hp": 6.7,
           "n": 30
         },
         "animal": {
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.377,
+          "avg_hp": 76.8,
+          "n": 30
+        },
+        "reaper": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.791,
+          "avg_hp": 96.0,
+          "n": 30
+        },
+        "rugrat": {
+          "survival": 0.967,
+          "delivered": 0.667,
+          "reward": 0.779,
+          "avg_hp": 65.0,
+          "n": 30
+        },
+        "spewer": {
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.527,
+          "avg_hp": 83.7,
+          "n": 30
+        },
+        "apex": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.736,
+          "avg_hp": 84.2,
+          "n": 30
+        },
+        "tick": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.584,
+          "reward": 1.882,
+          "avg_hp": 91.4,
+          "n": 30
+        },
+        "shadow_child": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.579,
+          "avg_hp": 51.5,
+          "n": 30
+        },
+        "peeper": {
+          "survival": 0.867,
+          "delivered": 0.833,
+          "reward": 1.309,
+          "avg_hp": 84.3,
+          "n": 30
+        },
+        "elsa": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.741,
+          "avg_hp": 88.2,
+          "n": 30
+        },
+        "oogly": {
+          "survival": 0.933,
+          "delivered": 0.933,
+          "reward": 1.642,
+          "avg_hp": 84.5,
+          "n": 30
+        },
+        "hard_mix_v10": {
+          "survival": 0.567,
+          "delivered": 0.4,
+          "reward": -0.389,
+          "avg_hp": 30.2,
+          "n": 30
+        },
+        "actual_map_roster": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.78,
+          "avg_hp": 96.7,
+          "n": 30
+        }
+      },
+      "test_eval_mean": 1.2115,
+      "test_eval": {
+        "trudge": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.806,
+          "avg_hp": 96.7,
+          "n": 30
+        },
+        "robe": {
+          "survival": 0.8,
+          "delivered": 0.8,
+          "reward": 1.187,
+          "avg_hp": 76.7,
+          "n": 30
+        },
+        "headman": {
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.158,
+          "avg_hp": 45.0,
+          "n": 30
+        },
+        "huntsman": {
+          "survival": 0.333,
+          "delivered": 0.333,
+          "reward": -0.688,
+          "avg_hp": 33.3,
+          "n": 30
+        },
+        "snatcher": {
+          "survival": 0.733,
+          "delivered": 0.667,
+          "reward": 0.663,
+          "avg_hp": 61.5,
+          "n": 30
+        },
+        "gnomes": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.755,
+          "avg_hp": 86.1,
+          "n": 30
+        },
+        "cleanup": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.916,
+          "avg_hp": 97.5,
+          "n": 30
+        },
+        "mixed": {
+          "survival": 0.533,
+          "delivered": 0.533,
+          "reward": 0.122,
+          "avg_hp": 53.0,
+          "n": 30
+        },
+        "hard_mix": {
+          "survival": 0.267,
+          "delivered": 0.267,
+          "reward": -0.961,
+          "avg_hp": 24.8,
+          "n": 30
+        },
+        "animal": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.615,
           "avg_hp": 82.8,
           "n": 30
         },
         "reaper": {
           "survival": 1.0,
-          "delivered": 0.7,
-          "reward": 1.118,
-          "avg_hp": 96.3,
-          "n": 30
-        },
-        "rugrat": {
-          "survival": 0.7,
-          "delivered": 0.6,
-          "reward": 0.181,
-          "avg_hp": 56.5,
-          "n": 30
-        },
-        "spewer": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.888,
-          "avg_hp": 95.5,
-          "n": 30
-        },
-        "apex": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": 0.093,
-          "avg_hp": 48.8,
-          "n": 30
-        },
-        "tick": {
-          "survival": 0.833,
-          "delivered": 0.833,
-          "reward": 1.194,
-          "avg_hp": 71.0,
-          "n": 30
-        },
-        "shadow_child": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.667,
-          "avg_hp": 51.7,
-          "n": 30
-        },
-        "peeper": {
-          "survival": 1.0,
-          "delivered": 0.933,
-          "reward": 1.719,
-          "avg_hp": 99.3,
-          "n": 30
-        },
-        "elsa": {
-          "survival": 0.367,
-          "delivered": 0.367,
-          "reward": -0.567,
-          "avg_hp": 36.7,
-          "n": 30
-        },
-        "oogly": {
-          "survival": 0.6,
-          "delivered": 0.6,
-          "reward": 0.249,
-          "avg_hp": 28.3,
-          "n": 30
-        },
-        "hard_mix_v10": {
-          "survival": 0.233,
-          "delivered": 0.2,
-          "reward": -1.249,
-          "avg_hp": 18.3,
-          "n": 30
-        },
-        "actual_map_roster": {
-          "survival": 0.933,
-          "delivered": 0.933,
-          "reward": 1.648,
-          "avg_hp": 93.3,
-          "n": 30
-        }
-      },
-      "test_eval_mean": 0.5573,
-      "test_eval": {
-        "trudge": {
-          "survival": 0.8,
-          "delivered": 0.567,
-          "reward": 0.585,
-          "avg_hp": 80.0,
-          "n": 30
-        },
-        "robe": {
-          "survival": 0.467,
-          "delivered": 0.467,
-          "reward": -0.224,
-          "avg_hp": 46.7,
-          "n": 30
-        },
-        "headman": {
-          "survival": 0.4,
-          "delivered": 0.4,
-          "reward": -0.461,
-          "avg_hp": 40.0,
-          "n": 30
-        },
-        "huntsman": {
-          "survival": 0.367,
-          "delivered": 0.367,
-          "reward": -0.565,
-          "avg_hp": 36.7,
-          "n": 30
-        },
-        "snatcher": {
-          "survival": 0.667,
-          "delivered": 0.5,
-          "reward": 0.113,
-          "avg_hp": 60.5,
-          "n": 30
-        },
-        "gnomes": {
-          "survival": 0.933,
-          "delivered": 0.933,
-          "reward": 1.533,
-          "avg_hp": 71.7,
-          "n": 30
-        },
-        "cleanup": {
-          "survival": 0.467,
-          "delivered": 0.433,
-          "reward": -0.306,
-          "avg_hp": 46.7,
-          "n": 30
-        },
-        "mixed": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": 0.045,
-          "avg_hp": 48.7,
-          "n": 30
-        },
-        "hard_mix": {
-          "survival": 0.2,
-          "delivered": 0.167,
-          "reward": -1.375,
-          "avg_hp": 18.0,
-          "n": 30
-        },
-        "animal": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.587,
-          "avg_hp": 83.7,
-          "n": 30
-        },
-        "reaper": {
-          "survival": 1.0,
-          "delivered": 0.867,
-          "reward": 1.518,
-          "avg_hp": 97.0,
-          "n": 30
-        },
-        "rugrat": {
-          "survival": 0.867,
-          "delivered": 0.733,
-          "reward": 0.759,
-          "avg_hp": 73.0,
-          "n": 30
-        },
-        "spewer": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.896,
-          "avg_hp": 96.5,
-          "n": 30
-        },
-        "apex": {
-          "survival": 0.567,
-          "delivered": 0.567,
-          "reward": 0.215,
-          "avg_hp": 53.7,
-          "n": 30
-        },
-        "tick": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.841,
-          "avg_hp": 86.3,
-          "n": 30
-        },
-        "shadow_child": {
-          "survival": 1.0,
-          "delivered": 1.0,
-          "reward": 1.724,
-          "avg_hp": 61.7,
-          "n": 30
-        },
-        "peeper": {
-          "survival": 1.0,
           "delivered": 0.967,
-          "reward": 1.801,
-          "avg_hp": 96.4,
+          "reward": 1.822,
+          "avg_hp": 98.0,
+          "n": 30
+        },
+        "rugrat": {
+          "survival": 0.967,
+          "delivered": 0.733,
+          "reward": 1.121,
+          "avg_hp": 84.8,
+          "n": 30
+        },
+        "spewer": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.766,
+          "avg_hp": 89.0,
+          "n": 30
+        },
+        "apex": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.903,
+          "avg_hp": 95.0,
+          "n": 30
+        },
+        "tick": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.922,
+          "avg_hp": 100.0,
+          "n": 30
+        },
+        "shadow_child": {
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.757,
+          "avg_hp": 65.0,
+          "n": 30
+        },
+        "peeper": {
+          "survival": 0.967,
+          "delivered": 0.967,
+          "reward": 1.808,
+          "avg_hp": 96.6,
           "n": 30
         },
         "elsa": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": 0.023,
-          "avg_hp": 47.3,
+          "survival": 0.9,
+          "delivered": 0.9,
+          "reward": 1.518,
+          "avg_hp": 79.5,
           "n": 30
         },
         "oogly": {
-          "survival": 0.567,
-          "delivered": 0.567,
-          "reward": 0.085,
-          "avg_hp": 29.2,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.88,
+          "avg_hp": 89.7,
           "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.3,
-          "delivered": 0.3,
-          "reward": -0.999,
-          "avg_hp": 21.3,
+          "survival": 0.767,
+          "delivered": 0.733,
+          "reward": 0.795,
+          "avg_hp": 51.9,
           "n": 30
         },
         "actual_map_roster": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.908,
-          "avg_hp": 98.3,
+          "reward": 1.892,
+          "avg_hp": 94.8,
           "n": 30
         }
       },
       "eval_history": [
         {
-          "batch": 4425,
-          "episodes": 283200,
-          "ts": "2026-12-27T11:55:53",
-          "val": 0.3893,
+          "batch": 25,
+          "episodes": 1600,
+          "ts": "2026-12-30T01:43:48",
+          "val": 0.7211,
           "test": null
         },
         {
-          "batch": 4450,
-          "episodes": 284800,
-          "ts": "2026-12-27T12:01:27",
-          "val": 0.4331,
+          "batch": 50,
+          "episodes": 3200,
+          "ts": "2026-12-30T01:48:23",
+          "val": 0.9288,
           "test": null
         },
         {
-          "batch": 4475,
-          "episodes": 286400,
-          "ts": "2026-12-27T12:06:33",
-          "val": 0.4303,
+          "batch": 75,
+          "episodes": 4800,
+          "ts": "2026-12-30T01:52:16",
+          "val": 0.9743,
           "test": null
         },
         {
-          "batch": 4500,
-          "episodes": 288000,
-          "ts": "2026-12-27T12:11:52",
-          "val": 0.3791,
-          "test": 0.6149
-        },
-        {
-          "batch": 4525,
-          "episodes": 289600,
-          "ts": "2026-12-27T12:18:57",
-          "val": 0.4615,
+          "batch": 100,
+          "episodes": 6400,
+          "ts": "2026-12-30T01:56:08",
+          "val": 0.9876,
           "test": null
         },
         {
-          "batch": 4550,
-          "episodes": 291200,
-          "ts": "2026-12-27T12:24:25",
-          "val": 0.5271,
-          "test": null
+          "batch": 125,
+          "episodes": 8000,
+          "ts": "2026-12-30T01:59:51",
+          "val": 1.0283,
+          "test": 1.2115
         },
         {
-          "batch": 4575,
-          "episodes": 292800,
-          "ts": "2026-12-27T12:29:43",
-          "val": 0.3842,
-          "test": null
-        },
-        {
-          "batch": 4600,
-          "episodes": 294400,
-          "ts": "2026-12-27T12:35:05",
-          "val": 0.4603,
-          "test": null
-        },
-        {
-          "batch": 4625,
-          "episodes": 296000,
-          "ts": "2026-12-27T12:40:35",
-          "val": 0.4806,
-          "test": 0.5946
-        },
-        {
-          "batch": 4650,
-          "episodes": 297600,
-          "ts": "2026-12-27T12:47:44",
-          "val": 0.4333,
-          "test": null
-        },
-        {
-          "batch": 4675,
-          "episodes": 299200,
-          "ts": "2026-12-27T12:52:51",
-          "val": 0.4918,
-          "test": null
-        },
-        {
-          "batch": 4700,
-          "episodes": 300800,
-          "ts": "2026-12-27T12:58:42",
-          "val": 0.3903,
-          "test": null
-        },
-        {
-          "batch": 4725,
-          "episodes": 302400,
-          "ts": "2026-12-27T13:04:11",
-          "val": 0.4478,
-          "test": null
-        },
-        {
-          "batch": 4750,
-          "episodes": 304000,
-          "ts": "2026-12-27T13:09:32",
-          "val": 0.3893,
-          "test": 0.5573
-        },
-        {
-          "batch": 4775,
-          "episodes": 305600,
-          "ts": "2026-12-27T13:16:53",
-          "val": 0.44,
-          "test": null
-        },
-        {
-          "batch": 4800,
-          "episodes": 307200,
-          "ts": "2026-12-27T13:22:56",
-          "val": 0.4655,
-          "test": null
-        },
-        {
-          "batch": 4825,
-          "episodes": 308800,
-          "ts": "2026-12-27T13:28:36",
-          "val": 0.4555,
-          "test": null
-        },
-        {
-          "batch": 4850,
-          "episodes": 310400,
-          "ts": "2026-12-27T13:34:20",
-          "val": 0.416,
-          "test": null
-        },
-        {
-          "batch": 4875,
-          "episodes": 312000,
-          "ts": "2026-12-27T13:39:37",
-          "val": 0.448,
-          "test": 0.538
-        },
-        {
-          "batch": 4900,
-          "episodes": 313600,
-          "ts": "2026-12-27T13:46:48",
-          "val": 0.4086,
-          "test": null
-        },
-        {
-          "batch": 4925,
-          "episodes": 315200,
-          "ts": "2026-12-27T13:52:22",
-          "val": 0.469,
-          "test": null
-        },
-        {
-          "batch": 4950,
-          "episodes": 316800,
-          "ts": "2026-12-27T13:57:46",
-          "val": 0.4669,
-          "test": null
-        },
-        {
-          "batch": 4975,
-          "episodes": 318400,
-          "ts": "2026-12-27T14:03:20",
-          "val": 0.4447,
-          "test": null
-        },
-        {
-          "batch": 5000,
-          "episodes": 320000,
-          "ts": "2026-12-27T14:08:34",
-          "val": 0.4696,
-          "test": 0.5241
-        },
-        {
-          "batch": 5025,
-          "episodes": 321600,
-          "ts": "2026-12-27T14:15:24",
-          "val": 0.4426,
-          "test": null
-        },
-        {
-          "batch": 5050,
-          "episodes": 323200,
-          "ts": "2026-12-27T14:20:34",
-          "val": 0.3879,
-          "test": null
-        },
-        {
-          "batch": 5075,
-          "episodes": 324800,
-          "ts": "2026-12-27T14:26:19",
-          "val": 0.465,
-          "test": null
-        },
-        {
-          "batch": 5100,
-          "episodes": 326400,
-          "ts": "2026-12-27T14:32:23",
-          "val": 0.4499,
-          "test": null
-        },
-        {
-          "batch": 5125,
-          "episodes": 328000,
-          "ts": "2026-12-27T14:38:01",
-          "val": 0.3578,
-          "test": 0.5573
-        },
-        {
-          "batch": 5150,
-          "episodes": 329600,
-          "ts": "2026-12-27T14:45:07",
-          "val": 0.4442,
+          "batch": 150,
+          "episodes": 9600,
+          "ts": "2026-12-30T02:04:45",
+          "val": 0.9931,
           "test": null
         }
       ],
@@ -541,7 +373,7 @@
       "test_seed_base": 500000,
       "test_eval_maps": "eval_maps (5 held-out dumps)",
       "eval_guard_drop": 0.137,
-      "train_reward_ema": 0.4024,
+      "train_reward_ema": 0.9704,
       "scenario_weights": {
         "trudge": 1.0,
         "robe": 1.0,
@@ -567,292 +399,292 @@
       },
       "base_eval": {
         "trudge": {
-          "survival": 0.7,
-          "delivered": 0.567,
-          "reward": 0.362,
-          "avg_hp": 70.0,
+          "survival": 0.733,
+          "delivered": 0.467,
+          "reward": 0.112,
+          "avg_hp": 73.3,
           "n": 30
         },
         "robe": {
           "survival": 0.567,
-          "delivered": 0.567,
-          "reward": 0.167,
-          "avg_hp": 55.5,
+          "delivered": 0.533,
+          "reward": 0.114,
+          "avg_hp": 56.7,
           "n": 30
         },
         "headman": {
-          "survival": 0.367,
-          "delivered": 0.367,
-          "reward": -0.582,
-          "avg_hp": 36.7,
+          "survival": 0.333,
+          "delivered": 0.333,
+          "reward": -0.734,
+          "avg_hp": 30.0,
           "n": 30
         },
         "huntsman": {
-          "survival": 0.367,
-          "delivered": 0.333,
-          "reward": -0.661,
-          "avg_hp": 36.7,
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.439,
+          "avg_hp": 40.0,
           "n": 30
         },
         "snatcher": {
-          "survival": 0.733,
+          "survival": 0.5,
           "delivered": 0.467,
-          "reward": 0.09,
-          "avg_hp": 64.2,
+          "reward": -0.177,
+          "avg_hp": 46.2,
           "n": 30
         },
         "gnomes": {
-          "survival": 0.933,
-          "delivered": 0.933,
-          "reward": 1.519,
-          "avg_hp": 63.0,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.787,
+          "avg_hp": 75.3,
           "n": 30
         },
         "cleanup": {
-          "survival": 0.6,
-          "delivered": 0.6,
-          "reward": 0.287,
-          "avg_hp": 57.3,
+          "survival": 0.5,
+          "delivered": 0.467,
+          "reward": -0.217,
+          "avg_hp": 44.2,
           "n": 30
         },
         "mixed": {
           "survival": 0.5,
           "delivered": 0.5,
-          "reward": -0.115,
-          "avg_hp": 36.3,
+          "reward": -0.112,
+          "avg_hp": 39.7,
           "n": 30
         },
         "hard_mix": {
           "survival": 0.067,
-          "delivered": 0.033,
-          "reward": -1.859,
-          "avg_hp": 5.3,
+          "delivered": 0.067,
+          "reward": -1.775,
+          "avg_hp": 4.7,
           "n": 30
         },
         "animal": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.568,
-          "avg_hp": 81.0,
+          "reward": 1.566,
+          "avg_hp": 81.1,
           "n": 30
         },
         "reaper": {
           "survival": 1.0,
-          "delivered": 0.7,
-          "reward": 1.121,
-          "avg_hp": 96.3,
+          "delivered": 0.5,
+          "reward": 0.558,
+          "avg_hp": 94.7,
           "n": 30
         },
         "rugrat": {
-          "survival": 0.633,
-          "delivered": 0.6,
-          "reward": -0.025,
-          "avg_hp": 49.1,
+          "survival": 0.733,
+          "delivered": 0.733,
+          "reward": 0.396,
+          "avg_hp": 57.3,
           "n": 30
         },
         "spewer": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.888,
-          "avg_hp": 95.5,
+          "reward": 1.88,
+          "avg_hp": 94.0,
           "n": 30
         },
         "apex": {
-          "survival": 0.5,
-          "delivered": 0.5,
-          "reward": -0.024,
-          "avg_hp": 46.0,
+          "survival": 0.6,
+          "delivered": 0.6,
+          "reward": 0.31,
+          "avg_hp": 51.7,
           "n": 30
         },
         "tick": {
-          "survival": 0.833,
-          "delivered": 0.833,
-          "reward": 1.194,
-          "avg_hp": 71.0,
+          "survival": 0.8,
+          "delivered": 0.8,
+          "reward": 1.05,
+          "avg_hp": 65.3,
           "n": 30
         },
         "shadow_child": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.667,
-          "avg_hp": 51.7,
+          "reward": 1.659,
+          "avg_hp": 50.0,
           "n": 30
         },
         "peeper": {
           "survival": 1.0,
           "delivered": 0.933,
-          "reward": 1.724,
+          "reward": 1.725,
           "avg_hp": 99.8,
           "n": 30
         },
         "elsa": {
-          "survival": 0.4,
-          "delivered": 0.4,
-          "reward": -0.447,
-          "avg_hp": 40.0,
+          "survival": 0.5,
+          "delivered": 0.5,
+          "reward": -0.109,
+          "avg_hp": 40.8,
           "n": 30
         },
         "oogly": {
-          "survival": 0.533,
-          "delivered": 0.533,
-          "reward": -0.02,
-          "avg_hp": 20.8,
+          "survival": 1.0,
+          "delivered": 1.0,
+          "reward": 1.839,
+          "avg_hp": 86.4,
           "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.233,
-          "delivered": 0.167,
-          "reward": -1.309,
-          "avg_hp": 15.3,
+          "survival": 0.3,
+          "delivered": 0.267,
+          "reward": -1.055,
+          "avg_hp": 14.9,
           "n": 30
         },
         "actual_map_roster": {
           "survival": 0.933,
           "delivered": 0.933,
-          "reward": 1.649,
+          "reward": 1.648,
           "avg_hp": 93.3,
           "n": 30
         }
       },
       "rules_eval": {
         "trudge": {
-          "survival": 0.633,
+          "survival": 0.667,
           "delivered": 0.4,
-          "reward": -0.165,
-          "avg_hp": 63.3,
+          "reward": -0.128,
+          "avg_hp": 66.7,
           "n": 30
         },
         "robe": {
-          "survival": 0.6,
-          "delivered": 0.567,
-          "reward": 0.196,
-          "avg_hp": 58.8,
+          "survival": 0.567,
+          "delivered": 0.533,
+          "reward": 0.074,
+          "avg_hp": 56.7,
           "n": 30
         },
         "headman": {
           "survival": 0.333,
           "delivered": 0.333,
-          "reward": -0.714,
-          "avg_hp": 33.3,
+          "reward": -0.742,
+          "avg_hp": 28.3,
           "n": 30
         },
         "huntsman": {
-          "survival": 0.4,
-          "delivered": 0.367,
-          "reward": -0.532,
-          "avg_hp": 40.0,
+          "survival": 0.433,
+          "delivered": 0.4,
+          "reward": -0.397,
+          "avg_hp": 43.3,
           "n": 30
         },
         "snatcher": {
-          "survival": 0.633,
+          "survival": 0.467,
           "delivered": 0.467,
-          "reward": -0.025,
-          "avg_hp": 57.0,
+          "reward": -0.202,
+          "avg_hp": 43.8,
           "n": 30
         },
         "gnomes": {
           "survival": 1.0,
           "delivered": 1.0,
-          "reward": 1.8,
-          "avg_hp": 78.0,
+          "reward": 1.815,
+          "avg_hp": 81.0,
           "n": 30
         },
         "cleanup": {
-          "survival": 0.567,
-          "delivered": 0.567,
-          "reward": 0.179,
-          "avg_hp": 56.7,
+          "survival": 0.433,
+          "delivered": 0.433,
+          "reward": -0.381,
+          "avg_hp": 43.3,
           "n": 30
         },
         "mixed": {
           "survival": 0.5,
           "delivered": 0.467,
-          "reward": -0.189,
-          "avg_hp": 41.7,
+          "reward": -0.188,
+          "avg_hp": 42.3,
           "n": 30
         },
         "hard_mix": {
-          "survival": 0.033,
-          "delivered": 0.033,
-          "reward": -1.902,
-          "avg_hp": 2.0,
+          "survival": 0.067,
+          "delivered": 0.067,
+          "reward": -1.773,
+          "avg_hp": 4.7,
           "n": 30
         },
         "animal": {
-          "survival": 0.733,
+          "survival": 0.767,
           "delivered": 0.5,
-          "reward": 0.079,
-          "avg_hp": 53.1,
+          "reward": 0.11,
+          "avg_hp": 51.3,
           "n": 30
         },
         "reaper": {
           "survival": 1.0,
-          "delivered": 0.433,
-          "reward": 0.44,
-          "avg_hp": 99.7,
+          "delivered": 0.4,
+          "reward": 0.283,
+          "avg_hp": 100.0,
           "n": 30
         },
         "rugrat": {
-          "survival": 0.567,
-          "delivered": 0.533,
-          "reward": -0.196,
-          "avg_hp": 45.8,
+          "survival": 0.667,
+          "delivered": 0.633,
+          "reward": 0.181,
+          "avg_hp": 55.8,
           "n": 30
         },
         "spewer": {
           "survival": 1.0,
           "delivered": 0.933,
-          "reward": 1.715,
-          "avg_hp": 94.1,
+          "reward": 1.67,
+          "avg_hp": 92.3,
           "n": 30
         },
         "apex": {
-          "survival": 0.433,
-          "delivered": 0.433,
-          "reward": -0.352,
-          "avg_hp": 41.8,
+          "survival": 0.467,
+          "delivered": 0.467,
+          "reward": -0.219,
+          "avg_hp": 45.3,
           "n": 30
         },
         "tick": {
           "survival": 1.0,
-          "delivered": 0.9,
-          "reward": 1.625,
-          "avg_hp": 99.7,
+          "delivered": 0.967,
+          "reward": 1.79,
+          "avg_hp": 96.4,
           "n": 30
         },
         "shadow_child": {
           "survival": 1.0,
-          "delivered": 0.933,
-          "reward": 1.494,
-          "avg_hp": 55.0,
+          "delivered": 0.967,
+          "reward": 1.569,
+          "avg_hp": 53.3,
           "n": 30
         },
         "peeper": {
-          "survival": 1.0,
-          "delivered": 0.867,
-          "reward": 1.548,
-          "avg_hp": 99.8,
+          "survival": 0.967,
+          "delivered": 0.833,
+          "reward": 1.413,
+          "avg_hp": 96.5,
           "n": 30
         },
         "elsa": {
-          "survival": 0.367,
-          "delivered": 0.367,
-          "reward": -0.634,
-          "avg_hp": 34.0,
+          "survival": 0.4,
+          "delivered": 0.4,
+          "reward": -0.49,
+          "avg_hp": 38.8,
           "n": 30
         },
         "oogly": {
-          "survival": 0.167,
-          "delivered": 0.1,
-          "reward": -1.66,
-          "avg_hp": 11.7,
+          "survival": 1.0,
+          "delivered": 0.167,
+          "reward": -0.52,
+          "avg_hp": 61.6,
           "n": 30
         },
         "hard_mix_v10": {
-          "survival": 0.167,
+          "survival": 0.2,
           "delivered": 0.1,
-          "reward": -1.657,
-          "avg_hp": 10.8,
+          "reward": -1.613,
+          "avg_hp": 13.5,
           "n": 30
         },
         "actual_map_roster": {
@@ -890,7 +722,7 @@
         "actual_map_roster"
       ]
     },
-    "worker_log_tail": "9440 mean_r=+0.325 steps=2584 kl=0.0002 elapsed=68033.3s\nbatch 4840 eps 309760 mean_r=+0.099 steps=2692 kl=0.0034 elapsed=68102.2s\nbatch 4845 eps 310080 mean_r=+0.490 steps=2528 kl=0.0028 elapsed=68154.8s\nbatch 4850 eps 310400 mean_r=+0.282 steps=2439 kl=0.0058 elapsed=68208.9s\nEVAL batch 4850 mean=+0.416 (base +0.390, best +0.527) eps=310400\nbatch 4855 eps 310720 mean_r=+0.013 steps=2623 kl=0.0008 elapsed=68318.8s\nbatch 4860 eps 311040 mean_r=+0.265 steps=2155 kl=0.0071 elapsed=68369.4s\nbatch 4865 eps 311360 mean_r=+0.558 steps=2485 kl=0.0011 elapsed=68425.7s\nbatch 4870 eps 311680 mean_r=+0.130 steps=3136 kl=0.0012 elapsed=68478.9s\nbatch 4875 eps 312000 mean_r=+0.104 steps=2658 kl=0.0039 elapsed=68526.5s\nEVAL batch 4875 mean=+0.448 (base +0.390, best +0.527) eps=312000\nTEST batch 4875 mean=+0.538 (held-out dumps; not used for selection)\nbatch 4880 eps 312320 mean_r=+0.376 steps=2287 kl=0.0006 elapsed=68744.9s\nbatch 4885 eps 312640 mean_r=+0.306 steps=2759 kl=0.0019 elapsed=68801.6s\nbatch 4890 eps 312960 mean_r=+0.676 steps=2326 kl=0.0020 elapsed=68852.0s\nbatch 4895 eps 313280 mean_r=+0.848 steps=2425 kl=0.0043 elapsed=68902.5s\nbatch 4900 eps 313600 mean_r=+0.280 steps=2650 kl=0.0050 elapsed=68953.2s\nEVAL batch 4900 mean=+0.409 (base +0.390, best +0.527) eps=313600\nbatch 4905 eps 313920 mean_r=+0.577 steps=2533 kl=0.0044 elapsed=69074.1s\nbatch 4910 eps 314240 mean_r=+0.285 steps=2426 kl=0.0016 elapsed=69126.2s\nbatch 4915 eps 314560 mean_r=+0.389 steps=2046 kl=0.0021 elapsed=69177.7s\nbatch 4920 eps 314880 mean_r=+0.670 steps=2240 kl=0.0027 elapsed=69230.1s\nbatch 4925 eps 315200 mean_r=+0.597 steps=2809 kl=0.0023 elapsed=69285.3s\nEVAL batch 4925 mean=+0.469 (base +0.390, best +0.527) eps=315200\nbatch 4930 eps 315520 mean_r=+0.229 steps=2220 kl=0.0011 elapsed=69405.9s\nbatch 4935 eps 315840 mean_r=-0.206 steps=2455 kl=0.0043 elapsed=69454.5s\nbatch 4940 eps 316160 mean_r=+0.847 steps=1787 kl=0.0069 elapsed=69511.3s\nbatch 4945 eps 316480 mean_r=+0.674 steps=2295 kl=0.0022 elapsed=69560.7s\nbatch 4950 eps 316800 mean_r=+0.697 steps=2178 kl=0.0061 elapsed=69613.3s\nEVAL batch 4950 mean=+0.467 (base +0.390, best +0.527) eps=316800\nbatch 4955 eps 317120 mean_r=+0.769 steps=2055 kl=0.0000 elapsed=69738.1s\nbatch 4960 eps 317440 mean_r=+0.451 steps=2501 kl=0.0020 elapsed=69788.1s\nbatch 4965 eps 317760 mean_r=+0.335 steps=2179 kl=0.0101 elapsed=69833.4s\nbatch 4970 eps 318080 mean_r=+0.608 steps=2507 kl=0.0014 elapsed=69896.6s\nbatch 4975 eps 318400 mean_r=+0.188 steps=3119 kl=0.0022 elapsed=69946.9s\nEVAL batch 4975 mean=+0.445 (base +0.390, best +0.527) eps=318400\nbatch 4980 eps 318720 mean_r=+0.450 steps=2488 kl=0.0017 elapsed=70074.3s\nbatch 4985 eps 319040 mean_r=+0.325 steps=2338 kl=0.0033 elapsed=70120.5s\nbatch 4990 eps 319360 mean_r=+0.694 steps=1745 kl=0.0101 elapsed=70177.2s\nbatch 4995 eps 319680 mean_r=+0.238 steps=2642 kl=0.0068 elapsed=70221.3s\nbatch 5000 eps 320000 mean_r=+0.643 steps=2424 kl=0.0064 elapsed=70265.8s\nEVAL batch 5000 mean=+0.470 (base +0.390, best +0.527) eps=320000\nTEST batch 5000 mean=+0.524 (held-out dumps; not used for selection)\nbatch 5005 eps 320320 mean_r=+0.788 steps=2391 kl=0.0037 elapsed=70478.8s\nbatch 5010 eps 320640 mean_r=+0.397 steps=1994 kl=0.0031 elapsed=70530.4s\nbatch 5015 eps 320960 mean_r=+0.551 steps=1718 kl=0.0014 elapsed=70581.3s\nbatch 5020 eps 321280 mean_r=+0.278 steps=2376 kl=0.0025 elapsed=70626.4s\nbatch 5025 eps 321600 mean_r=+0.999 steps=1884 kl=0.0011 elapsed=70670.2s\nEVAL batch 5025 mean=+0.443 (base +0.390, best +0.527) eps=321600\nbatch 5030 eps 321920 mean_r=+0.623 steps=2244 kl=0.0013 elapsed=70788.9s\nbatch 5035 eps 322240 mean_r=+0.344 steps=2446 kl=0.0028 elapsed=70835.1s\nbatch 5040 eps 322560 mean_r=+0.574 steps=2249 kl=0.0047 elapsed=70885.5s\nbatch 5045 eps 322880 mean_r=+0.257 steps=2169 kl=0.0009 elapsed=70938.2s\nbatch 5050 eps 323200 mean_r=+0.648 steps=1989 kl=0.0018 elapsed=70985.0s\nROLLBACK batch 5050 eval=+0.388 < best +0.527 - 0.12; reverted to best\nEVAL batch 5050 mean=+0.388 (base +0.390, best +0.527) eps=323200\nbatch 5055 eps 323520 mean_r=+0.303 steps=2222 kl=0.0031 elapsed=71100.7s\nbatch 5060 eps 323840 mean_r=+0.510 steps=2715 kl=0.0035 elapsed=71152.5s\nbatch 5065 eps 324160 mean_r=+0.479 steps=2403 kl=0.0007 elapsed=71210.2s\nbatch 5070 eps 324480 mean_r=+0.495 steps=2447 kl=0.0015 elapsed=71265.1s\nbatch 5075 eps 324800 mean_r=+0.187 steps=2574 kl=0.0013 elapsed=71318.7s\nEVAL batch 5075 mean=+0.465 (base +0.390, best +0.527) eps=324800\nbatch 5080 eps 325120 mean_r=+0.057 steps=2887 kl=0.0016 elapsed=71454.4s\nbatch 5085 eps 325440 mean_r=+0.660 steps=2672 kl=0.0032 elapsed=71513.5s\nbatch 5090 eps 325760 mean_r=+0.185 steps=1966 kl=0.0024 elapsed=71571.4s\nbatch 5095 eps 326080 mean_r=+0.332 steps=2451 kl=0.0017 elapsed=71631.5s\nbatch 5100 eps 326400 mean_r=+0.366 steps=2238 kl=0.0027 elapsed=71682.2s\nEVAL batch 5100 mean=+0.450 (base +0.390, best +0.527) eps=326400\nbatch 5105 eps 326720 mean_r=-0.062 steps=2792 kl=0.0024 elapsed=71816.2s\nbatch 5110 eps 327040 mean_r=+0.540 steps=3233 kl=0.0016 elapsed=71872.4s\nbatch 5115 eps 327360 mean_r=+0.259 steps=2606 kl=0.0019 elapsed=71926.4s\nbatch 5120 eps 327680 mean_r=+0.668 steps=2323 kl=0.0020 elapsed=71979.9s\nbatch 5125 eps 328000 mean_r=+0.486 steps=2349 kl=0.0053 elapsed=72029.5s\nROLLBACK batch 5125 eval=+0.358 < best +0.527 - 0.12; reverted to best\nEVAL batch 5125 mean=+0.358 (base +0.390, best +0.527) eps=328000\nTEST batch 5125 mean=+0.557 (held-out dumps; not used for selection)\nbatch 5130 eps 328320 mean_r=+0.314 steps=2776 kl=0.0017 elapsed=72253.7s\nbatch 5135 eps 328640 mean_r=+0.219 steps=2302 kl=0.0059 elapsed=72305.2s\nbatch 5140 eps 328960 mean_r=+0.543 steps=2493 kl=0.0184 elapsed=72356.6s\nbatch 5145 eps 329280 mean_r=+0.551 steps=2972 kl=0.0012 elapsed=72406.3s\nbatch 5150 eps 329600 mean_r=+0.248 steps=2240 kl=0.0016 elapsed=72459.2s\nEVAL batch 5150 mean=+0.444 (base +0.390, best +0.527) eps=329600\nbatch 5155 eps 329920 mean_r=+0.297 steps=2491 kl=0.0037 elapsed=72570.5s\n",
+    "worker_log_tail": "RL run /app/repo-sim-rl/data/rl_runs/server_v14 real_map=Level - Desert base_eval=+0.477 rules_eval=+0.186 start_eval=+0.757\nbatch 1 eps 64 mean_r=+0.541 steps=1847 kl=0.0015 elapsed=78.8s\nbatch 5 eps 320 mean_r=+0.693 steps=2087 kl=0.0021 elapsed=129.6s\nbatch 10 eps 640 mean_r=+0.736 steps=1829 kl=0.0028 elapsed=187.8s\nbatch 15 eps 960 mean_r=+0.217 steps=2232 kl=0.0046 elapsed=256.1s\nbatch 20 eps 1280 mean_r=+0.480 steps=3077 kl=0.0015 elapsed=309.3s\nbatch 25 eps 1600 mean_r=+0.385 steps=2010 kl=0.0048 elapsed=360.2s\nEVAL batch 25 mean=+0.721 (base +0.477, best +0.757) eps=1600\nbatch 30 eps 1920 mean_r=+0.635 steps=1639 kl=0.0080 elapsed=464.9s\nbatch 35 eps 2240 mean_r=+0.726 steps=2242 kl=0.0094 elapsed=509.6s\nbatch 40 eps 2560 mean_r=+1.019 steps=1872 kl=0.0045 elapsed=554.5s\nbatch 45 eps 2880 mean_r=+0.368 steps=1696 kl=0.0035 elapsed=594.0s\nbatch 50 eps 3200 mean_r=+0.980 steps=1410 kl=0.0021 elapsed=634.9s\nGUARD batch 50 eval=+0.929 skipped as best: scenario survival below BC/Rules floor (tick)\nEVAL batch 50 mean=+0.929 (base +0.477, best +0.757) eps=3200\nbatch 55 eps 3520 mean_r=+0.969 steps=1606 kl=0.0033 elapsed=731.2s\nbatch 60 eps 3840 mean_r=+1.139 steps=1364 kl=0.0031 elapsed=768.0s\nbatch 65 eps 4160 mean_r=+1.223 steps=1374 kl=0.0015 elapsed=803.9s\nbatch 70 eps 4480 mean_r=+0.812 steps=1392 kl=0.0019 elapsed=835.9s\nbatch 75 eps 4800 mean_r=+0.967 steps=1468 kl=0.0038 elapsed=872.3s\nGUARD batch 75 eval=+0.974 skipped as best: scenario survival below BC/Rules floor (tick)\nEVAL batch 75 mean=+0.974 (base +0.477, best +0.757) eps=4800\nbatch 80 eps 5120 mean_r=+0.824 steps=1355 kl=0.0078 elapsed=964.5s\nbatch 85 eps 5440 mean_r=+0.608 steps=1311 kl=0.0051 elapsed=999.9s\nbatch 90 eps 5760 mean_r=+0.692 steps=1517 kl=0.0017 elapsed=1033.3s\nbatch 95 eps 6080 mean_r=+0.704 steps=1343 kl=0.0015 elapsed=1069.4s\nbatch 100 eps 6400 mean_r=+0.996 steps=1307 kl=0.0020 elapsed=1101.6s\nEVAL batch 100 mean=+0.988 (base +0.477, best +0.988) eps=6400\nbatch 105 eps 6720 mean_r=+0.467 steps=1650 kl=0.0056 elapsed=1193.6s\nbatch 110 eps 7040 mean_r=+1.255 steps=1090 kl=0.0058 elapsed=1231.8s\nbatch 115 eps 7360 mean_r=+0.831 steps=1503 kl=0.0027 elapsed=1264.6s\nbatch 120 eps 7680 mean_r=+0.689 steps=985 kl=0.0013 elapsed=1299.4s\nbatch 125 eps 8000 mean_r=+0.742 steps=1885 kl=0.0082 elapsed=1332.1s\nEVAL batch 125 mean=+1.028 (base +0.477, best +1.028) eps=8000\nTEST batch 125 mean=+1.211 (held-out dumps; not used for selection)\nbatch 130 eps 8320 mean_r=+1.025 steps=1228 kl=0.0032 elapsed=1486.8s\nbatch 135 eps 8640 mean_r=+0.905 steps=1472 kl=0.0020 elapsed=1522.9s\nbatch 140 eps 8960 mean_r=+1.163 steps=1141 kl=0.0028 elapsed=1556.2s\nbatch 145 eps 9280 mean_r=+0.962 steps=1575 kl=0.0021 elapsed=1593.8s\nbatch 150 eps 9600 mean_r=+1.158 steps=961 kl=0.0020 elapsed=1625.5s\nEVAL batch 150 mean=+0.993 (base +0.477, best +1.028) eps=9600\nbatch 155 eps 9920 mean_r=+1.161 steps=1251 kl=0.0021 elapsed=1709.7s\nbatch 160 eps 10240 mean_r=+1.301 steps=1678 kl=0.0016 elapsed=1750.4s\nbatch 165 eps 10560 mean_r=+1.005 steps=1683 kl=0.0046 elapsed=1785.8s\nbatch 170 eps 10880 mean_r=+0.685 steps=2151 kl=0.0036 elapsed=1819.8s\n",
     "showcase_log_tail": ""
   },
   "history": [
@@ -1356,6 +1188,23 @@
       "eval_episodes": 30,
       "val_seed_base": 9100,
       "test_seed_base": 500000
+    },
+    {
+      "ts": "2026-12-30T02:07:08",
+      "fetched_at": "2026-12-30T04:07:28+02:00",
+      "version": "v14",
+      "label": "server_v14 snapshot",
+      "run": "server_v14",
+      "protocol": "v14: movement options SNEAK, SPRINT, SLIDE, JUMP, TUMBLE and HIDE (crawl under furniture) from PlayerController, PlayerTumble and the player prefab; real stamina (4 s sprint, 20 s recharge); crawl/hop spots from each map's collider boxes; look-under enemies only look under for a crawling player; Cleanup Crew bomb corrected (3 m blast, no proximity fuse) and walking on near it allowed; warm-start from v13 best; masked PPO + GAE (eval_version 14).",
+      "base": 0.4774,
+      "best": 1.0283,
+      "last": 0.9931,
+      "test": 1.2115,
+      "episodes": 10880,
+      "batches": 170,
+      "eval_episodes": 30,
+      "val_seed_base": 9100,
+      "test_seed_base": 500000
     }
   ],
   "live_bot": {
@@ -1407,6 +1256,26 @@
   },
   "recent_commits": [
     {
+      "hash": "9ce24db",
+      "date": "2026-12-30T03:33:53+02:00",
+      "subject": "docs: roadmap live comparison needs about 5 hours of play"
+    },
+    {
+      "hash": "9c306a2",
+      "date": "2026-12-30T03:33:11+02:00",
+      "subject": "v14: player movement options (sneak, sprint, slide, jump, tumble, hide), real stamina, corrected Cleanup Crew bomb, roadmap; fresh server_v14 run from v13 best"
+    },
+    {
+      "hash": "93d26be",
+      "date": "2026-12-28T02:08:53+02:00",
+      "subject": "v13: enemy values read from the game, blind Huntsman, footstep noise, Trudge/Robe FLEE lock removed; fresh server_v13 run from v12 best"
+    },
+    {
+      "hash": "6396959",
+      "date": "2026-12-27T22:17:23+02:00",
+      "subject": "v12 live adapter parity: candidate fixtures, raw-input shadow replay, shadow-only schema gate"
+    },
+    {
       "hash": "1764036",
       "date": "2026-12-27T16:45:58+02:00",
       "subject": "gate: v12 best e24ec35f passes all numeric checks with stronger margin (reward +0.597, worst survival drop 1.1 pts); refresh experiments data"
@@ -1425,48 +1294,28 @@
       "hash": "7a28f74",
       "date": "2026-12-26T20:24:57+02:00",
       "subject": "server: expose /api/latest_policy for diagnosing current candidate"
-    },
-    {
-      "hash": "a4ed949",
-      "date": "2026-12-26T12:57:23+02:00",
-      "subject": "docs: refresh experiments data for v11 (base +0.386, rules +0.128 baseline)"
-    },
-    {
-      "hash": "54adcc3",
-      "date": "2026-12-26T12:52:35+02:00",
-      "subject": "v11: realism audit fixes (Huntsman 100 dmg, real noise events only, calibrated speeds, Tick 100 cap, recorded dump roster) + honest eval (rules baseline, survival guard, held-out-dump test eval)"
-    },
-    {
-      "hash": "f988d9c",
-      "date": "2026-12-26T12:40:59+02:00",
-      "subject": "gate: v10 candidate 1000-ep held-out pilot (beats BC/Rules on reward+delivery, fails survival-drop on Huntsman/Snatcher + parity/shadow)"
-    },
-    {
-      "hash": "9164967",
-      "date": "2026-12-25T22:38:06+02:00",
-      "subject": "docs: v10 calibration/map/gate reports, C# spec update, 1000-ep held-out gate pilot (fail-closed), refresh experiments data"
     }
   ],
   "environment": [
     {
       "system": "Trudge",
       "source": "EnemySlowWalker + EnemyState*",
-      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+      "fidelity": "State/timer literals 1:1; prefab sight/speed/damage read from the game (v13)"
     },
     {
       "system": "Gnome",
       "source": "EnemyGnome",
-      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+      "fidelity": "State/timer literals 1:1; prefab sight/speed/damage read from the game (v13)"
     },
     {
       "system": "Robe",
       "source": "EnemyRobe",
-      "fidelity": "State/timer literals 1:1; prefab speeds APPROX"
+      "fidelity": "State/timer literals 1:1; prefab sight/speed/damage read from the game (v13)"
     },
     {
       "system": "Headman",
       "source": "EnemyState* + EnemyHeadController",
-      "fidelity": "Transitions/timers 1:1; prefab values APPROX"
+      "fidelity": "Transitions/timers 1:1; prefab sight/speed/damage read from the game (v13)"
     },
     {
       "system": "Huntsman",
@@ -1476,17 +1325,17 @@
     {
       "system": "Snatcher",
       "source": "EnemySnatcher",
-      "fidelity": "Core states + punch/kick/tongue timings; prefab values APPROX"
+      "fidelity": "Core states + punch/kick/tongue timings; prefab sight/speed/damage read from the game (v13)"
     },
     {
       "system": "Cleanup Crew",
       "source": "EnemyBombThrower + exploding head",
-      "fidelity": "Throw/flight/explode timings from code; prefab values APPROX"
+      "fidelity": "Throw/hop/explode timings from code; blast radius 3 m from the prefab (v14); bomb bounces and uranium cloud not modeled"
     },
     {
       "system": "Clown / Beamer",
       "source": "EnemyBeamer",
-      "fidelity": "Laser tell/sweep/recover timings from code; prefab values APPROX"
+      "fidelity": "Laser tell/sweep/recover timings from code; prefab sight/speed/damage read from the game (v13); roaming fixed (v15), now 1.5 m/s as logged"
     },
     {
       "system": "Extraction",
@@ -1534,19 +1383,59 @@
       "fidelity": "Spawn 5 s, 3 s gaze wait, 2 dmg/s while visible <= 20 m, TargetLost 3 s (code literals)"
     },
     {
-      "system": "Elsa (big form)",
+      "system": "Elsa",
       "source": "EnemyElsa",
-      "fidelity": "Big-form chaser APPROX; small passive dog/petting needs a PET action not present in the 5-option policy"
+      "fidelity": "Small harmless form, 15 s of chasing, 4.1 s transform, 10 s big form, look-under: timers 1:1; petting is not modeled (needs hands)"
     },
     {
       "system": "Oogly",
       "source": "EnemyOogly",
-      "fidelity": "Simplified teleport near player / Dive / Wrestle / Stun cycle; timers and damage APPROX"
+      "fidelity": "Ceiling roam, 0.6 s spot, dive, 4-6 s wrestle (4 per 0.5 s), relocation: timers 1:1; dive acceleration APPROX"
     },
     {
-      "system": "Generic roster",
-      "source": "Gambit, Heart Hugger, Birthday Boy, Banger, Mentalist, Bowtie, Hidden, Upscream, Virus, Tumbler, Headgrab, Loom",
-      "fidelity": "Conservative profiles (no unknown->Headman fallback; unknown maps to conservative armed/cover-class profile)"
+      "system": "Bella",
+      "source": "EnemyTricycle",
+      "fidelity": "Rides at 3.5 m/s, three bells when blocked, then a 3 or 5 s attack: timers 1:1; attack speed APPROX"
+    },
+    {
+      "system": "Loom",
+      "source": "EnemyShadow",
+      "fidelity": "Always knows where you are; slap 100 plus shock wave; timers 1:1; shock wave reach APPROX"
+    },
+    {
+      "system": "Mentalist",
+      "source": "EnemyFloater + FloaterAttackLogic",
+      "fidelity": "4 m lift through walls, 10 s later a 50 damage slam; escape past 4.8 m"
+    },
+    {
+      "system": "Heart Hugger",
+      "source": "EnemyHeartHugger",
+      "fidelity": "Regrows elsewhere, gas pull of about 7 s, 4-6 bites of 30; gas ball flight simplified"
+    },
+    {
+      "system": "Birthday Boy",
+      "source": "EnemyBirthdayBoy",
+      "fidelity": "Balloons, 4 m/s hunt, seek and look around; only the player's touch pops a balloon"
+    },
+    {
+      "system": "Gambit",
+      "source": "EnemySpinny",
+      "fidelity": "Pull-in and wheel with the real colour shares; the $5000 money bag is skipped"
+    },
+    {
+      "system": "Bangers",
+      "source": "EnemyBang + EnemyBangDirector",
+      "fidelity": "Group of 3, 15 s fuse, 1.5 m blast of 30, chain explosions"
+    },
+    {
+      "system": "Bowtie, Upscream, Hidden, Virus, Chef, Headgrab",
+      "source": "EnemyBowtie, EnemyUpscream, EnemyHidden, EnemyVirus, EnemyTumbler, EnemyHeadGrabber",
+      "fidelity": "States and timers 1:1; Virus pop-ups and Headgrab's collecting of dead players' heads have no effect in the sim"
+    },
+    {
+      "system": "Knock-downs",
+      "source": "PlayerTumble, HurtCollider",
+      "fidelity": "Forces, times and impact damage from the prefabs; slide length from 119 recorded tumbles; when a landing counts as a hard impact is APPROX"
     },
     {
       "system": "Shared vision / noise",
@@ -1574,6 +1463,11 @@
       "fidelity": "Walk 2.0 m/s, carry 2.0 m/s, sprint 4.9 m/s, crouch stationary; human medians 1.86/1.91/4.96 m/s"
     },
     {
+      "system": "Player movement",
+      "source": "PlayerController, PlayerAvatar, PlayerTumble + player prefab",
+      "fidelity": "Speeds, stamina, slide, jump and tumble values from the game (v14); tumble reach and slide path APPROX; crawl/hop spots from collider boxes"
+    },
+    {
       "system": "Upgrades",
       "source": "ItemUpgradePlayer* (not modeled in sim)",
       "fidelity": "Pending; Dec 23 human telemetry includes pickup data"
@@ -1588,8 +1482,11 @@
     "Live-game trial values come from the old live policy under different conditions and are not comparable with simulator rewards.",
     "v11 fixes realism issues found by audit: Huntsman shot 100 damage (telemetry), removed invented walking noise in favour of real extraction/impact investigate events, telemetry-calibrated speeds, Tick 100 health cap, actual_map_roster at recorded dump positions. Still the same Desert level (no distinct held-out level) and 2D grid approximation; v11 scores are not comparable with v10 or earlier.",
     "v12 changes the safety mask (Snatcher FLEE -> MOVE_TO_COVER when cover is reachable, grounded in Snatcher punch/kick ranges and cover counter-play), warm-starts from the v11 latest candidate, and relaxes the checkpoint survival guard from 1.0 to 1.5 SE (the 1000-episode held-out gate remains the honest promotion check). v12 scores are not comparable with v11.",
+    "v13 replaces guessed enemy values with values read from the installed game and corrects v11, which wrongly removed footstep noise (PlayerAvatar.Footstep: sprint 5 m, walk 1 m). It also lets the policy choose against Trudge and Robe instead of always fleeing. v13 scores are not comparable with v12.",
+    "v14 adds six movement options and real stamina, so a policy now chooses between 11 actions. The live C# bot knows only the first five: a v14 policy cannot even be shadow-logged until its C# copy is updated. Jumping and crawling use map collider boxes on a flat grid, not real height. v14 scores are not comparable with v13.",
+    "v15 replaces the last 12 stand-in enemies, Bella, Elsa and Oogly with ports of the game code, and lets enemies throw or carry the player. Enemies that despawn do not come back during an episode. v15 scores are not comparable with v14.",
     "Honest evaluation: v11 saves Rules baseline alongside BC, best-checkpoint selection has a per-scenario survival guard vs BC/Rules, and periodic test_eval runs on the 5 held-out dumps (not training maps). Validation/test episodes default to 30/scenario on the server; 1000-episode held-out gate pilots remain the promotion criterion.",
-    "Enemy coverage: 17 dedicated state machines cover ~94% of telemetry enemy instances and ~97% of map-dump enemy presence; Gambit, Heart Hugger and Birthday Boy use conservative generic profiles. Small passive Elsa/petting and exact sound propagation are not modeled; prefab speeds/damage remain APPROX where not script literals.",
+    "Enemy coverage: all 31 enemies in the current game build have their own state machine. Unknown names (a future game update) use a careful stand-in. Petting Elsa and grabbing enemies need hands, which the player does not have yet; values marked APPROX in the code are still estimates.",
     "Real-data use: enemy frequency/speeds/health/damage calibrated from local telemetry + 27 dumps (docs/enemy_calibration.md, docs/MAP_AUDIT.md). No live bot policy changes are promoted automatically; the v2 C# adapter is shadow-only and has not been run in the game.",
     "No persistent episode replay store and no per-action probability telemetry are exposed yet; the simulation page shows only the current showcase snapshot.",
     "Browser verification covers desktop and narrow mobile viewports via local preview; physical-device and long soak testing remain pending."

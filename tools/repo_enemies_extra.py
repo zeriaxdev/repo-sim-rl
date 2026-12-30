@@ -115,6 +115,7 @@ class _BaseSM:
         self.impulse = True
         self.timer = 0.0
         self.timer_max = 0.0
+        self.moving_timer = 0.0  # Rigidbody.notMovingTimer = 0 when a state starts to walk
 
     def tick_timers(self, ctx, dt, count_when_static_gt=None):
         pos = ctx["pos"]

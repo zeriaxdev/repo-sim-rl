@@ -24,6 +24,7 @@ import argparse, collections, glob, json, math, os, random
 import repo_enemies as RE
 import repo_enemies_extra as RX
 import repo_enemies_new as RN
+import repo_enemies_v15 as RV
 from pathlib import Path
 import numpy as np
 
@@ -48,7 +49,8 @@ ENEMIES = {
     "snatcher": dict(speed=4.7, notice=9.0,  rng=2.8, dmg=45,  cd=1.8, lookunder=False, drop=True,  crouch_hit=True,  cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="snatcher"),
     "gnome":    dict(speed=1.6, notice=8.0,  rng=1.7, dmg=10,  cd=0.4, lookunder=False, drop=False, crouch_hit=True,  cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gnome"),
     "cleanup":  dict(speed=3.2, notice=11.0, rng=5.0, dmg=75,  cd=2.4, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=True,  ranged=True,  aim=0.5, kind="explosive"),
-    "bella":    dict(speed=2.6, notice=8.0,  rng=2.2, dmg=30,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
+    "clown":    dict(speed=1.5, notice=8.0,  rng=2.2, dmg=30,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
+    "bella":    dict(speed=3.5, notice=8.0,  rng=2.2, dmg=5,   cd=0.25, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman"),
     # --- v10 ported enemies (state machines in repo_enemies_new.py) ---
     # Speeds/timers are script literals where noted; prefab values APPROX and
     # calibrated against telemetry (docs/enemy_calibration.md).
@@ -60,27 +62,31 @@ ENEMIES = {
     "tick":     dict(speed=4.0, notice=7.0,  rng=2.0, dmg=10,  cd=0.9, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
     "shadow":   dict(speed=0.0, notice=20.0, rng=2.2, dmg=50,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=True,  aim=1.0, kind="shadow", avoid_hide=True),
     "peeper":   dict(speed=0.0, notice=20.0, rng=20.0, dmg=2,  cd=1.0, lookunder=False, drop=False, crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=3.0, kind="ranged", avoid_hide=False),
-    "elsa":     dict(speed=2.8, notice=9.0,  rng=2.2, dmg=5,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
-    "oogly":    dict(speed=5.0, notice=20.0, rng=1.8, dmg=4,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
-    # --- remaining roster: safe conservative profiles (generic fallback; not headman) ---
-    "gambit":   dict(speed=1.3, notice=3.0,  rng=2.0, dmg=50,  cd=3.8, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gambit", avoid_hide=False),
-    "heart":    dict(speed=2.0, notice=10.0, rng=6.0, dmg=30,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.4, kind="ranged", avoid_hide=False),
-    "mentalist":dict(speed=2.5, notice=11.0, rng=9.0, dmg=25,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.6, kind="ranged", avoid_hide=False),
-    "banger":   dict(speed=3.0, notice=7.0,  rng=4.5, dmg=30,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=True,  ranged=False, aim=0.5, kind="explosive", avoid_hide=True),
-    "birthday": dict(speed=2.5, notice=8.0,  rng=2.2, dmg=10,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "bowtie":   dict(speed=3.0, notice=8.0,  rng=2.0, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "hidden":   dict(speed=2.5, notice=7.0,  rng=2.0, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "upscream": dict(speed=2.5, notice=7.0,  rng=1.5, dmg=2,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "virus":    dict(speed=2.0, notice=6.0,  rng=1.8, dmg=15,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
-    "tumbler":  dict(speed=3.5, notice=8.0,  rng=2.2, dmg=10,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
-    "headgrab": dict(speed=3.0, notice=8.0,  rng=2.2, dmg=5,  cd=2.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=False),
-    "loom":     dict(speed=0.0, notice=4.0,  rng=2.5, dmg=100,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=True,  explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=True),
+    "elsa":     dict(speed=4.0, notice=9.0,  rng=2.2, dmg=5,  cd=0.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "oogly":    dict(speed=2.1, notice=20.0, rng=1.8, dmg=4,  cd=0.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    # --- v15 roster (state machines in repo_enemies_v15.py). speed = its chase speed.
+    # notice, rng, cover and avoid_hide only shape the option mask, not the enemy. ---
+    "gambit":   dict(speed=4.0, notice=3.0,  rng=2.0, dmg=50,  cd=3.8, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="gambit", avoid_hide=False),
+    "heart":    dict(speed=0.0, notice=10.0, rng=6.0, dmg=30,  cd=0.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.4, kind="ranged", avoid_hide=False),
+    "mentalist":dict(speed=2.0, notice=11.0, rng=9.0, dmg=50,  cd=12.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.6, kind="ranged", avoid_hide=False),
+    "banger":   dict(speed=3.0, notice=7.0,  rng=4.5, dmg=30,  cd=15.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=True,  ranged=False, aim=0.5, kind="explosive", avoid_hide=True),
+    "birthday": dict(speed=4.0, notice=8.0,  rng=2.2, dmg=10,  cd=0.25, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "bowtie":   dict(speed=0.75, notice=8.0,  rng=2.0, dmg=5,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "hidden":   dict(speed=5.0, notice=7.0,  rng=2.0, dmg=0,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "upscream": dict(speed=5.0, notice=7.0,  rng=1.5, dmg=12,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "virus":    dict(speed=2.0, notice=6.0,  rng=1.8, dmg=0,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=False),
+    "tumbler":  dict(speed=1.6, notice=8.0,  rng=2.2, dmg=10,  cd=0.25, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=False, explosive=False, ranged=False, aim=0.0, kind="chaser", avoid_hide=True),
+    "headgrab": dict(speed=6.0, notice=8.0,  rng=2.2, dmg=5,  cd=1.0, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=False),
+    "loom":     dict(speed=1.2, notice=4.0,  rng=2.5, dmg=100,  cd=2.0, lookunder=False, drop=True,  crouch_hit=False, cover=False, slow=True,  explosive=False, ranged=False, aim=0.0, kind="headman", avoid_hide=True),
     # Unknown/unmapped names fail safe: conservative armed/cover-class profile
     # (never silently treated as headman).
     "unknown":  dict(speed=3.0, notice=10.0, rng=6.0, dmg=25,  cd=1.5, lookunder=False, drop=True,  crouch_hit=False, cover=True,  slow=False, explosive=False, ranged=True,  aim=0.5, kind="ranged", avoid_hide=True),
 }
-CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "bella", "rugrat", "peeper",
+CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "clown", "bella", "rugrat", "peeper",
                "heart", "mentalist", "birthday", "headgrab"}
+# SemiFunc.LevelPointGet range of each StateRoam; 10-25 m unless listed. The Headman's
+# EnemyStateRoaming takes any path point of the level.
+ROAM_RANGE = {"robe": (5, 15), "animal": (5, 15), "rugrat": (5, 15), "headman": (0, 60)}
 CLASS_LOOKUNDER = {"trudge", "robe", "reaper"}
 ACTUAL_ROSTER_KEY = "__actual_roster__"  # spawn each dump's recorded enemies at recorded positions
 WALK_SPEED = 2.0        # telemetry human walk median 1.86 m/s (actions.jsonl)
@@ -101,6 +107,7 @@ JUMP_NOISE = 10.0       # PlayerAvatar.Land: heard 10 m away (falls faster than 
 TUMBLE_TIME = 1.0       # PlayerTumble input cooldown before getting up again
 TUMBLE_HIT_SPEED = 4.0  # PlayerTumble: hurts enemies only while faster than this
 TUMBLE_HIT_DAMAGE, TUMBLE_SELF_DAMAGE, TUMBLE_STUN = 15.0, 5.0, 2.0
+THROW_MAX = 10.0        # APPROX cap on the speed an enemy can throw the player
 TUMBLE_REACH = 0.8      # APPROX: 0.3 m hurt box plus both bodies
 # Enemies a tumble stuns (Enemy.Type <= Medium) and their health (EnemyHealth), prefab
 # values. Peeper hangs on the ceiling, out of reach.
@@ -175,7 +182,7 @@ ENEMY_ALIASES = {
     "robe": "robe", "headman": "headman",
     "huntsman": "huntsman", "hunter": "huntsman",
     "cleanup crew": "cleanup", "bomb thrower": "cleanup", "bombthrower": "cleanup",
-    "clown": "bella", "beamer": "bella", "bella": "bella", "tricycle": "bella",
+    "clown": "clown", "beamer": "clown", "bella": "bella", "tricycle": "bella",
     # v10 roster (HUD names + prefab/class names)
     "animal": "animal",
     "reaper": "reaper", "runner": "reaper",
@@ -197,7 +204,7 @@ ENEMY_ALIASES = {
     "upscream": "upscream",
     "virus": "virus",
     "tumbler": "tumbler", "chef": "tumbler",
-    "head grabber": "headgrab", "headgrabber": "headgrab", "head grab": "headgrab",
+    "head grabber": "headgrab", "headgrabber": "headgrab", "head grab": "headgrab", "headgrab": "headgrab",
     "loom": "loom", "enemy - shadow": "loom",
     "enemy - head": "headman",
 }
@@ -997,6 +1004,14 @@ def potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm=60
             + (0.2 if carrying or extraction_active else 0.0))
 
 
+SM_CLASSES = {
+    "trudge": RE.TrudgeSM, "gnome": RE.GnomeSM, "robe": RX.RobeSM, "huntsman": RX.HunterSM,
+    "cleanup": RX.BombThrowerSM, "clown": RX.BeamerSM, "headman": RX.HeadmanSM, "snatcher": RX.SnatcherSM,
+    "animal": RN.AnimalSM, "reaper": RN.RunnerSM, "rugrat": RN.ValuableThrowerSM, "spewer": RN.SlowMouthSM,
+    "duck": RN.DuckSM, "tick": RN.TickSM, "shadow": RN.ThinManSM, "peeper": RN.CeilingEyeSM, **RV.SMS,
+}
+
+
 def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, snap_cb=None):
     m = get_map(map_seed)
     rng = random.Random(map_seed * 131 + 7)
@@ -1023,43 +1038,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     def new_enemy(typ, x, z, d):
         # Per-episode deterministic RNG (was position-seeded => identical every episode).
         era = random.Random(rng.randrange(1 << 30))
-        sm = None
-        if typ == "trudge":
-            sm = RE.TrudgeSM(era)
-        elif typ == "gnome":
-            sm = RE.GnomeSM(era)
-        elif typ == "robe":
-            sm = RX.RobeSM(era)
-        elif typ == "huntsman":
-            sm = RX.HunterSM(era)
-        elif typ == "cleanup":
-            sm = RX.BombThrowerSM(era)
-        elif typ == "bella":
-            sm = RX.BeamerSM(era)
-        elif typ == "headman":
-            sm = RX.HeadmanSM(era)
-        elif typ == "snatcher":
-            sm = RX.SnatcherSM(era)
-        elif typ == "animal":
-            sm = RN.AnimalSM(era)
-        elif typ == "reaper":
-            sm = RN.RunnerSM(era)
-        elif typ == "rugrat":
-            sm = RN.ValuableThrowerSM(era)
-        elif typ == "spewer":
-            sm = RN.SlowMouthSM(era)
-        elif typ == "duck":
-            sm = RN.DuckSM(era)
-        elif typ == "tick":
-            sm = RN.TickSM(era)
-        elif typ == "shadow":
-            sm = RN.ThinManSM(era)
-        elif typ == "peeper":
-            sm = RN.CeilingEyeSM(era)
-        elif typ == "elsa":
-            sm = RN.ElsaSM(era)
-        elif typ == "oogly":
-            sm = RN.OoglySM(era)
+        sm = SM_CLASSES[typ](era) if typ in SM_CLASSES else None
         return {"type": typ, "x": x, "z": z, "alerted": False, "aiming": False,
                 "aim_t": 0.0, "cd": 0.0, "closing": 0.0, "last_d": d,
                 "heading": era.uniform(-math.pi, math.pi), "unseen_t": 5.0, "state_t": 0.0,
@@ -1135,6 +1114,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     busy_opt = 0; busy_until = 0.0  # a slide, jump or tumble cannot be interrupted
     since_sprint = 99.0; move_dir = (0.0, 0.0); act_dir = (0.0, 0.0); tumble_hits = set()
     hide_spot = None; under = False  # under: crawling below furniture
+    knock_until = 0.0; throw = (0.0, 0.0); throw_t = -9.0; impact = 0.0; impact_t = -9.0  # knocked over by an enemy
     can_move = getattr(policy, "mask_version", 0) >= 14
     hold_opt = 0; hold_until = 0.0; cover_target = None; cover_until = 0.0
     cover_dwell_until = 0.0
@@ -1145,6 +1125,34 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     extraction_active = False
     dropped_value = 0.0
     stride = 0.0
+
+    def hurt(dmg, grace=True):
+        """PlayerHealth.Hurt; a negative amount heals."""
+        nonlocal hp
+        saved = grace and dmg <= 25 and 5 < hp <= 20
+        hp = min(100.0, hp - dmg)
+        if saved and hp <= 0: hp = float(rng.randrange(1, 5))
+
+    def knock(sec, fx=0.0, fz=0.0, hit_dmg=0.0):
+        """PlayerTumble forced by an enemy: loot stays in hand. Force / 2 kg = speed;
+        the slide decays like the 119 recorded player tumbles."""
+        nonlocal busy_opt, busy_until, knock_until, throw, throw_t, impact, px, pz
+        busy_opt = 1; busy_until = knock_until = max(knock_until, t + sec)
+        if not under and not m.walkable(px, pz):  # caught in the middle of a jump
+            gx, gz = _nearest_walkable(m.walls, px / CELL, pz / CELL, 4)
+            px, pz = gx * CELL, gz * CELL
+        if fx or fz:
+            left = min(1.0, max(0.0, 1.0 - (t - throw_t - 0.3) / 0.6))
+            vx, vz = throw[0] * left + fx / 2, throw[1] * left + fz / 2
+            k = min(1.0, THROW_MAX / math.hypot(vx, vz))
+            throw = (vx * k, vz * k); throw_t = t; impact = hit_dmg
+
+    def land():
+        """PlayerTumble.ImpactHurtSet: a hard hit after a throw costs health once."""
+        nonlocal impact, impact_t
+        if impact and math.hypot(*throw) > TUMBLE_HIT_SPEED and t - impact_t >= 1.0:
+            hurt(impact); impact_t = t
+        impact = 0.0
 
     def drop_current_loot():
         nonlocal carrying, value, dropped
@@ -1255,13 +1263,50 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             e["heading"] = _wrap(e["heading"] + 0.3 * _wrap(math.atan2(dx, dz) - e["heading"]))
 
     def sm_move(e, tx, tz, sp, step_dt, now_t):
-        nx, nz = enemy_follow(e, e["x"], e["z"], tx, tz, sp, step_dt, now_t)
+        nx, nz = e["x"], e["z"]
+        if not m.walkable(nx, nz):  # crawled under furniture: straight back out
+            gx, gz = _nearest_walkable(m.walls, nx / CELL, nz / CELL, 8)
+            nx, nz = _toward(nx, nz, gx * CELL, gz * CELL, sp * step_dt)
+        else:
+            k = max(1, math.ceil(sp * step_dt / 0.4))  # small steps, or fast enemies jump past corners
+            for _ in range(k): nx, nz = enemy_follow(e, nx, nz, tx, tz, sp, step_dt / k, now_t)
         turn(e, nx - e["x"], nz - e["z"])
         e["x"], e["z"] = nx, nz
 
     def sm_away(e, tx, tz, sp, step_dt, now_t):
         turn(e, tx - e["x"], tz - e["z"])  # APPROX: backs away while facing the player
         e["x"], e["z"] = m.away_step(e["x"], e["z"], tx, tz, sp * step_dt)
+
+    def crawl_to(e, tx, tz, sp, step_dt):
+        if m.los(e["x"], e["z"], tx, tz, low=True):
+            turn(e, tx - e["x"], tz - e["z"])
+            e["x"], e["z"] = _toward(e["x"], e["z"], tx, tz, sp * step_dt)
+
+    def glide(e, vx, vz, step_dt):
+        turn(e, vx, vz)
+        e["x"], e["z"] = m.steer(e["x"], e["z"], e["x"] + vx, e["z"] + vz, math.hypot(vx, vz) * step_dt)
+
+    def ring(cx, cz, r0, r1):
+        """SemiFunc.LevelPointGet: a random free point r0-r1 m away, or None."""
+        for _ in range(24):
+            a = rng.uniform(0, 6.283); r = rng.uniform(r0, r1)
+            gx, gz = cx + math.cos(a) * r, cz + math.sin(a) * r
+            if m.walkable(gx, gz): return (gx, gz)
+        return None
+
+    def leave_goal(e):
+        """LevelPointGetPlayerDistance 30-50 m from the player, else the furthest one found."""
+        far = [g for g in (ring(e["x"], e["z"], 5, 25) for _ in range(6)) if g]
+        return ring(px, pz, 30, 50) or max(far, key=lambda g: math.hypot(g[0] - px, g[1] - pz), default=None)
+
+    def drag(tx, tz, sp, step_dt):
+        nonlocal px, pz
+        px, pz = m.steer(px, pz, tx, tz, min(sp * step_dt, math.hypot(tx - px, tz - pz)))
+
+    def hold(x, z):
+        nonlocal px, pz, knock_until, busy_until, busy_opt
+        px, pz = x, z
+        busy_opt = 1; busy_until = knock_until = max(knock_until, t + 0.3)
 
     def camera(x, z, d, los):
         """(on_screen, culled) per EnemyOnScreen: culled ignores LOS."""
@@ -1374,7 +1419,18 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 drop_current_loot()
             sprint = stamina > 0.05
         # damage / movement for threats handled below; if moving target:
-        if blocked and hide_spot and opt not in (1, HIDE, JUMP):
+        knocked = t < knock_until
+        if knocked:
+            crouch = True; sprint = False
+            v = min(1.0, max(0.0, 1.0 - (t - throw_t - 0.3) / 0.6))
+            for _ in range(3) if v > 0 else ():
+                nx, nz = px + throw[0] * v * dt / 3, pz + throw[1] * v * dt / 3
+                if not m.walkable(nx, nz):
+                    land(); throw = (0.0, 0.0)
+                    break
+                px, pz = nx, nz
+            if impact and t - throw_t >= 0.3: land()
+        elif blocked and hide_spot and opt not in (1, HIDE, JUMP):
             crouch = True; sprint = False
             px, pz = _toward(px, pz, *hide_spot[1], CROUCH_SPEED * dt)
         elif opt == HIDE:
@@ -1407,11 +1463,11 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 if id(e) in tumble_hits or math.hypot(e["x"] - px, e["z"] - pz) > TUMBLE_REACH:
                     continue
                 tumble_hits.add(id(e))
-                # savingGrace (PlayerHealth.Hurt): the self-damage never kills
-                hp = max(1.0, hp - TUMBLE_SELF_DAMAGE) if hp <= 20 else hp - TUMBLE_SELF_DAMAGE
+                hurt(TUMBLE_SELF_DAMAGE)
                 if e["type"] in TUMBLE_HP:
                     e["hp"] = e.get("hp", TUMBLE_HP[e["type"]]) - TUMBLE_HIT_DAMAGE
-                    e["stun_t"] = TUMBLE_STUN
+                    if hasattr(e["sm"], "on_hurt"): e["sm"].on_hurt()
+                    if not getattr(e["sm"], "heavy", False): e["stun_t"] = TUMBLE_STUN
                     if e["hp"] <= 0: enemies.remove(e)
         elif moving_target:
             speed = COVER_CARRY_SPEED if carrying else COVER_SPEED
@@ -1480,7 +1536,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         else:
             since_sprint += dt
             if since_sprint > ENERGY_DELAY: stamina += ENERGY_RECHARGE * dt
-            if crouch and opt not in (SLIDE, TUMBLE):
+            if crouch and not knocked and opt not in (SLIDE, TUMBLE):
                 stamina += (CROUCH_REST_MOVING if speed > 0.3 else CROUCH_REST_STILL) * dt
             stamina = min(1.0, stamina)
         cx, cz = int(round(px / CELL)), int(round(pz / CELL))
@@ -1504,8 +1560,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 # EnemyStateStunned: does nothing, then goes back to roaming.
                 e["stun_t"] -= dt; e["alerted"] = e["aiming"] = e["investigating"] = False; e["state"] = "Stun"
                 if e["stun_t"] <= 0 and e["sm"] is not None:
-                    e["sm"].enter("Stand" if e["type"] == "shadow" else "Idle")
-                    if hasattr(e["sm"], "vision"): e["sm"].vision.reset()
+                    if hasattr(e["sm"], "after_stun"): e["sm"].after_stun()
+                    else: e["sm"].enter("Stand" if e["type"] == "shadow" else "Idle")
+                    if getattr(e["sm"], "vision", None): e["sm"].vision.reset()
                 continue
             los = m.los(e["x"], e["z"], px, pz, low=under)
             e["unseen_t"] = 0.0 if los else e["unseen_t"] + dt
@@ -1513,24 +1570,17 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             if sm is not None:
                 on_screen, culled = camera(e["x"], e["z"], d, los)
                 old_pos = (e["x"], e["z"])
-                def _rand_goal(ex=e["x"], ez=e["z"]):
-                    for _ in range(12):
-                        a = rng.uniform(0, 6.283); r = rng.uniform(3, 9)
-                        gx, gz = ex + math.cos(a) * r, ez + math.sin(a) * r
-                        if m.walkable(gx, gz): return (gx, gz)
-                    return None
+                def _rand_goal(_e=e):
+                    r0, r1 = ROAM_RANGE.get(_e["type"], (10, 25))
+                    return ring(_e["x"], _e["z"], r0, r1) or ring(_e["x"], _e["z"], 0, r1)
                 def _rand_goal_near_player():
                     for _ in range(12):
                         a = rng.uniform(0, 6.283); r = rng.uniform(1.2, 3.5)
                         gx, gz = px + math.cos(a) * r, pz + math.sin(a) * r
                         if m.walkable(gx, gz): return (gx, gz)
                     return (px, pz)
-                def _rand_far_goal(_px=px, _pz=pz):
-                    for _ in range(24):
-                        a = rng.uniform(0, 6.283); r = rng.uniform(22, 38)
-                        gx, gz = _px + math.cos(a) * r, _pz + math.sin(a) * r
-                        if m.walkable(gx, gz): return (gx, gz)
-                    return _rand_goal_near_player()
+                def _rand_far_goal(_e=e):
+                    return leave_goal(_e) or _rand_goal_near_player()
                 def _drop_item():
                     drop_current_loot()
                 def _teleport(tx, tz, _e=e):
@@ -1553,15 +1603,25 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                        "pickup_loot": pickup_loot, "throw_loot": throw_loot,
                        "damage_loot": damage_loot, "loot_near": loot_near,
                        "teleport": _teleport, "explosion": explosion_at}
+                if hasattr(sm, "after_stun"):  # v15 enemies
+                    ctx.update(hp=hp, knock=knock, drag=drag, hold=hold,
+                               goal=lambda r0, r1, _e=e: ring(_e["x"], _e["z"], r0, r1),
+                               goal_near_player=lambda r0, r1: ring(px, pz, r0, r1),
+                               leave_goal=lambda _e=e: leave_goal(_e),
+                               here=lambda _e=e: (_e["x"], _e["z"]),
+                               peers=lambda _e=e: [o["sm"] for o in enemies if o["type"] == _e["type"]],
+                               crawl_to=lambda tx, tz, sp, step_dt, _e=e: crawl_to(_e, tx, tz, sp, step_dt),
+                               glide=lambda vx, vz, step_dt, _e=e: glide(_e, vx, vz, step_dt))
                 dmg_sm = sm.update(dt, ctx)
-                if dmg_sm > 0:
-                    hp -= dmg_sm
+                if dmg_sm:
+                    hurt(dmg_sm, grace=e["type"] != "tick")  # Tick's bites are logged without it
                     e["cd"] = 1.0
                 e["alerted"] = bool(getattr(sm, "alerted", False))
                 e["aiming"] = bool(getattr(sm, "aiming", False))
                 e["state_t"] = e["state_t"] + dt if sm.state == e["state"] else 0.0
                 e["state"] = sm.state
-                if e["alerted"] and los and (e["x"], e["z"]) == old_pos:
+                if getattr(sm, "yaw", None) is not None: e["heading"] = sm.yaw
+                elif e["alerted"] and los and (e["x"], e["z"]) == old_pos:
                     turn(e, px - e["x"], pz - e["z"])
                 e["investigating"] = bool(getattr(sm, "investigating", False))
                 if getattr(sm, "done", False):
@@ -1625,7 +1685,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "t": round(t, 2), "map_seed": map_seed, "scenario": scenario,
                 "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
                            "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint), "crawling": under,
-                           "stamina": round(stamina, 2), "option": OPTIONS[opt], "speed": round(speed, 2)},
+                           "stamina": round(stamina, 2), "option": "KNOCKED" if knocked else OPTIONS[opt], "speed": round(speed, 2)},
                 "loot": {"carried_value": round(value, 1),
                          "dropped": ({"x": round(dropped["x"], 2), "z": round(dropped["z"], 2),
                                       "value": round(dropped["value"], 1)} if dropped else None)},
@@ -1680,7 +1740,7 @@ SCENARIOS = {
     "headman": ["headman"],
     "huntsman": ["huntsman"],
     "snatcher": ["snatcher"],
-    "gnomes": ["gnome", "gnome", "gnome"],
+    "gnomes": ["gnome"] * 4,  # one spawn is four gnomes
     "cleanup": ["cleanup"],
     "mixed": ["headman", "gnome", "gnome"],
     "hard_mix": ["trudge", "huntsman", "snatcher", "gnome", "gnome"],
@@ -1696,6 +1756,12 @@ SCENARIOS = {
     "elsa": ["elsa"],
     "oogly": ["oogly"],
     "hard_mix_v10": ["reaper", "spewer", "rugrat", "tick", "duck", "gnome"],
+    # v15: the rest of the roster (Banger spawns in threes)
+    "birthday": ["birthday"], "heart": ["heart"], "gambit": ["gambit"], "mentalist": ["mentalist"],
+    "bangers": ["banger"] * 3, "bowtie": ["bowtie"], "hidden": ["hidden"], "upscream": ["upscream"],
+    "virus": ["virus"], "chef": ["tumbler"], "headgrab": ["headgrab"], "loom": ["loom"],
+    "bella": ["bella"], "clown": ["clown"],
+    "hard_mix_v15": ["loom", "mentalist", "birthday", "bowtie", "bella"],
     "actual_map_roster": [ACTUAL_ROSTER_KEY],
 }
 _REAL, _REAL_META = load_latest_real_map()

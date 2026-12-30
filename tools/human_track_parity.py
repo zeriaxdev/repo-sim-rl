@@ -35,13 +35,13 @@ DEFAULT_POLICY = ROOT / "data" / "candidates"
 
 NAME_TO_TYPE = {
     "trudge": "trudge", "robe": "robe", "headman": "headman", "huntsman": "huntsman",
-    "snatcher": "snatcher", "cleanup crew": "cleanup", "bella": "bella", "clown": "bella",
+    "snatcher": "snatcher", "cleanup crew": "cleanup", "bella": "bella", "clown": "clown",
 }
 TYPE_TO_SCENARIO = {
     "trudge": "trudge", "robe": "robe", "headman": "headman", "huntsman": "huntsman",
     "snatcher": "snatcher", "cleanup": "cleanup", "gnome": "gnomes",
 }
-PORTED = set(TYPE_TO_SCENARIO) | {"bella"}
+PORTED = set(TYPE_TO_SCENARIO) | {"bella", "clown"}
 
 
 def parse_ts(s):

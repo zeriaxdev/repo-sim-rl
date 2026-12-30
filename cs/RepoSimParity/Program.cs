@@ -12,7 +12,7 @@ namespace RepoSimParity
     static class Program
     {
         static readonly string[] Options = { "CONTINUE", "CROUCH_FREEZE", "MOVE_TO_COVER", "FLEE", "GRAB_THROW" };
-        static readonly HashSet<string> CoverClass = new() { "headman", "huntsman", "snatcher", "cleanup", "bella",
+        static readonly HashSet<string> CoverClass = new() { "headman", "huntsman", "snatcher", "cleanup", "clown", "bella",
             "rugrat", "peeper", "heart", "mentalist", "birthday", "headgrab" };
         static readonly HashSet<string> LookUnderClass = new() { "trudge", "robe", "reaper" };
         static readonly HashSet<string> AvoidHide = new() { "reaper", "shadow", "duck", "elsa", "oogly", "banger", "tumbler", "loom", "unknown" };
@@ -26,7 +26,8 @@ namespace RepoSimParity
             ["snatcher"] = (4.7, 9.0, 2.8, false, false),
             ["gnome"] = (1.6, 8.0, 1.7, false, false),
             ["cleanup"] = (3.2, 11.0, 5.0, false, true),
-            ["bella"] = (2.6, 8.0, 2.2, false, false),
+            ["clown"] = (1.5, 8.0, 2.2, false, false),
+            ["bella"] = (3.5, 8.0, 2.2, false, false),
             ["animal"] = (5.0, 8.0, 2.2, false, false),
             ["reaper"] = (3.0, 8.0, 2.0, true, false),
             ["rugrat"] = (2.8, 9.0, 5.0, false, false),

@@ -132,14 +132,15 @@ def damage_table():
         "peeper": "2/s after 3 s wait (EnemyCeilingEye literal)",
         "trudge": "100 mace / 32 look-under (APPROX from docs)",
         "cleanup": "80 explosion / 45 melee (APPROX)",
-        "bella": "35 laser/melee (APPROX)",
+        "clown": "30 laser / 10 melee (prefab)",
+        "bella": "5 per 0.25 s while attacking (prefab)",
         "robe": "35 attack / 32 look-under (APPROX)",
         "snatcher": "45 front punch (APPROX)",
         "spewer": "8 puke (APPROX; HurtCollider value not in scripts)",
         "rugrat": "15 throw / 8 melee (APPROX)",
         "duck": "15 contact (APPROX)",
-        "elsa": "20 contact (APPROX, big form)",
-        "oogly": "25 wrestle (APPROX)",
+        "elsa": "5 per 0.5 s + 25 impact (prefab, big form)",
+        "oogly": "4 per 0.5 s (prefab)",
     }
     lines = ["| Enemy | Telemetry player_damaged (named events) | Simulator | Verdict |", "|---|---|---|---|"]
     for key, simv in sim.items():

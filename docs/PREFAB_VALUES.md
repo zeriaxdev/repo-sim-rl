@@ -47,5 +47,26 @@ Also read by hand on 2026-12-28 (same build):
 Player, read by hand on 2026-12-30 (`Controller` in level0): walk 2, sprint 5, crouch 1 m/s; energy 40, sprint drain 10/s, slide costs 5; JumpForce 17, CustomGravity 30, mass 2; standing height 1.7 m, crouched 0.43 m.
 Tumble hurt box: 15 damage and 2 s stun for enemies up to Medium weight (`Enemy.Type`), 5 damage to the player. Explosion hurt sphere: 1.5 m times the explosion size (Cleanup Crew: 2).
 
+Read by hand on 2026-12-30 for the v15 enemies (same build):
+
+| Hit | damage / cooldown s | throw force | knocked over s | impact damage |
+|---|---|---|---|---|
+| Upscream scream (`AttackImpulse`, script) | 0 | 45 (18 sideways, 27 up) | 1.5 | 10 |
+| Bowtie yell (box 2.74 x 8 m) | 0 / 0.1 | 10 | 3 | 5 |
+| Head Grabber dropkick / swipe | 5 / 999 | 10 / none | 1.5 / none | 10 / none |
+| Heart Hugger bite | 30 / 0.25 | 0 | 1 | 4 |
+| Birthday Boy | 10 / 0.25 | push only | none | none |
+| Bella | 5 / 0.25 | 25 | 2 | none |
+| Elsa big / look-under | 5 / 0.5 | 30 / 15 | 1 | 25 |
+| Oogly | 4 / 0.5 | 0 | 1 | none |
+| Loom slap / shock wave | 100 / 0 | none / push | none / 2 | none / 25 |
+| Mentalist slam | none | lift | held | 50 |
+
+Groups: a Banger spawn is 3, a Gnome spawn is 4. Body mass: most enemies 3 kg, Bella, Oogly and Heart Hugger 2, Loom 10; the player 2.
+Banger explosion: 30 damage within 1.5 m, 15 s fuse. Gambit wheel by angle: red 180 (50 damage), green 90 (+25 health), yellow 45 ($5000 bag), white 23 (full health), black 22 (down to 1 health).
+Names on screen: `EnemyTumbler` is "Chef", `EnemyHeadGrabber` is "Headgrab", `EnemyShadow` is "Loom", `EnemyTricycle` is "Bella", `EnemyBeamer` is "Clown".
+
+Checked against recorded games (moving speed, median): Bella 3.45 logged / 3.5 agent, Gambit 1.29 / 1.30, Elsa 1.00 / 1.00, Oogly 2.08 / 2.10, Clown 1.50 / 1.47; Heart Hugger stands still 97% of the time in both.
+
 Open conflict: the Headman Hurt Box says 10 damage, but the only logged Headman hit (2026-12-22) was 50. The simulator keeps 50 until more hits are logged.
 Agent speed is a ceiling, not a measured speed: Headman Chase is 6 here but 3.9-4.3 m/s in telemetry, so the simulator keeps the measured value.
