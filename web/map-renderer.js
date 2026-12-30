@@ -1,25 +1,18 @@
-// Map renderer for RepoSim. World coordinates are metres on the real NavMesh
-// dump; X and Z always share one uniform scale so geometry is not distorted.
-// Inaccessible space is background; walkable NavMesh cells form the floor
-// footprint. Camera can rotate 90 degrees while preserving world coordinates.
-
+// Draws the live map. World coordinates are metres on the real NavMesh dump; X and Z
+// share one scale. The feed carries every simulation step, and the renderer plays them
+// back about 0.3 s late at an even pace, so motion stays smooth at any speed.
 import { labelType } from "./labels.js";
 
-export const COLORS = {
-  bg: "#0f131a", panel: "#161b24", floor: "#2a3343", obstacle: "#1a212c",
-  text: "#edf0f4", muted: "#a0abba", agent: "#5fd6a0", loot: "#f2c14e",
-  enemy: "#b7c0cd", bad: "#ff7466", stun: "#86b6ff",
+const C = {
+  void: "#1b1613", wall: "#5d4737", floor: "#cba873", shade: "rgba(74,44,20,0.32)",
+  ink: "#2a1f18", cream: "#f7ecd9", loot: "#ffd23f", bad: "#d8402c", badSoft: "#ff8a75",
+  stun: "#4f6fd0", stunSoft: "#a9bdff", good: "#8be28b", enemy: "#4a3a33",
 };
-const FONT = "Geist, -apple-system, sans-serif";
-const FX_MS = 1500;  // wall clock, so a hit stays readable at 16x speed
-
-function enemyColor(e) {
-  return e.stun > 0 ? COLORS.stun : e.alerted ? COLORS.bad : COLORS.enemy;
-}
-
-function hexToRgb(hex) {
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(",");
-}
+const FONT = "Barlow, -apple-system, sans-serif";
+const DISPLAY = "Teko, Barlow, sans-serif";
+const FX_MS = 1500;      // wall clock, so a hit stays readable at 16x speed
+const LAG = 0.3;         // seconds of buffer
+const BLIND = new Set(["huntsman"]);  // no EnemyVision in the prefab: hears only
 
 // Exported for unit tests: one scale factor is used for both axes.
 export function computeUniformTransform(bounds, cw, ch, pad = 14) {
@@ -117,665 +110,470 @@ export function computeWalkableGeometry(walls, size, cell) {
 
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-function niceStep(minPx, scale) {
-  const steps = [0.5, 1, 2, 5, 10, 20, 50, 100];
-  for (const s of steps) if (s * scale >= minPx) return s;
-  return steps[steps.length - 1];
+/** Smooth closed outlines of the floor: staircase cells become straight or curved walls. */
+export function floorOutline(geom) {
+  const { n, cell: c, blocked } = geom;
+  const free = (x, z) => x >= 0 && z >= 0 && x < n && z < n && !blocked[z * n + x];
+  const next = new Map();  // directed edges, floor always on the same side
+  const add = (ax, az, bx, bz) => {
+    const k = az * (n + 1) + ax;
+    if (!next.has(k)) next.set(k, []);
+    next.get(k).push([bx, bz]);
+  };
+  for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
+    if (!free(x, z)) continue;
+    if (!free(x, z - 1)) add(x, z, x + 1, z);
+    if (!free(x + 1, z)) add(x + 1, z, x + 1, z + 1);
+    if (!free(x, z + 1)) add(x + 1, z + 1, x, z + 1);
+    if (!free(x - 1, z)) add(x, z + 1, x, z);
+  }
+  const loops = [];
+  for (const [k, outs] of next) {
+    while (outs.length) {
+      let x = k % (n + 1), z = Math.floor(k / (n + 1));
+      let pts = [];
+      for (;;) {
+        const to = (next.get(z * (n + 1) + x) || []).pop();
+        if (!to) break;
+        pts.push([((x + to[0]) / 2) * c, ((z + to[1]) / 2) * c]);
+        [x, z] = to;
+      }
+      for (let pass = 0; pass < (pts.length > 12 ? 2 : 0); pass++) {
+        pts = pts.map((p, i) => {
+          const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length];
+          return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4];
+        });
+      }
+      if (pts.length > 2) loops.push(pts);
+    }
+  }
+  return loops;
 }
 
-function polygon(ctx, x, y, r, n, rot = 0) {
-  ctx.beginPath();
-  for (let i = 0; i < n; i++) {
-    const a = rot + (i * Math.PI * 2) / n;
-    const px = x + Math.cos(a) * r;
-    const py = y + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-}
-
-function drawEnemyShape(ctx, type, x, y, r) {
-  switch (type) {
-    case "gnome": ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, Math.PI * 2); break;
-    case "robe": polygon(ctx, x, y, r * 1.08, 4, Math.PI / 4); break;
-    case "headman": polygon(ctx, x, y, r * 0.95, 4, 0); break;
-    case "huntsman": polygon(ctx, x, y, r * 1.15, 3, -Math.PI / 2); break;
-    case "snatcher": polygon(ctx, x, y, r * 1.08, 6, 0); break;
-    case "cleanup": polygon(ctx, x, y, r * 1.15, 3, Math.PI / 2); break;
-    case "bella": polygon(ctx, x, y, r * 1.1, 4, 0); break;
-    default: polygon(ctx, x, y, r, 8, Math.PI / 8);
-  }
-}
+const turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export class MapRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.dpr = 1;
-    this.cw = 1;
-    this.ch = 1;
-    this.zoom = 1;
-    this.panX = 0;
-    this.panY = 0;
-    this.follow = false;
-    this.rotate90 = false;
+    this.dpr = 1; this.cw = 1; this.ch = 1;
+    this.zoom = 1; this.panX = 0; this.panY = 0;
+    this.follow = false; this.rotate90 = false;
     this.base = { scale: 1, ox: 0, oz: 0 };
-    this.boundsKey = "";
-    this.geomKey = "";
-    this.geom = null;
+    this.boundsKey = ""; this.geomKey = ""; this.geom = null;
     this.transform = { scale: 1, ox: 0, oz: 0 };
-    this.fx = [];
-    this.shown = new Map();
-    this.lastDraw = 0;
-    this.calm = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    this.frames = []; this.fx = [];
+    this.lastT = -1; this.playT = null; this.rate = 1; this.heardAt = 0; this.drawnAt = 0;
+    this.face = 0; this.walked = 0; this.camera = null;
+    this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  // ---------- playback ----------
+  feed(sim) {
+    if (!sim || !sim.player) return;
+    const now = performance.now();
+    if (sim.episode !== this.episode || sim.t < this.lastT - 0.01) {
+      this.episode = sim.episode; this.startedAt = now;
+      this.frames = []; this.fx = []; this.lastT = -1; this.playT = null; this.camera = null;
+      this.rate = Number(sim.speed) || 1;
+    }
+    const before = this.lastT;
+    const p = sim.player;
+    const steps = sim.frames || [[sim.t, p.x, p.z, sim.enemies.map((e) => [e.id, e.x, e.z, e.heading])]];
+    for (const f of steps) if (f[0] > this.lastT) { this.frames.push(f); this.lastT = f[0]; }
+    if (this.lastT > before) {
+      const gap = (now - this.heardAt) / 1000;
+      if (before >= 0 && gap < 1) this.rate += ((this.lastT - before) / gap - this.rate) * 0.15;
+      this.heardAt = now;
+    }
+    if (this.frames.length > 900) this.frames.splice(0, 300);
   }
 
   addFx(e) {
-    this.fx.push({ ...e, born: performance.now() });
+    this.fx.push({ ...e, born: null });
     if (this.fx.length > 60) this.fx.shift();
   }
 
-  /** The feed arrives about nine times a second; glide between frames. */
-  smooth(sim, episode) {
-    const now = performance.now();
-    const k = 1 - Math.exp(-Math.min(200, now - this.lastDraw) / 80);
-    this.lastDraw = now;
-    if (episode !== this.shownEpisode) { this.shown.clear(); this.shownEpisode = episode; }
-    const glide = (key, p) => {
-      const s = this.shown.get(key);
-      const jump = !s || this.calm || Math.hypot(p.x - s.x, p.z - s.z) > 4;
-      const at = jump ? { x: p.x, z: p.z } : { x: s.x + (p.x - s.x) * k, z: s.z + (p.z - s.z) * k };
-      this.shown.set(key, at);
-      return { ...p, ...at };
-    };
+  /** Positions at the playback clock, between two recorded steps. */
+  play(sim, dt, now) {
+    const fr = this.frames;
+    if (!fr.length) return sim;
+    if (this.playT === null) this.playT = fr[0][0];
+    const target = Math.min(this.lastT, this.lastT + this.rate * ((now - this.heardAt) / 1000 - LAG));
+    let t = this.playT + this.rate * dt;
+    t += (target - t) * Math.min(1, dt * 3);
+    this.playT = Math.min(this.lastT, Math.max(this.playT, t));
+    let i = fr.length - 1;
+    while (i > 0 && fr[i][0] > this.playT) i--;
+    const a = fr[i], b = fr[Math.min(i + 1, fr.length - 1)];
+    const k = b[0] > a[0] ? Math.min(1, (this.playT - a[0]) / (b[0] - a[0])) : 0;
+    const mix = (ax, az, bx, bz) => Math.hypot(bx - ax, bz - az) > 3 ? [ax, az] : [ax + (bx - ax) * k, az + (bz - az) * k];
+    const [x, z] = mix(a[1], a[2], b[1], b[2]);
+    const back = fr[Math.max(0, i - 2)];
+    const dx = b[1] - back[1], dz = b[2] - back[2];
+    if (Math.hypot(dx, dz) > 0.08) this.face = turn(this.face, Math.atan2(dx, dz), 1 - Math.exp(-dt * 12));
+    if (this.lastPos) this.walked += Math.min(1, Math.hypot(x - this.lastPos[0], z - this.lastPos[1]));
+    this.lastPos = [x, z];
+    const from = new Map(a[3].map((e) => [e[0], e])), to = new Map(b[3].map((e) => [e[0], e]));
     return {
-      ...sim, player: glide("player", sim.player),
-      enemies: (sim.enemies || []).map((e, i) => glide(`${i}${e.type}`, e)),
+      ...sim, player: { ...sim.player, x, z },
+      enemies: (sim.enemies || []).map((e) => {
+        const p = from.get(e.id), q = to.get(e.id);
+        if (!p || !q) return e;
+        const [ex, ez] = mix(p[1], p[2], q[1], q[2]);
+        return { ...e, x: ex, z: ez, heading: turn(p[3], q[3], k) };
+      }),
     };
   }
 
+  // ---------- camera ----------
   resize() {
     const rect = this.canvas.getBoundingClientRect();
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
     this.cw = Math.max(1, Math.round(rect.width));
     this.ch = Math.max(1, Math.round(rect.height));
     const pw = Math.round(this.cw * this.dpr), ph = Math.round(this.ch * this.dpr);
-    if (this.canvas.width !== pw || this.canvas.height !== ph) {
-      this.canvas.width = pw;
-      this.canvas.height = ph;
-    }
+    if (this.canvas.width !== pw || this.canvas.height !== ph) { this.canvas.width = pw; this.canvas.height = ph; }
+  }
+
+  /** Room the HUD needs on each side of the map. */
+  insets() {
+    return this.cw > 980 ? { l: 48, r: 316, t: 84, b: 176 } : { l: 18, r: 18, t: 22, b: 66 };
   }
 
   geometry(sim, mapInfo) {
     const cell = (sim && sim.cell) || (mapInfo && mapInfo.cell) || 0.5;
     const size = (sim && sim.size) || (mapInfo && mapInfo.size) || 0;
     const walls = (sim && sim.walls) || (mapInfo && mapInfo.walls) || [];
-    const first = walls.length ? walls[0].join(",") : "";
-    const last = walls.length ? walls[walls.length - 1].join(",") : "";
-    const key = [size, cell, walls.length, first, last,
+    const key = [size, cell, walls.length, String(walls[0]), String(walls[walls.length - 1]),
       (sim && sim.map_source) || (mapInfo && mapInfo.source) || ""].join("|");
     if (key !== this.geomKey || !this.geom) {
       this.geomKey = key;
       this.geom = computeWalkableGeometry(walls, size, cell);
       this.boundsKey = "";
+      this.floor = new Path2D();
+      if (this.geom.freeCount) {
+        for (const loop of floorOutline(this.geom)) {
+          const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+          this.floor.moveTo(...mid(loop[loop.length - 1], loop[0]));
+          loop.forEach((p, i) => this.floor.quadraticCurveTo(...p, ...mid(p, loop[(i + 1) % loop.length])));
+          this.floor.closePath();
+        }
+      }
     }
     return this.geom;
   }
 
-  bounds(sim, mapInfo) {
+  viewPoint(x, z) { return this.rotate90 ? { u: z, v: x } : { u: x, v: z }; }
+  fromView(u, v) { return this.rotate90 ? { x: v, z: u } : { x: u, z: v }; }
+
+  layout(sim, mapInfo, dt = 0) {
     const geom = this.geometry(sim, mapInfo);
-    const b = geom.bounds || { xmin: 0, zmin: 0, xmax: 10, zmax: 10 };
-    const m = 1.1;
-    return { xmin: b.xmin - m, zmin: b.zmin - m, xmax: b.xmax + m, zmax: b.zmax + m };
-  }
-
-  viewPoint(x, z) {
-    return this.rotate90 ? { u: z, v: x } : { u: x, v: z };
-  }
-
-  fromView(u, v) {
-    return this.rotate90 ? { x: v, z: u } : { x: u, z: v };
-  }
-
-  viewBounds(b) {
-    return this.rotate90
-      ? { xmin: b.zmin, zmin: b.xmin, xmax: b.zmax, zmax: b.xmax }
-      : b;
-  }
-
-  layout(sim, mapInfo) {
-    const b = this.bounds(sim, mapInfo);
-    const vb = this.viewBounds(b);
-    const key = [b.xmin, b.zmin, b.xmax, b.zmax, this.rotate90 ? 1 : 0, this.cw, this.ch].join("|");
+    const g = geom.bounds || { xmin: 0, zmin: 0, xmax: 10, zmax: 10 };
+    const b = { xmin: g.xmin - 0.6, zmin: g.zmin - 0.6, xmax: g.xmax + 0.6, zmax: g.zmax + 0.6 };
+    const vb = this.rotate90 ? { xmin: b.zmin, zmin: b.xmin, xmax: b.zmax, zmax: b.xmax } : b;
+    const key = [b.xmin, b.zmin, b.xmax, b.zmax, this.rotate90, this.cw, this.ch].join("|");
     if (key !== this.boundsKey) {
       this.boundsKey = key;
-      this.base = computeUniformTransform(vb, this.cw, this.ch, this.cw > 700 ? 44 : 22);
+      const m = this.insets();
+      const base = computeUniformTransform(vb, Math.max(80, this.cw - m.l - m.r), Math.max(80, this.ch - m.t - m.b), 0);
+      this.base = { scale: base.scale, ox: base.ox + m.l, oz: base.oz + m.t };
     }
     const scale = this.base.scale * this.zoom;
-    let ox = this.base.ox + this.panX;
-    let oz = this.base.oz + this.panY;
+    let ox = this.base.ox + this.panX, oz = this.base.oz + this.panY;
     if (this.follow && sim && sim.player) {
-      const pv = this.viewPoint(sim.player.x, sim.player.z);
-      ox = this.cw / 2 - pv.u * scale;
-      oz = this.ch / 2 - pv.v * scale;
+      const pv = this.viewPoint(sim.player.x, sim.player.z), m = this.insets();
+      const k = this.camera && !this.calm ? 1 - Math.exp(-dt * 6) : 1;
+      const c = this.camera || pv;
+      this.camera = { u: c.u + (pv.u - c.u) * k, v: c.v + (pv.v - c.v) * k };
+      ox = (this.cw + m.l - m.r) / 2 - this.camera.u * scale;
+      oz = (this.ch + m.t - m.b) / 2 - this.camera.v * scale;
     }
-    this.transform = {
-      scale, ox, oz,
-      bounds: b, viewBounds: vb,
-      geom: this.geometry(sim, mapInfo),
-    };
-    return this.transform;
+    this.transform = { scale, ox, oz };
   }
 
   toScreen(x, z) {
-    const t = this.transform;
-    const p = this.viewPoint(x, z);
+    const t = this.transform, p = this.viewPoint(x, z);
     return [t.ox + p.u * t.scale, t.oz + p.v * t.scale];
   }
 
   screenToWorld(sx, sy) {
     const t = this.transform;
-    if (!t.scale) return null;
-    const u = (sx - t.ox) / t.scale;
-    const v = (sy - t.oz) / t.scale;
-    return this.fromView(u, v);
+    return t.scale ? this.fromView((sx - t.ox) / t.scale, (sy - t.oz) / t.scale) : null;
   }
 
-  screenRect(x0, z0, x1, z1) {
-    const [ax, ay] = this.toScreen(x0, z0);
-    const [bx, by] = this.toScreen(x1, z1);
-    return {
-      x: Math.min(ax, bx), y: Math.min(ay, by),
-      w: Math.abs(bx - ax), h: Math.abs(by - ay),
-    };
+  /** Angle on screen of a world heading (0 = +z). */
+  screenAngle(h) {
+    return this.rotate90 ? Math.atan2(Math.sin(h), Math.cos(h)) : Math.atan2(Math.cos(h), Math.sin(h));
   }
 
-  snapPx(v) {
-    return Math.round(v * this.dpr) / this.dpr;
-  }
-
-  fillRectSnapped(x, y, w, h) {
-    const x0 = this.snapPx(x), y0 = this.snapPx(y);
-    const x1 = this.snapPx(x + w), y1 = this.snapPx(y + h);
-    if (x1 > x0 && y1 > y0) this.ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
-  }
-
-  fit() {
-    this.zoom = 1;
-    this.panX = 0;
-    this.panY = 0;
-    this.follow = false;
-  }
-
-  setFollow(on) {
-    this.follow = !!on;
-    if (this.follow) this.zoom = Math.max(this.zoom, 2.0);
-  }
-
-  setRotation(on) {
-    this.rotate90 = !!on;
-    this.panX = 0;
-    this.panY = 0;
-    this.boundsKey = "";
-  }
+  fit() { this.zoom = 1; this.panX = 0; this.panY = 0; this.follow = false; }
+  setFollow(on) { this.follow = !!on; this.camera = null; if (this.follow) this.zoom = Math.max(this.zoom, 2); }
+  setRotation(on) { this.rotate90 = !!on; this.panX = 0; this.panY = 0; this.camera = null; this.boundsKey = ""; }
 
   zoomAt(sx, sy, factor) {
     const nextZoom = clamp(this.zoom * factor, 0.5, 16);
-    if (this.follow) {
-      this.zoom = nextZoom;
-      return;
-    }
+    if (this.follow) { this.zoom = nextZoom; return; }
     const w = this.screenToWorld(sx, sy);
     if (!w) return;
-    const p = this.viewPoint(w.x, w.z);
-    const nextScale = this.base.scale * nextZoom;
+    const p = this.viewPoint(w.x, w.z), nextScale = this.base.scale * nextZoom;
     this.zoom = nextZoom;
     this.panX = sx - p.u * nextScale - this.base.ox;
     this.panY = sy - p.v * nextScale - this.base.oz;
   }
 
-  panBy(dx, dy) {
-    if (this.follow) return;
-    this.panX += dx;
-    this.panY += dy;
-  }
+  panBy(dx, dy) { if (!this.follow) { this.panX += dx; this.panY += dy; } }
 
-  pick(sx, sy, sim, mapInfo) {
+  pick(sx, sy) {
+    const sim = this.view;
     if (!sim) return null;
-    let best = null;
-    let bestD = 16;
-    const consider = (dist, sel) => {
-      if (dist < bestD) { bestD = dist; best = sel; }
+    let best = null, bestD = 24;
+    const consider = (p, sel) => {
+      const [x, y] = this.toScreen(p.x, p.z), d = Math.hypot(x - sx, y - sy);
+      if (d < bestD) { bestD = d; best = sel; }
     };
-    const enemies = Array.isArray(sim.enemies) ? sim.enemies : [];
-    enemies.forEach((e, i) => {
-      const [x, y] = this.toScreen(e.x, e.z);
-      consider(Math.hypot(x - sx, y - sy), { kind: "enemy", idx: i });
-    });
-    if (sim.player) {
-      const [x, y] = this.toScreen(sim.player.x, sim.player.z);
-      consider(Math.hypot(x - sx, y - sy) - 1, { kind: "agent" });
-    }
-    const ext = sim.extraction || (mapInfo && mapInfo.extraction);
-    if (ext) {
-      const [x, y] = this.toScreen(ext[0], ext[1]);
-      consider(Math.hypot(x - sx, y - sy), { kind: "extraction" });
-    }
+    for (const e of sim.enemies || []) consider(e, { kind: "enemy", id: e.id });
+    if (sim.player) consider(sim.player, { kind: "agent" });
+    if (sim.extraction) consider({ x: sim.extraction[0], z: sim.extraction[1] }, { kind: "extraction" });
     return best;
   }
 
+  // ---------- drawing ----------
   draw(sim, mapInfo, opts, selected) {
-    if (sim && sim.player) sim = this.smooth(sim, sim.episode);
+    const now = performance.now(), dt = Math.min(0.1, (now - this.drawnAt) / 1000);
+    this.drawnAt = now;
     this.resize();
-    const ctx = this.ctx;
-    const { cw, ch, dpr } = this;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = COLORS.bg;
+    if (sim && sim.player) sim = this.play(sim, dt, now);
+    this.view = sim;
+    this.layout(sim, mapInfo, dt);
+    const { ctx, dpr, cw, ch } = this, { scale, ox, oz } = this.transform;
+    const screen = () => ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    screen();
+    ctx.fillStyle = C.void;
     ctx.fillRect(0, 0, cw, ch);
-
-    this.layout(sim, mapInfo);
-    const t = this.transform;
-    const geom = t.geom;
-    const scale = t.scale;
-
-    // Walkable NavMesh footprint (merged horizontal runs of free cells).
-    if (geom && geom.runs.length) {
-      ctx.fillStyle = COLORS.floor;
-      for (const r of geom.runs) {
-        const sr = this.screenRect(r[0], r[1], r[2], r[3]);
-        this.fillRectSnapped(sr.x, sr.y, sr.w, sr.h);
-      }
-      if (opts.navmesh && geom.n) {
-        const vb = this.viewBounds(geom.bounds);
-        ctx.save();
-        ctx.beginPath();
-        for (const r of geom.runs) {
-          const sr = this.screenRect(r[0], r[1], r[2], r[3]);
-          const x0 = this.snapPx(sr.x), y0 = this.snapPx(sr.y);
-          const x1 = this.snapPx(sr.x + sr.w), y1 = this.snapPx(sr.y + sr.h);
-          if (x1 > x0 && y1 > y0) ctx.rect(x0, y0, x1 - x0, y1 - y0);
-        }
-        ctx.clip();
-        ctx.strokeStyle = "rgba(200,215,225,0.18)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let u = vb.xmin; u <= vb.xmax + 1e-6; u += geom.cell) {
-          const px = Math.round(t.ox + u * scale) + 0.5;
-          const y0 = t.oz + vb.zmin * scale;
-          const y1 = t.oz + vb.zmax * scale;
-          ctx.moveTo(px, y0); ctx.lineTo(px, y1);
-        }
-        for (let v = vb.zmin; v <= vb.zmax + 1e-6; v += geom.cell) {
-          const py = Math.round(t.oz + v * scale) + 0.5;
-          const x0 = t.ox + vb.xmin * scale;
-          const x1 = t.ox + vb.xmax * scale;
-          ctx.moveTo(x0, py); ctx.lineTo(x1, py);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
-      // Wall strips along the navigable footprint edge.
-      if (opts.walls && geom.wallRuns && geom.wallRuns.length) {
-        ctx.fillStyle = COLORS.obstacle;
-        for (const w of geom.wallRuns) {
-          const sr = this.screenRect(w[0], w[1], w[2], w[3]);
-          this.fillRectSnapped(sr.x, sr.y, sr.w, sr.h);
-        }
-      }
-      // Thin navigable-boundary outline (actual free-cell edges).
-      if (geom.boundarySegments && geom.boundarySegments.length) {
-        ctx.strokeStyle = "rgba(160,176,200,0.42)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (const seg of geom.boundarySegments) {
-          const [x1, y1] = this.toScreen(seg[0], seg[1]);
-          const [x2, y2] = this.toScreen(seg[2], seg[3]);
-          ctx.moveTo(this.snapPx(x1), this.snapPx(y1));
-          ctx.lineTo(this.snapPx(x2), this.snapPx(y2));
-        }
-        ctx.stroke();
-      }
+    if (this.geom && this.geom.freeCount) this.drawFloor(ctx, opts, scale, ox, oz, dpr);
+    screen();
+    if (!sim || !sim.player) return;
+    const enemies = sim.enemies || [], taken = [];
+    if (opts.extraction && sim.extraction) this.drawPad(ctx, sim, scale);
+    if (opts.trail) this.drawTrail(ctx, sim, scale);
+    if (opts.cones) for (const e of enemies) if (!(e.stun > 0) && !BLIND.has(e.type)) this.drawCone(ctx, e, sim.player, scale);
+    const dropped = sim.loot && sim.loot.dropped;
+    // Everything still lying around, bigger when worth more; the one being fetched stands out.
+    for (const [x, z, v] of sim.floor_loot || []) {
+      const target = dropped && !sim.player.carrying && Math.hypot(dropped.x - x, dropped.z - z) < 0.2;
+      if (!target) this.drawLoot(ctx, ...this.toScreen(x, z), clamp((0.1 + v / 25000) * scale, 3, 9), 0.75);
     }
+    if (dropped) this.drawLoot(ctx, ...this.toScreen(dropped.x, dropped.z), clamp(0.3 * scale, 6, 14));
 
-    // Optional subtle world grid, aligned to view coordinates.
-    if (opts.grid) {
-      const step = niceStep(34, scale);
-      const vu0 = (0 - t.ox) / scale, vu1 = (cw - t.ox) / scale;
-      const vv0 = (0 - t.oz) / scale, vv1 = (ch - t.oz) / scale;
-      ctx.strokeStyle = "rgba(223,227,230,0.035)";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      for (let u = Math.floor(vu0 / step) * step; u <= vu1; u += step) {
-        const px = Math.round(t.ox + u * scale) + 0.5;
-        ctx.moveTo(px, 0); ctx.lineTo(px, ch);
-      }
-      for (let v = Math.floor(vv0 / step) * step; v <= vv1; v += step) {
-        const py = Math.round(t.oz + v * scale) + 0.5;
-        ctx.moveTo(0, py); ctx.lineTo(cw, py);
-      }
-      ctx.stroke();
-    }
-
-    const enemies = (sim && Array.isArray(sim.enemies)) ? sim.enemies : [];
-    const markers = [];
-    let extLabel = null;
-
-    // Vision cones: EnemyVision distance ~10 m, facing dot 0.4 / 0.6 crouch.
-    if (opts.cones && sim && sim.player) {
-      const dotThr = sim.player.crouching ? 0.6 : 0.4;
-      const half = Math.acos(clamp(dotThr, -1, 1));
-      const radius = 10.0 * scale;
-      for (let i = 0; i < enemies.length; i++) {
-        const e = enemies[i];
-        if (e.stun > 0) continue;
-        const [ex, ey] = this.toScreen(e.x, e.z);
-        const heading = Number.isFinite(e.heading) ? e.heading : 0;
-        const dx = Math.sin(heading), dz = Math.cos(heading);
-        const du = this.rotate90 ? dz : dx;
-        const dv = this.rotate90 ? dx : dz;
-        const center = Math.atan2(dv, du);
-        const isSel = selected && selected.kind === "enemy" && selected.idx === i;
-        const rgb = hexToRgb(enemyColor(e));
-        ctx.beginPath();
-        ctx.moveTo(ex, ey);
-        ctx.arc(ex, ey, radius, center - half, center + half);
-        ctx.closePath();
-        ctx.fillStyle = `rgba(${rgb},${isSel ? 0.15 : 0.055})`;
-        ctx.fill();
-        ctx.strokeStyle = `rgba(${rgb},${isSel ? 0.6 : 0.26})`;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-    }
-
-    // Trail
-    if (opts.trail && sim && Array.isArray(sim.trail) && sim.trail.length > 1) {
-      ctx.beginPath();
-      sim.trail.forEach((p, i) => {
-        const [x, y] = this.toScreen(p[0], p[1]);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = "rgba(95,214,160,0.45)";
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Extraction point
-    const ext = sim && sim.extraction ? sim.extraction : (mapInfo && mapInfo.extraction);
-    if (opts.extraction && ext) {
-      const [x, y] = this.toScreen(ext[0], ext[1]);
-      const sel = selected && selected.kind === "extraction";
-      const active = sim && sim.extraction_state && !/idle/i.test(String(sim.extraction_state));
-      const s = active ? 11 : 9;
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = active ? "rgba(242,193,78,0.55)" : "rgba(242,193,78,0.3)";
-      ctx.strokeStyle = sel ? "#fff0e0" : COLORS.loot;
-      ctx.lineWidth = sel ? 2 : 1.5;
-      ctx.fillRect(-s / 2, -s / 2, s, s);
-      ctx.strokeRect(-s / 2, -s / 2, s, s);
-      ctx.restore();
-      extLabel = {
-        x, y,
-        text: active
-          ? `Extraction · ${sim.extraction_state} ${Number(sim.extraction_t || 0).toFixed(1)}s`
-          : "Extraction",
-        selected: sel,
-      };
-      markers.push({ x0: x - 12, x1: x + 12, y0: y - 12, y1: y + 12 });
-    }
-
-    const selectedIdx = selected && selected.kind === "enemy" ? selected.idx : -1;
-
-    // Enemy shapes
-    for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
+    for (const e of enemies) {
       const [x, y] = this.toScreen(e.x, e.z);
-      const isSel = i === selectedIdx;
-      const col = enemyColor(e);
-      const rad = clamp(0.55 * scale, 7, 13);
-      const heading = Number.isFinite(e.heading) ? e.heading : 0;
-      const dx = Math.sin(heading), dz = Math.cos(heading);
-      const tip = this.toScreen(e.x + dx * ((rad + 5) / scale), e.z + dz * ((rad + 5) / scale));
-      ctx.strokeStyle = col;
-      ctx.globalAlpha = 0.85;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(tip[0], tip[1]);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      drawEnemyShape(ctx, e.type, x, y, rad);
-      ctx.fillStyle = e.alerted ? col : COLORS.panel;
-      ctx.fill();
-      ctx.strokeStyle = col;
-      ctx.lineWidth = e.alerted ? 2.2 : 1.5;
-      ctx.stroke();
-      if (e.alerted) {
-        ctx.beginPath();
-        ctx.arc(x, y, rad + 3.5, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(255,116,102,0.55)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      const r = clamp((0.42 + 0.3 * Math.sqrt((e.max_hp || 150) / 600)) * scale, 9, 34);
+      e.r = r;
+      if (selected && selected.kind === "enemy" && selected.id === e.id) this.ring(ctx, x, y, r + 6);
+      const mood = e.stun > 0 ? "stunned" : e.alerted ? "hunting" : "calm";
+      this.drawBody(ctx, x, y, r, this.screenAngle(e.heading || 0), { stunned: C.stun, hunting: C.bad, calm: C.enemy }[mood], mood);
+      if (e.hp < e.max_hp) {
+        const w = Math.max(28, r * 2);
+        ctx.fillStyle = C.ink;
+        ctx.beginPath(); ctx.roundRect(x - w / 2 - 1.5, y + r + 5, w + 3, 7, 3.5); ctx.fill();
+        ctx.fillStyle = C.cream;
+        ctx.beginPath(); ctx.roundRect(x - w / 2, y + r + 6.5, Math.max(4, w * clamp(e.hp / e.max_hp, 0, 1)), 4, 2); ctx.fill();
       }
-      if (e.aiming) {
-        ctx.fillStyle = COLORS.loot;
-        ctx.fillRect(x - 1.5, y - rad - 8, 3, 3);
-      }
-      if (e.stun > 0) {
-        ctx.beginPath();
-        ctx.arc(x, y, rad + 4, 0, Math.PI * 2);
-        ctx.setLineDash([4, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      if (e.max_hp && e.hp < e.max_hp) {
-        const w = 30, by = y + rad + 6;
-        ctx.fillStyle = COLORS.bg;
-        ctx.fillRect(x - w / 2 - 1, by - 1, w + 2, 6);
-        ctx.fillStyle = col;
-        ctx.fillRect(x - w / 2, by, w * clamp(e.hp / e.max_hp, 0, 1), 4);
-      }
-      if (isSel) {
-        ctx.beginPath();
-        ctx.arc(x, y, rad + 7, 0, Math.PI * 2);
-        ctx.strokeStyle = COLORS.text;
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-      }
-      markers.push({ x0: x - rad - 4, x1: x + rad + 4, y0: y - rad - 4, y1: y + rad + 4 });
     }
 
-    // Loot on the floor
-    const dropped = sim && sim.loot && sim.loot.dropped;
-    if (dropped) {
-      const [x, y] = this.toScreen(dropped.x, dropped.z);
-      ctx.fillStyle = COLORS.loot;
-      ctx.strokeStyle = COLORS.bg;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(x - 6, y - 6, 12, 12, 3);
-      ctx.fill();
-      ctx.stroke();
-      markers.push({ x0: x - 8, x1: x + 8, y0: y - 8, y1: y + 8 });
+    const p = sim.player, [px, py] = this.toScreen(p.x, p.z);
+    const pr = clamp(0.42 * scale, 9, 26) * (p.crawling ? 0.7 : p.crouching ? 0.85 : 1);
+    const a = this.screenAngle(this.face);
+    if (selected && selected.kind === "agent") this.ring(ctx, px, py, pr + 6);
+    const hop = this.calm || p.crawling ? 0 : Math.abs(Math.sin(this.walked * 3.2)) * pr * 0.16;
+    if (sim.weapon && sim.weapon.in_hand) {
+      ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(4, pr * 0.3); ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * pr * 2.1, py + Math.sin(a) * pr * 2.1); ctx.stroke();
     }
+    this.drawBody(ctx, px, py - hop, pr, a, C.cream, p.option === "KNOCKED" ? "stunned" : "robot");
+    if (p.carrying) this.drawLoot(ctx, px + Math.cos(a) * pr * 1.5, py - hop + Math.sin(a) * pr * 1.5, pr * 0.55);
 
-    // Agent
-    if (sim && sim.player) {
-      const p = sim.player;
-      const [x, y] = this.toScreen(p.x, p.z);
-      const sel = selected && selected.kind === "agent";
-      const rad = clamp(0.45 * scale, 7, 10);
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-      ctx.fillStyle = COLORS.agent;
-      ctx.fill();
-      ctx.strokeStyle = COLORS.text;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      if (p.carrying) {
-        ctx.beginPath();
-        ctx.arc(x, y, rad + 3.5, 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(242,193,78,0.95)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-      if (sel) {
-        ctx.beginPath();
-        ctx.arc(x, y, rad + 6.5, 0, Math.PI * 2);
-        ctx.strokeStyle = COLORS.text;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-      markers.push({ x0: x - rad - 4, x1: x + rad + 4, y0: y - rad - 4, y1: y + rad + 4 });
-    }
-
-    // Labels avoid all entity markers first, then each other.
-    const placed = markers.slice();
-    if (opts.extraction && extLabel) {
-      this.placeLabel(ctx, extLabel.text, extLabel.x, extLabel.y, 13, placed, true, COLORS.loot, extLabel.selected);
-    }
-    if (opts.labels || selected || (sim && sim.player)) {
-      const order = [];
-      if (selectedIdx >= 0 && enemies[selectedIdx]) order.push(selectedIdx);
-      for (let i = 0; i < enemies.length; i++) if (i !== selectedIdx) order.push(i);
-      for (const i of order) {
-        if (!opts.labels && i !== selectedIdx) continue;
-        const e = enemies[i];
+    if (opts.labels) {
+      taken.push([px - pr, py - pr, px + pr, py + pr]);  // names never cover the robot
+      this.label(ctx, "Robot", px, py, pr + 8, C.cream, taken);
+      for (const e of enemies) {
         const [x, y] = this.toScreen(e.x, e.z);
-        const rad = clamp(0.55 * scale, 7, 13);
-        const isSel = i === selectedIdx;
-        this.placeLabel(ctx, labelType(e.type), x, y, rad + 9, placed, isSel, enemyColor(e), isSel);
+        this.label(ctx, labelType(e.type), x, y, e.r + (e.hp < e.max_hp ? 16 : 8), e.stun > 0 ? C.stunSoft : e.alerted ? C.badSoft : C.cream, taken);
       }
-      if (sim && sim.player) {
-        const p = sim.player;
-        const [x, y] = this.toScreen(p.x, p.z);
-        const sel = selected && selected.kind === "agent";
-        const rad = clamp(0.45 * scale, 7, 10);
-        this.placeLabel(ctx, "Robot", x, y, rad + 9, placed, true, COLORS.agent, sel);
-      }
+      if (dropped) this.label(ctx, `$${Math.round(dropped.value).toLocaleString("en-US")}`, ...this.toScreen(dropped.x, dropped.z), 14, C.loot, taken);
+      if (sim.extraction) this.label(ctx, "Extraction", ...this.toScreen(...sim.extraction), 1.3 * scale + 6, C.loot, taken);
     }
+    if (opts.fx) this.drawFx(ctx, scale, now);
 
-    if (dropped && opts.labels) {
-      const [x, y] = this.toScreen(dropped.x, dropped.z);
-      this.placeLabel(ctx, `Dropped loot $${Math.round(dropped.value).toLocaleString("en-US")}`, x, y, 14, placed, false, COLORS.loot);
-    }
-    if (opts.fx) this.drawFx(ctx, scale);
-
-    // Metric scale bar (bottom-left).
-    const choices = [0.5, 1, 2, 5, 10, 20, 50, 100];
-    let barDist = choices[0], bestErr = Infinity;
-    for (const d of choices) {
-      const err = Math.abs(d * scale - 78);
-      if (err < bestErr) { bestErr = err; barDist = d; }
-    }
-    const barPx = barDist * scale;
-    const bx = 16, by = ch - 16;
-    ctx.strokeStyle = COLORS.muted;
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(bx, by - 4); ctx.lineTo(bx, by + 4);
-    ctx.moveTo(bx, by); ctx.lineTo(bx + barPx, by);
-    ctx.moveTo(bx + barPx, by - 4); ctx.lineTo(bx + barPx, by + 4);
-    ctx.stroke();
-    ctx.font = `500 12px ${FONT}`;
-    ctx.textAlign = "left";
-    const barLabel = `${barDist} m`;
-    const btw = ctx.measureText(barLabel).width;
-    ctx.fillStyle = "rgba(15,19,26,0.8)";
-    ctx.fillRect(bx - 3, by - 22, btw + 6, 13);
-    ctx.fillStyle = COLORS.muted;
-    ctx.fillText(barLabel, bx, by - 12);
+    // A new round fades in instead of popping.
+    const age = (now - this.startedAt) / 350;
+    if (age < 1 && !this.calm) { ctx.globalAlpha = 1 - age; ctx.fillStyle = C.void; ctx.fillRect(0, 0, cw, ch); ctx.globalAlpha = 1; }
   }
 
-  /** Short-lived marks: shot lines, noise rings, damage numbers. */
-  drawFx(ctx, scale) {
-    const now = performance.now();
-    this.fx = this.fx.filter((f) => now - f.born < FX_MS);
+  drawFloor(ctx, opts, scale, ox, oz, dpr) {
+    const s = scale * dpr, r = this.rotate90;
+    const world = (dy = 0) => ctx.setTransform(r ? 0 : s, r ? s : 0, r ? s : 0, r ? 0 : s, ox * dpr, (oz + dy) * dpr);
+    ctx.lineJoin = "round";
+    world();
+    if (opts.walls) { ctx.strokeStyle = C.wall; ctx.lineWidth = 0.7; ctx.stroke(this.floor); }
+    ctx.fillStyle = C.floor;
+    ctx.fill(this.floor, "evenodd");
+    ctx.save();
+    ctx.clip(this.floor, "evenodd");
+    world(0.22 * scale);  // walls throw a short shadow onto the floor
+    ctx.strokeStyle = C.shade; ctx.lineWidth = 0.55;
+    ctx.stroke(this.floor);
+    world();
+    const b = this.geom.bounds, step = opts.navmesh ? this.geom.cell : opts.grid ? 1 : 0;
+    if (step) {
+      ctx.strokeStyle = "rgba(60,38,18,0.2)"; ctx.lineWidth = 1 / scale;
+      ctx.beginPath();
+      for (let x = b.xmin; x <= b.xmax; x += step) { ctx.moveTo(x, b.zmin); ctx.lineTo(x, b.zmax); }
+      for (let z = b.zmin; z <= b.zmax; z += step) { ctx.moveTo(b.xmin, z); ctx.lineTo(b.xmax, z); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** What an enemy can see: 10 m, cut off by walls. */
+  drawCone(ctx, e, player, scale) {
+    const half = Math.acos(player.crouching ? 0.6 : 0.4), { n, cell, blocked } = this.geom;
+    const [x, y] = this.toScreen(e.x, e.z);
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let i = 0; i <= 64; i++) {
+      const h = e.heading - half + (2 * half * i) / 64, dx = Math.sin(h), dz = Math.cos(h);
+      let d = 0.25;
+      while (d < 10) {
+        const cx = Math.floor((e.x + dx * d) / cell), cz = Math.floor((e.z + dz * d) / cell);
+        if (cx < 0 || cz < 0 || cx >= n || cz >= n || blocked[cz * n + cx]) break;
+        d += 0.2;
+      }
+      ctx.lineTo(...this.toScreen(e.x + dx * d, e.z + dz * d));
+    }
+    ctx.closePath();
+    const rgb = e.alerted ? "216,64,44" : "52,34,24", g = ctx.createRadialGradient(x, y, 0, x, y, 10 * scale);
+    g.addColorStop(0, `rgba(${rgb},${e.alerted ? 0.55 : 0.34})`);
+    g.addColorStop(1, `rgba(${rgb},0.04)`);
+    ctx.fillStyle = g;
+    ctx.fill();
+  }
+
+  drawTrail(ctx, sim, scale) {
+    const late = Math.max(0, Math.round((sim.t - this.playT) / 0.1));
+    const pts = (sim.trail || []).slice(-160 - late, late ? -late : undefined);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.lineWidth = clamp(0.16 * scale, 2, 6);
+    for (let i = 0; i + 1 < pts.length; i += 16) {  // older parts fade out
+      ctx.strokeStyle = `rgba(255,250,240,${(0.6 * (i + 16)) / Math.max(160, pts.length)})`;
+      ctx.beginPath();
+      pts.slice(i, i + 17).forEach((p, j) => { const [x, y] = this.toScreen(p[0], p[1]); if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+      ctx.stroke();
+    }
+  }
+
+  drawPad(ctx, sim, scale) {
+    const [x, y] = this.toScreen(...sim.extraction), r = 1.3 * scale;
+    const total = { Warning: 3, Extracting: 5 }[sim.extraction_state];
+    ctx.fillStyle = "rgba(42,31,24,0.8)";
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = Math.max(3, 0.2 * scale);
+    ctx.strokeStyle = total ? "rgba(255,210,63,0.3)" : C.loot;
+    ctx.beginPath(); ctx.arc(x, y, r * 0.8, 0, Math.PI * 2); ctx.stroke();
+    if (total) {
+      const done = 1 - clamp(sim.extraction_t / total, 0, 1);
+      ctx.strokeStyle = C.loot;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.8, -Math.PI / 2, -Math.PI / 2 + done * Math.PI * 2); ctx.stroke();
+    }
+    ctx.font = `600 ${r * 1.1}px ${DISPLAY}`; ctx.textAlign = "center"; ctx.fillStyle = C.loot;
+    ctx.fillText("$", x, y + r * 0.36);
+  }
+
+  drawLoot(ctx, x, y, r, alpha = 1) {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = C.loot; ctx.strokeStyle = C.ink; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x - r, y - r, r * 2, r * 2, r * 0.45); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  ring(ctx, x, y, r) {
+    ctx.strokeStyle = C.cream; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  /** A round body whose eyes look where it is heading. */
+  drawBody(ctx, x, y, r, a, color, mood) {
+    ctx.fillStyle = "rgba(42,24,10,0.35)";
+    ctx.beginPath(); ctx.ellipse(x, y + r * 0.55, r * 1.05, r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = color; ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, r * 0.16);
+    ctx.beginPath(); ctx.roundRect(x - r, y - r, r * 2, r * 2, mood === "robot" ? r * 0.75 : r * 0.95); ctx.fill(); ctx.stroke();
+    const ex = Math.cos(a) * r * 0.34, ey = Math.sin(a) * r * 0.34, white = mood === "robot" ? "#fff" : C.cream;
+    for (const side of [-1, 1]) {
+      const cx = x + ex + side * r * 0.36, cy = y + ey - r * 0.08, er = r * 0.29;
+      if (mood === "stunned") {
+        ctx.strokeStyle = color === C.cream ? C.ink : C.cream; ctx.lineWidth = Math.max(1.5, r * 0.13); ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx - er * 0.6, cy - er * 0.6); ctx.lineTo(cx + er * 0.6, cy + er * 0.6);
+        ctx.moveTo(cx + er * 0.6, cy - er * 0.6); ctx.lineTo(cx - er * 0.6, cy + er * 0.6);
+        ctx.stroke();
+        continue;
+      }
+      ctx.fillStyle = white;
+      ctx.beginPath(); ctx.arc(cx, cy, er, 0, Math.PI * 2); ctx.fill();
+      if (mood === "robot") { ctx.lineWidth = Math.max(1.2, r * 0.09); ctx.strokeStyle = C.ink; ctx.stroke(); }
+      ctx.fillStyle = C.ink;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * er * 0.4, cy + Math.sin(a) * er * 0.4, er * 0.5, 0, Math.PI * 2); ctx.fill();
+      if (mood === "hunting") {
+        ctx.strokeStyle = C.ink; ctx.lineWidth = Math.max(2, r * 0.15); ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(cx - side * er, cy - er * 0.6); ctx.lineTo(cx + side * er, cy - er * 1.3); ctx.stroke();
+      }
+    }
+  }
+
+  /** Outlined text above the thing, or below it when the space above is taken. */
+  label(ctx, text, x, y, gap, color, taken) {
+    ctx.font = `600 14px ${FONT}`; ctx.textAlign = "center";
+    const w = ctx.measureText(text).width / 2 + 4;
+    for (const ty of [y - gap, y + gap + 11, y - gap - 16, y + gap + 27]) {
+      const box = [x - w, ty - 12, x + w, ty + 4];
+      if (taken.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+      taken.push(box);
+      this.outlined(ctx, text, x, ty, color);
+      return;
+    }
+  }
+
+  outlined(ctx, text, x, y, color) {
+    ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeText(text, x, y);
+    ctx.fillStyle = color; ctx.fillText(text, x, y);
+  }
+
+  /** Short-lived marks: shots, throws, loud noises, damage numbers. */
+  drawFx(ctx, scale, now) {
+    this.fx = this.fx.filter((f) => f.born === null || now - f.born < FX_MS);
     for (const f of this.fx) {
-      const age = (now - f.born) / FX_MS;
-      const [x, y] = this.toScreen(f.x, f.z);
+      if (f.born === null) { if (f.t > this.playT + 0.05) continue; f.born = now; }
+      const age = (now - f.born) / FX_MS, ease = 1 - (1 - age) ** 3, [x, y] = this.toScreen(f.x, f.z);
       ctx.globalAlpha = 1 - age * age;
       if (f.kind === "noise") {
-        ctx.beginPath();
-        ctx.arc(x, y, f.r * scale * (this.calm ? 1 : Math.min(1, 0.2 + age * 2)), 0, Math.PI * 2);
-        ctx.strokeStyle = "rgba(237,240,244,0.35)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+        ctx.globalAlpha = 0.45 * (1 - age);
+        ctx.strokeStyle = C.cream; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, y, f.r * scale * (this.calm ? 1 : ease), 0, Math.PI * 2); ctx.stroke();
       } else if (f.fx !== undefined) {
         const [x0, y0] = this.toScreen(f.fx, f.fz);
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x, y);
-        ctx.strokeStyle = COLORS.loot;
-        ctx.lineWidth = f.kind === "shot" ? 2.5 : 2;
-        ctx.setLineDash(f.kind === "throw" ? [2, 6] : []);
-        ctx.stroke();
+        ctx.strokeStyle = f.kind === "shot" ? C.cream : C.loot; ctx.lineWidth = f.kind === "shot" ? 3 : 2.5; ctx.lineCap = "round";
+        ctx.setLineDash(f.kind === "throw" ? [1, 8] : []);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
         ctx.setLineDash([]);
-      } else {
-        const text = { hurt: `-${f.v}`, heal: `+${f.v}`, hit: `${f.v}`, kill: "Dead", knocked: "Knocked over" }[f.kind];
-        if (text && f.v !== 0) {
-          ctx.font = `700 ${f.kind === "knocked" ? 13 : 18}px ${FONT}`;
-          ctx.textAlign = "center";
-          const ty = y - 24 - (f.kind === "kill" ? 20 : 0) - (this.calm ? 0 : age * 22);
-          ctx.lineWidth = 4;
-          ctx.strokeStyle = COLORS.bg;
-          ctx.strokeText(text, x, ty);
-          ctx.fillStyle = f.kind === "hurt" || f.kind === "knocked" ? COLORS.bad : f.kind === "heal" ? COLORS.agent : COLORS.loot;
-          ctx.fillText(text, x, ty);
-        }
+      } else if (f.v !== 0) {
+        const text = { deliver: `+$${Number(f.v).toLocaleString("en-US")}`, pickup: `$${Number(f.v).toLocaleString("en-US")}`, hurt: `-${f.v}`, heal: `+${f.v}`, hit: `${f.v}`, kill: "DEAD", knocked: "KNOCKED OVER" }[f.kind];
+        if (!text) continue;
+        ctx.font = `600 ${f.kind === "knocked" ? 22 : 30}px ${DISPLAY}`; ctx.textAlign = "center";
+        this.outlined(ctx, text, x, y - 30 - (f.kind === "kill" ? 26 : 0) - (this.calm ? 0 : ease * 26),
+          { hurt: C.badSoft, knocked: C.badSoft, heal: C.good }[f.kind] || C.loot);
       }
     }
     ctx.globalAlpha = 1;
-    ctx.textAlign = "left";
-  }
-
-  placeLabel(ctx, text, anchorX, anchorY, offset, placed, force, color, highlight) {
-    ctx.font = `500 12px ${FONT}`;
-    ctx.textAlign = "left";
-    const tw = ctx.measureText(text).width;
-    const candidates = [
-      [anchorX - tw / 2, anchorY - offset - 6],
-      [anchorX - tw / 2, anchorY + offset + 12],
-      [anchorX + offset + 6, anchorY + 4],
-      [anchorX - offset - tw - 6, anchorY + 4],
-      [anchorX + offset * 0.6, anchorY - offset - 18],
-      [anchorX - offset * 0.6 - tw, anchorY - offset - 18],
-    ];
-    let fallback = null;
-    for (const [x, y] of candidates) {
-      const box = { x0: x - 6, x1: x + tw + 6, y0: y - 12, y1: y + 5 };
-      const overlaps = placed.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1));
-      if (overlaps) {
-        if (!fallback) fallback = { x, y, box };
-        continue;
-      }
-      placed.push(box);
-      this.drawPlate(ctx, text, x, y, tw, color, highlight);
-      return;
-    }
-    if (!force || !fallback) return;
-    placed.push(fallback.box);
-    this.drawPlate(ctx, text, fallback.x, fallback.y, tw, color, highlight);
-  }
-
-  drawPlate(ctx, text, x, y, tw, color, highlight) {
-    ctx.fillStyle = "rgba(15,19,26,0.82)";
-    ctx.beginPath();
-    ctx.roundRect(x - 5, y - 12, tw + 10, 17, 5);
-    ctx.fill();
-    if (highlight) {
-      ctx.strokeStyle = "rgba(223,227,230,0.28)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
-    ctx.fillStyle = color || COLORS.text;
-    ctx.fillText(text, x, y);
   }
 }

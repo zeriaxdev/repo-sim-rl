@@ -10,17 +10,23 @@ export const TYPE_LABELS = {
 const SCENARIO_LABELS = {
   gnomes: "Gnomes", bangers: "Bangers", apex: "Apex Predator", shadow_child: "Shadow Child", chef: "Chef",
   mixed: "Mixed", hard_mix: "Hard mix", hard_mix_v10: "Hard mix 2", hard_mix_v15: "Hard mix 3",
-  actual_map_roster: "Enemies from the real map",
+  actual_map_roster: "Level 1, real enemies", level_5: "Level 5, 3 random",
 };
 export const labelType = (t) => TYPE_LABELS[t] || t || "Unknown";
 export const labelScenario = (k) => SCENARIO_LABELS[k] || TYPE_LABELS[k] || k || "—";
+
+/** "Valuable Desert Golden Shovel" is just a golden shovel. */
+export const lootName = (n) => String(n || "").replace(/^Valuable\s+/, "").replace(/^(Arctic|Desert|Manor|Museum|Wizard)\s+/, "");
 
 /** What the robot is doing, in words. */
 export function describeAction(sim) {
   const p = sim.player, loot = sim.loot || {};
   switch (p.option) {
     case "CONTINUE":
-      return p.carrying ? "Carrying loot to extraction" : loot.dropped ? "Going back for the loot" : "Heading to extraction";
+      if (sim.extraction_state === "Warning") return "Extraction is starting";
+      if (sim.extraction_state === "Extracting") return "Extracting";
+      return p.carrying ? `Bringing back the ${lootName(loot.name).toLowerCase()}`
+        : loot.dropped ? `Going for the ${lootName(loot.dropped.name).toLowerCase()}` : "Heading to extraction";
     case "CROUCH_FREEZE": return "Crouching still";
     case "MOVE_TO_COVER": return "Moving behind cover";
     case "FLEE": return "Running away";
@@ -44,6 +50,8 @@ export function describeEvent(e) {
   const who = labelType(e.who);
   const stun = e.stun > 0 ? ", stunned" : "";
   switch (e.kind) {
+    case "pickup": return { tone: "hit", text: `Picked up ${lootName(e.what)}, $${Number(e.v).toLocaleString("en-US")}` };
+    case "deliver": return { tone: "good", text: `Delivered ${lootName(e.what)}, $${Number(e.v).toLocaleString("en-US")}` };
     case "hurt": return { tone: "bad", text: `Lost ${e.v} health${e.by ? ` to ${labelType(e.by)}` : ""}` };
     case "heal": return { tone: "good", text: `Healed ${e.v}` };
     case "knocked": return { tone: "bad", text: `Knocked over for ${e.v} s` };

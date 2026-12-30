@@ -2,7 +2,7 @@ import {
   fetchSim, fetchStatus, fetchControl, fetchMapInfo, fetchScenarios, sendControl,
 } from "./api.js";
 import { MapRenderer } from "./map-renderer.js";
-import { describeAction, describeEvent, labelScenario, labelType } from "./labels.js";
+import { describeAction, describeEvent, labelScenario, labelType, lootName } from "./labels.js";
 
 const $ = (id) => document.getElementById(id);
 const ICON_PAUSE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" stroke-width="2.6"/></svg>';
@@ -31,7 +31,6 @@ const state = {
   feed: [],
   feedEpisode: null,
   seen: new Set(),
-  lastEnemySig: "",
 };
 
 const canvas = $("map");
@@ -109,7 +108,8 @@ function maybeAutoRotate() {
   // Turn each new map so its long side follows the long side of the view.
   if (state.userRotateTouched || state.rotatedFor === geom) return;
   state.rotatedFor = geom;
-  setRotateUI((h > w) !== (renderer.ch > renderer.cw));
+  const m = renderer.insets();
+  setRotateUI((h > w) !== (renderer.ch - m.t - m.b > renderer.cw - m.l - m.r));
 }
 
 function wireControls() {
@@ -134,7 +134,7 @@ function wireControls() {
   $("btnInspClose").addEventListener("click", closeInspector);
   $("enemyList").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) openInspector({ kind: "enemy", idx: Number(b.dataset.idx) });
+    if (b) openInspector({ kind: "enemy", id: Number(b.dataset.id) });
   });
 
   document.addEventListener("pointerdown", (e) => {
@@ -152,7 +152,6 @@ function wireControls() {
     canvas.classList.add("dragging");
   });
   canvas.addEventListener("pointermove", (e) => {
-    const r = canvas.getBoundingClientRect();
     if (drag) {
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
@@ -162,8 +161,6 @@ function wireControls() {
       }
       return;
     }
-    const w = renderer.screenToWorld(e.clientX - r.left, e.clientY - r.top);
-    $("coord").textContent = w ? `x ${w.x.toFixed(2)}  z ${w.z.toFixed(2)}` : "";
   });
   const endDrag = (e) => {
     if (!drag) return;
@@ -173,14 +170,13 @@ function wireControls() {
     try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
     if (!d.moved) {
       const r = canvas.getBoundingClientRect();
-      const picked = renderer.pick(e.clientX - r.left, e.clientY - r.top, state.sim, state.mapInfo);
+      const picked = renderer.pick(e.clientX - r.left, e.clientY - r.top);
       if (picked) openInspector(picked);
       else closeInspector();
     }
   };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", () => { drag = null; canvas.classList.remove("dragging"); });
-  canvas.addEventListener("mouseleave", () => { if (!drag) $("coord").textContent = ""; });
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     const r = canvas.getBoundingClientRect();
@@ -195,6 +191,7 @@ async function pollSim() {
     state.sim = await fetchSim();
     state.lastSimOk = Date.now();
     state.simError = null;
+    renderer.feed(state.sim);
     collectEvents();
   } catch (err) {
     state.simError = err.message;
@@ -310,27 +307,24 @@ function updateConnection() {
 
 // ---------- side panel ----------
 const setText = (id, v) => { if ($(id).textContent !== v) $(id).textContent = v; };
-const setBar = (el, share) => { el.style.transform = `scaleX(${Math.max(0, Math.min(1, share))})`; };
 const money = (v) => "$" + Math.round(v).toLocaleString("en-US");
 
 function updateTelemetry() {
   const sim = state.sim;
   const p = sim && sim.player;
   if (!p) return;
-  const hp = Number(p.hp ?? 0), stamina = Number(p.stamina ?? 0), ext = sim.extraction;
+  const hp = Number(p.hp ?? 0), stamina = Number(p.stamina ?? 0);
   const done = sim.episode_done && sim.result;
-  setText("tDecision", done ? (sim.result.alive ? (sim.result.delivered > 0 ? "Got out with the loot" : "Survived without the loot") : "Died") : describeAction(sim));
+  setText("tDecision", done ? (sim.result.alive ? (sim.result.delivered > 0 ? "Quota met" : "Ran out of time") : "Died") : describeAction(sim));
   setText("tHealth", `${Math.ceil(hp)}`);
-  setBar($("tHealthBar"), hp / 100);
   $("tHealthMeter").classList.toggle("low", hp < 40);
-  setText("tStamina", `${Math.round(stamina * 100)}%`);
-  setBar($("tStaminaBar"), stamina);
-  setText("tSpeed", `Moving ${Number(p.speed || 0).toFixed(1)} m/s`);
-  setText("tExtDist", ext ? `${Math.hypot(p.x - ext[0], p.z - ext[1]).toFixed(0)} m to extraction` : "");
+  setText("tStamina", `${Math.round(stamina * 40)}`);
   const loot = sim.loot || {}, w = sim.weapon;
-  setText("tLoot", (loot.name || "None").replace(/^Valuable\s+/, "").replace(/^(Arctic|Desert|Manor|Museum|Wizard)\s+/, ""));
-  setText("tLootSub", p.carrying ? `${money(loot.carried_value)}, in hand` : loot.dropped ? `${money(loot.dropped.value)}, on the floor` : done ? "" : "not carried");
-  setText("tWeapon", w ? w.name : "None");
+  setText("tLoot", p.carrying ? lootName(loot.name) : "Empty hands");
+  setText("tLootSub", p.carrying ? money(loot.carried_value) : "");
+  setText("tHaul", money(sim.haul || 0));
+  setText("tQuota", `/ ${money(sim.quota || 0)}`);
+  setText("tWeapon", w ? w.name : "No weapon");
   setText("tWeaponSub", w ? `${w.uses} of ${w.max} uses${w.in_hand ? ", in hand" : ""}` : "");
 }
 
@@ -343,19 +337,31 @@ function enemyWords(e) {
 }
 
 function updateEnemies() {
-  const enemies = (state.sim && state.sim.enemies) || [];
-  const picked = state.inspectorOpen && state.selected && state.selected.kind === "enemy" ? state.selected.idx : -1;
+  const enemies = (state.sim && state.sim.enemies) || [], list = $("enemyList");
+  const picked = state.inspectorOpen && state.selected && state.selected.kind === "enemy" ? state.selected.id : null;
   const kills = (state.sim && state.sim.kills) || [];
-  setText("enemyCount", kills.length ? `${enemies.length} left, ${kills.length} killed` : String(enemies.length));
-  const order = enemies.map((e, i) => [e, i]).sort((a, b) => a[1] - b[1]);
-  const html = order.map(([e, i]) => {
-    const max = e.max_hp || 1, cls = e.stun > 0 ? "stunned" : e.alerted ? "alerted" : "";
-    return `<li><button type="button" class="${cls}" data-idx="${i}" aria-pressed="${i === picked}">` +
-      `<b>${esc(labelType(e.type))}</b><span class="num">${Number(e.dist || 0).toFixed(0)} m</span>` +
-      `<span class="st">${esc(enemyWords(e))}</span><span class="num">${Math.max(0, e.hp ?? 0)} / ${max}</span>` +
-      `<i class="meter"><i style="transform:scaleX(${Math.max(0, Math.min(1, (e.hp ?? 0) / max))})"></i></i></button></li>`;
-  }).join("") || '<li class="none">No enemies left.</li>';
-  if (html !== state.lastEnemySig) { state.lastEnemySig = html; $("enemyList").innerHTML = html; }
+  setText("enemyCount", kills.length ? `${enemies.length}, ${kills.length} killed` : String(enemies.length));
+  // Rows are reused, so bars move smoothly and keyboard focus survives.
+  const rows = new Map([...list.children].map((li) => [li.dataset.id, li]));
+  for (const e of enemies) {
+    let li = rows.get(String(e.id));
+    if (!li) {
+      li = document.createElement("li");
+      li.dataset.id = e.id;
+      li.innerHTML = `<button type="button" data-id="${Number(e.id)}"><b>${esc(labelType(e.type))}</b><span class="num"></span>` +
+        '<span class="st"></span><span class="num"></span><i class="meter"><i></i></i></button>';
+      list.append(li);
+    }
+    rows.delete(String(e.id));
+    const b = li.firstChild, [, dist, st, hp, meter] = b.children;
+    b.className = e.stun > 0 ? "stunned" : e.alerted ? "alerted" : "";
+    b.setAttribute("aria-pressed", String(e.id === picked));
+    dist.textContent = `${Number(e.dist || 0).toFixed(0)} m`;
+    st.textContent = enemyWords(e);
+    hp.textContent = `${Math.max(0, e.hp ?? 0)} / ${e.max_hp || 1}`;
+    meter.firstChild.style.transform = `scaleX(${Math.max(0, Math.min(1, (e.hp ?? 0) / (e.max_hp || 1)))})`;
+  }
+  for (const li of rows.values()) li.remove();
 }
 
 /** Each frame repeats the last seconds of events; keep the ones not seen yet. */
@@ -384,9 +390,15 @@ function collectEvents() {
 function updateFeed() {
   if (!state.feedDirty) return;
   state.feedDirty = false;
-  $("eventFeed").innerHTML = state.feed.map((l) =>
-    `<li><time>${l.t.toFixed(0)} s</time><span class="${l.tone}">${esc(l.text)}${l.n > 1 ? ` (${l.n} times)` : ""}</span></li>`,
-  ).join("") || '<li class="none">Nothing yet this round.</li>';
+  const list = $("eventFeed"), lines = state.feed.slice(0, 7);
+  const keep = new Set(lines.map((l) => l.li));
+  for (const li of [...list.children]) if (!keep.has(li)) li.remove();
+  lines.forEach((l, i) => {
+    if (!l.li) { l.li = document.createElement("li"); l.li.className = l.tone; }
+    l.li.textContent = l.text + (l.n > 1 ? ` (${l.n} times)` : "");
+    l.li.style.opacity = 1 - i * 0.11;  // older lines step back
+    if (list.children[i] !== l.li) list.insertBefore(l.li, list.children[i] || null);
+  });
 }
 
 function updateTrainingInline() {
@@ -412,7 +424,8 @@ function updateEpisodeStatus() {
   if (!sim || !sim.player) return;
   const late = ageSeconds(state.lastSimOk) > 4 ? ", feed is late" : "";
   const score = sim.episode_done && sim.result ? `, reward ${fmt(sim.result.reward, 2)}` : "";
-  $("epStatus").innerHTML = `<b>${esc(labelScenario(sim.scenario))}</b>, round ${esc(sim.episode)}, ${Number(sim.t || 0).toFixed(0)} s${score}${late}`;
+  const ext = sim.extraction, far = ext ? `, ${Math.hypot(sim.player.x - ext[0], sim.player.z - ext[1]).toFixed(0)} m to extraction` : "";
+  $("epStatus").innerHTML = `<b>${esc(labelScenario(sim.scenario))}</b>, round ${esc(sim.episode)}, ${Number(sim.t || 0).toFixed(0)} s${score || far}${late}`;
 }
 
 // ---------- on-demand inspector ----------
@@ -438,11 +451,11 @@ function updateInspector(force = false) {
   }
   const p = sim.player;
   const enemies = Array.isArray(sim.enemies) ? sim.enemies : [];
-  if (state.selected && state.selected.kind === "enemy" && state.selected.idx >= enemies.length) {
+  if (state.selected && state.selected.kind === "enemy" && !enemies.some((e) => e.id === state.selected.id)) {
     state.selected = { kind: "agent" };
   }
   const sel = state.selected || { kind: "agent" };
-  const kindTxt = sel.kind === "enemy" ? labelType(enemies[sel.idx].type) : sel.kind === "extraction" ? "Extraction" : "Robot";
+  const kindTxt = sel.kind === "enemy" ? labelType(enemies.find((e) => e.id === sel.id).type) : sel.kind === "extraction" ? "Extraction" : "Robot";
   $("inspKind").textContent = kindTxt;
 
   const hp = Number(p.hp ?? 0);
@@ -471,7 +484,7 @@ function updateInspector(force = false) {
       ["Position", ext ? `${mono(Number(ext[0]).toFixed(2))}, ${mono(Number(ext[1]).toFixed(2))} m` : "—"],
     ];
   } else {
-    const e = enemies[sel.idx];
+    const e = enemies.find((e) => e.id === sel.id);
     rows = [
       ["Game state", mono(e.state || "—")],
       ["Health", mono(`${Math.max(0, e.hp ?? 0)} / ${e.max_hp ?? "—"}`)],

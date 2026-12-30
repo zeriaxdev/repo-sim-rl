@@ -25,14 +25,16 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = S.OPTIONS
-EVAL_VERSION = 16  # v16: throw loot, slam stunned enemies, weapons, enemy health, Robe look-under damage; warm-start from v15 best
+EVAL_VERSION = 17  # v17: whole rounds (truck, loot, quota, extraction), level-5 roster, orbs, smooth movement; warm-start from v16 best
 
 
 def scenario_weights():
     """Training sample weights: focus compute on the hard/real-map rosters."""
     w = {}
     for name in S.SCENARIOS:
-        if name in ("hard_mix", "hard_mix_v10", "hard_mix_v15", "actual_map_roster"):
+        if name == "level_5":
+            w[name] = 4.0  # the real thing: three random enemies
+        elif name in ("hard_mix", "hard_mix_v10", "hard_mix_v15", "actual_map_roster"):
             w[name] = 2.2
         elif name in ("cleanup", "snatcher", "gnomes", "reaper", "tick", "rugrat"):
             w[name] = 1.6

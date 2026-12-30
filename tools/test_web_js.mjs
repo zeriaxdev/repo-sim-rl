@@ -35,3 +35,10 @@ assert.equal(describeEvent({ kind: "noise", r: 20 }), null);
 assert.equal(describeAction({ player: { option: "WEAPON" }, weapon: { name: "Shotgun" } }), "Using the shotgun");
 assert.equal(labelScenario("tick"), "Tick");
 console.log("ok web label checks");
+
+// The floor outline follows every wall and closes; a staircase becomes a straight diagonal.
+const { floorOutline } = await import("../web/map-renderer.js");
+const loops = floorOutline(computeWalkableGeometry([[0, 0, 5, 1], [0, 0, 1, 5], [0, 4, 5, 5], [4, 0, 5, 5], [2, 2, 3, 3]], 10, 0.5));
+assert.equal(loops.length, 2);  // outer wall and one pillar
+for (const [x, z] of loops.flat()) assert.ok(x >= 1 && x <= 4 && z >= 1 && z <= 4);
+console.log("ok floor outline checks");

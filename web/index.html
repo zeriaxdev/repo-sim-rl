@@ -7,7 +7,7 @@
 <meta name="description" content="A 2D simulator of R.E.P.O. where a robot learns to survive every enemy.">
 <link rel="icon" href="/icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Teko:wght@400..600&display=swap">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body class="app">
@@ -23,26 +23,9 @@
 </header>
 
 <main class="stage">
-  <section class="map-col" aria-label="Map">
-    <div class="canvas-wrap" id="canvasWrap">
-      <canvas id="map" aria-label="Simulation map"></canvas>
-      <div class="overlay-msg" id="overlayMsg"><b>Loading the simulation…</b></div>
-
-      <details class="layers-menu" id="layersMenu">
-        <summary>Show on map</summary>
-        <div class="layers-pop">
-          <label><input type="checkbox" id="tglLabels" checked> Names</label>
-          <label><input type="checkbox" id="tglFx" checked> Hits, shots and noise</label>
-          <label><input type="checkbox" id="tglCones" checked> What enemies can see</label>
-          <label><input type="checkbox" id="tglTrail" checked> Robot's path</label>
-          <label><input type="checkbox" id="tglExtraction" checked> Extraction point</label>
-          <label><input type="checkbox" id="tglWalls" checked> Walls</label>
-          <label><input type="checkbox" id="tglGrid"> Metre grid</label>
-          <label><input type="checkbox" id="tglNav"> Walkable cells</label>
-          <p class="layers-note">View cones reach 10 m and are drawn through walls. The enemies themselves cannot see through walls.</p>
-        </div>
-      </details>
-
+  <div class="canvas-wrap" id="canvasWrap">
+    <canvas id="map" aria-label="Simulation map"></canvas>
+    <div class="overlay-msg" id="overlayMsg"><b>Loading the simulation…</b></div>
       <div class="view-tools" role="group" aria-label="Map view">
         <button class="iconbtn icon-only" id="btnZoomIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg></button>
         <button class="iconbtn icon-only" id="btnZoomOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
@@ -50,16 +33,6 @@
         <button class="iconbtn icon-only" id="btnFollow" aria-pressed="false" title="Follow the robot" aria-label="Follow the robot"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/></svg></button>
         <button class="iconbtn icon-only" id="btnRotate" aria-pressed="false" title="Turn the map 90°" aria-label="Turn the map 90 degrees"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 6.2a5 5 0 1 0 .3 3.7M13 2.2v4H9"/></svg></button>
       </div>
-
-      <div class="map-legend" aria-label="Map legend">
-        <span><i class="key agent"></i>Robot</span>
-        <span><i class="key enemy"></i>Enemy</span>
-        <span><i class="key alerted"></i>Hunting</span>
-        <span><i class="key stunned"></i>Stunned</span>
-        <span><i class="key loot"></i>Loot, extraction</span>
-      </div>
-      <div class="coord mono" id="coord"></div>
-
       <div class="inspector-pop hidden" id="inspectorPop" role="dialog" aria-label="Details">
         <div class="insp-head">
           <h2 id="inspKind">Details</h2>
@@ -67,9 +40,28 @@
         </div>
         <dl class="kv" id="inspectorKv"></dl>
       </div>
-    </div>
+  </div>
 
-    <div class="playback">
+  <section class="hud agent-strip" id="telemetryRow" aria-label="Robot">
+    <div class="big health" id="tHealthMeter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z"/></svg><b id="tHealth">—</b><span>/100</span></div>
+    <div class="big energy"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1L3 9h4l-1 6 7-8.5H8.5z"/></svg><b id="tStamina">—</b><span>/40</span></div>
+    <div class="big quota" title="Loot brought back, out of what this round needs"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 4-6 10L2 5z"/></svg><b id="tHaul">—</b><span id="tQuota"></span></div>
+    <p class="hand"><b id="tLoot">—</b><small id="tLootSub"></small></p>
+    <p class="hand"><b id="tWeapon">—</b><small id="tWeaponSub"></small></p>
+  </section>
+
+  <section class="hud caption" aria-label="Now">
+    <h1 id="tDecision">Waiting for the first round</h1>
+    <p class="ep-status" id="epStatus"></p>
+  </section>
+
+  <aside class="hud threats" aria-label="Enemies">
+    <h2>Enemies <span class="count" id="enemyCount"></span></h2>
+    <ul class="enemy-list" id="enemyList"></ul>
+    <ol class="feed" id="eventFeed" aria-label="What happened"></ol>
+  </aside>
+
+  <div class="playback">
       <button class="iconbtn icon-only primary" id="btnPause" title="Pause" aria-label="Pause"></button>
       <button class="iconbtn icon-only" id="btnStep" title="One step forward while paused" aria-label="One step forward"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3.5l6 4.5-6 4.5zM12.5 3.5v9"/></svg></button>
       <button class="iconbtn icon-only" id="btnReset" title="Restart this round" aria-label="Restart this round"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6.2a5 5 0 1 1-.3 3.7M3 2.2v4h4"/></svg></button>
@@ -88,39 +80,24 @@
           <option value="rules">Hand-written rules</option>
         </select></label>
       <span class="control-error" id="controlError" role="status"></span>
-    </div>
-  </section>
-
-  <aside class="side" aria-label="What is happening">
-    <section class="now">
-      <p class="ep-status" id="epStatus">—</p>
-      <h1 id="tDecision">Waiting for the first frame</h1>
-    </section>
-
-    <section class="agent-strip" id="telemetryRow">
-      <div class="vital" id="tHealthMeter"><span>Health</span><b id="tHealth">—</b><i class="meter hp"><i id="tHealthBar"></i></i></div>
-      <div class="vital"><span>Stamina</span><b id="tStamina">—</b><i class="meter"><i id="tStaminaBar"></i></i></div>
-      <div class="hand"><span>Loot</span><b id="tLoot">—</b><small id="tLootSub"></small></div>
-      <div class="hand"><span>Weapon</span><b id="tWeapon">—</b><small id="tWeaponSub"></small></div>
-      <p class="to-go"><span id="tSpeed">—</span><span id="tExtDist">—</span></p>
-    </section>
-
-    <section>
-      <h2>Enemies <span class="count" id="enemyCount"></span></h2>
-      <ul class="enemy-list" id="enemyList"></ul>
-    </section>
-
-    <section class="feed-wrap">
-      <h2>What happened</h2>
-      <ol class="feed" id="eventFeed"></ol>
-    </section>
-
-    <footer class="run-summary">
-      <span>Training <b id="tRun">—</b></span>
-      <span title="Average reward on the validation rounds">Best <b class="val" id="tVal">—</b></span>
-      <span title="Average reward on rounds it never trained on">Unseen rounds <b class="val" id="tTest">—</b></span>
-    </footer>
-  </aside>
+      <details class="layers-menu" id="layersMenu">
+        <summary>Map</summary>
+        <div class="layers-pop">
+          <label><input type="checkbox" id="tglLabels" checked> Names</label>
+          <label><input type="checkbox" id="tglFx" checked> Hits, shots and loud noises</label>
+          <label><input type="checkbox" id="tglCones" checked> What enemies can see</label>
+          <label><input type="checkbox" id="tglTrail" checked> Robot's path</label>
+          <label><input type="checkbox" id="tglExtraction" checked> Extraction point</label>
+          <label><input type="checkbox" id="tglWalls" checked> Walls</label>
+          <label><input type="checkbox" id="tglGrid"> Metre grid</label>
+          <label><input type="checkbox" id="tglNav"> Walkable cells</label>
+          <div class="map-legend" aria-label="Map colours">
+            <span><i class="key calm"></i>Calm</span><span><i class="key hunting"></i>Hunting you</span><span><i class="key stunned"></i>Stunned</span>
+          </div>
+        </div>
+      </details>
+  </div>
+  <p class="run-summary">Training <b id="tRun">—</b> <span title="Average reward on the validation rounds">best <b id="tVal">—</b></span> <span title="Average reward on rounds it never trained on">unseen rounds <b id="tTest">—</b></span></p>
 </main>
 <script type="module" src="/simulation.js"></script>
 </body>

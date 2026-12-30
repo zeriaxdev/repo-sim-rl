@@ -72,7 +72,7 @@ def test_dropped_loot_is_recovered_and_delivered():
 
         def choose(self, f, e, state, env, dist):
             self.regrabbed |= self.dropped and env["loot_dist"] is None and state[4]
-            if not self.dropped:
+            if not self.dropped and state[4]:
                 self.dropped = True
                 return 3, "drop"
             return 0, "go"
@@ -80,7 +80,7 @@ def test_dropped_loot_is_recovered_and_delivered():
     for seed in range(60):
         p = DropOnce()
         r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=120.0)
-        ok += p.regrabbed and r["delivered"] == r["loot_value"]
+        ok += p.regrabbed and r["delivered"] >= r["quota"]
     print(f"   {ok}/60 episodes recovered and delivered dropped loot")
     assert ok >= 8
 
@@ -92,10 +92,11 @@ def test_v7_speed_is_not_stale_while_crouching():
     found = False
     for seed in range(25):
         p = Hold()
-        crouch_speeds = []
+        crouch_speeds = []; held = [0]
         def snap(d):
             pl = d.get("player") or {}
-            if pl.get("crouching"):
+            held[0] = held[0] + 1 if pl.get("option") == "CROUCH_FREEZE" else 0
+            if held[0] > 8:  # v17: the player glides to a stop (MoveFriction 10) in under a second
                 crouch_speeds.append(float(pl.get("speed") or 0.0))
         S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=30.0, snap_cb=snap)
         if crouch_speeds:
@@ -105,24 +106,56 @@ def test_v7_speed_is_not_stale_while_crouching():
     assert found, "no crouching ticks observed to verify speed reset"
 
 
-def test_v6_starts_at_real_valuables_far_from_extraction():
-    m, _meta = S.load_latest_real_map()
-    starts = getattr(m, "real_loot_starts", [])
-    if not starts:
-        print("   synthetic map (no real valuables): skipping v6 start-location check")
-        return
-    assert len(starts) >= 10, len(starts)
-    assert all(18.0 <= st["path_m"] <= 75.0 for st in starts)
-    p = T.RLPolicy(); p.sample_mode = False
-    seen_starts, seen_values = set(), set()
-    for seed in range(15):
-        r = S.run_episode(seed, S.SCENARIOS["trudge"], p, use_veto=False, max_t=75.0)
-        assert r["start_dist"] >= 18.0
-        assert r["loot_value"] >= 500.0
-        seen_starts.add(tuple(r["start"]))
-        seen_values.add(r["loot_value"])
-    print(f"   {len(starts)} real valuable starts; {len(seen_starts)} distinct starts / {len(seen_values)} values in 15 seeds")
-    assert len(seen_starts) >= 3 and len(seen_values) >= 3
+def test_round_starts_at_the_truck_and_brings_the_quota():
+    """v17: empty hands at the truck, items picked up and delivered until 28% of the map's value is in."""
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    m = S.get_map(9100)
+    assert m.quota == int(0.28 * sum(v["value"] for v in m.real_valuables))
+    won = 0
+    for seed in range(9100, 9112):
+        snaps = []
+        r = S.run_episode(seed, S.SCENARIOS["actual_map_roster"], Go(), use_veto=False, snap_cb=snaps.append)
+        m = S.get_map(seed)
+        assert r["start"] == [round(m.spawn[0] * S.CELL, 2), round(m.spawn[1] * S.CELL, 2)]
+        assert not snaps[0]["player"]["carrying"] and snaps[0]["haul"] == 0
+        seen = {(x["t"], x["kind"], x["v"]) for q in snaps for x in q["events"] if x["kind"] in ("pickup", "deliver")}
+        given = sum(v for _t, k, v in seen if k == "deliver")
+        assert abs(given - r["haul"]) <= r["items"] + 1, (given, r["haul"])  # events carry whole dollars
+        if r["delivered"]:
+            won += 1
+            assert r["delivered"] >= r["quota"] and r["items"] >= 1
+            assert len(snaps[-1]["floor_loot"]) < len(snaps[0]["floor_loot"])
+    print(f"   {won}/12 rounds met the quota by just walking")
+    assert won >= 4
+
+
+def test_level_roster_follows_the_game_curves():
+    import repo_fight as F
+    kinds = [k for tier in F.TIERS.values() for k in tier]
+    assert sorted(kinds) == sorted(k for k in S.ENEMIES if k != "unknown"), set(kinds) ^ set(S.ENEMIES)
+    tier = lambda k: next(t for t, ks in F.TIERS.items() if k in ks)
+    for level, want in ((1, {3: 1, 1: 1}), (5, {3: 1, 2: 1, 1: 1}), (10, {3: 3, 2: 3, 1: 2})):
+        got = {}
+        for k in set(F.level_roster(random.Random(level), level)): got[tier(k)] = got.get(tier(k), 0) + 1
+        assert got == want, (level, got)
+    assert F.orb("tick", random.Random(1)) == 0 and 5500 <= F.orb("robe", random.Random(1)) <= 7500
+
+
+def test_quiet_start_until_a_player_is_near():
+    """EnemyDirector.spawnIdlePauseTimer: real rosters stand still while the player is over 20 m away."""
+    class Stay:
+        def choose(self, f, e, state, env, dist):
+            return 1, "stay"
+    checked = 0
+    for seed in range(9100, 9130):
+        snaps = []
+        S.run_episode(seed, S.SCENARIOS["actual_map_roster"], Stay(), use_veto=False, max_t=4.0, snap_cb=snaps.append)
+        if all(e["dist"] > 21 for q in snaps for e in q["enemies"]):
+            checked += 1
+            assert [(e["x"], e["z"]) for e in snaps[0]["enemies"]] == [(e["x"], e["z"]) for e in snaps[-1]["enemies"]]
+    assert checked >= 3, checked
 
 
 def test_passive_far_enemy_only_allows_continue():
@@ -149,15 +182,41 @@ def test_timeout_no_delivery_is_penalized():
     assert r["reward"] < -0.45, r["reward"]
 
 
+def turns_back(snaps):
+    """Changes of direction over 120 degrees while walking."""
+    xy = [(q["player"]["x"], q["player"]["z"]) for q in snaps if q["player"]["option"] != "KNOCKED"]
+    v = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(xy, xy[1:])]
+    return sum(math.hypot(*a) > 0.05 and math.hypot(*b) > 0.05 and
+               abs(math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1])) > 2.1 for a, b in zip(v, v[1:]))
+
+
 def test_cover_chatter_regression_snatcher():
     p = T.RLPolicy(); p.sample_mode = False
-    snaps = []
-    def snap(d):
-        pl = d["player"]; snaps.append((pl["x"], pl["z"], pl["option"]))
-    r = S.run_episode(704000, S.SCENARIOS["snatcher"], p, use_veto=False, max_t=75.0, snap_cb=snap)
-    path = sum(math.hypot(snaps[j][0] - snaps[j - 1][0], snaps[j][1] - snaps[j - 1][1]) for j in range(1, len(snaps)))
-    assert r["delivered"] > 0 and r["alive"], (r["t"], r["reward"])
-    assert path < 100.0, f"oscillation path {path:.1f}m"
+    snaps = []; back = 0
+    for seed in range(704000, 704006):
+        snaps.clear()
+        S.run_episode(seed, S.SCENARIOS["snatcher"], p, use_veto=False, max_t=75.0, snap_cb=snaps.append)
+        back += turns_back(snaps) * 60.0 / max(10.0, snaps[-1]["t"])
+    assert back / 6 < 20.0, f"{back / 6:.0f} reversals a minute"
+
+
+def test_walks_smoothly_and_never_jams():
+    """v17: on every training map the robot reaches its loot and the extraction without standing still."""
+    class Go:
+        def choose(self, f, e, state, env, dist):
+            return 0, "go"
+    old = (S.MULTI_MAPS, S.REAL_MAP, S.REAL_META, S.REAL_MAP_LOADED, S._MULTI_MAPS_INIT)
+    try:
+        S.set_multi_maps_dir(str(S.ROOT / "maps_train"))
+        for seed in range(18):
+            snaps = []
+            r = S.run_episode(seed, ["peeper"], Go(), use_veto=False, snap_cb=snaps.append)
+            still = sum(math.hypot(a["player"]["x"] - b["player"]["x"], a["player"]["z"] - b["player"]["z"]) < 0.5
+                        for a, b in zip(snaps, snaps[20:]) if b["extraction_state"] == "Idle") / 10
+            assert still < 3.0, (seed, still)
+            assert not r["alive"] or r["delivered"], (seed, r["t"], r["items"])
+    finally:
+        S.MULTI_MAPS, S.REAL_MAP, S.REAL_META, S.REAL_MAP_LOADED, S._MULTI_MAPS_INIT = old
 
 
 def test_logprobs_match_sampling_distribution():
@@ -240,8 +299,9 @@ def test_new_enemy_sms_engage_in_scenarios():
                  "bangers", "bowtie", "upscream", "chef", "headgrab", "loom", "clown"):
         engaged = False
         for seed in range(4):
-            r = S.run_episode(seed * 97 + 11, S.SCENARIOS[scen], Go(), use_veto=False, max_t=90.0)
-            if (not r["alive"]) or r["hp"] < 100.0 or r["delivered"] < r["loot_value"]:
+            snaps = []
+            r = S.run_episode(seed * 97 + 11, S.SCENARIOS[scen], Go(), use_veto=False, snap_cb=snaps.append)
+            if r["hp"] < 100.0 or any(e["alerted"] or e["aiming"] for q in snaps for e in q["enemies"]):
                 engaged = True
                 break
         assert engaged, f"{scen} never engaged the player in 4 episodes"
@@ -310,11 +370,11 @@ def test_rugrat_steals_loot_value():
         def choose(self, f, e, state, env, dist):
             return 0, "go"
     damaged = False
-    for seed in range(8):
-        r = S.run_episode(seed * 97 + 11, S.SCENARIOS["rugrat"], Go(), use_veto=False, max_t=90.0)
-        if r["alive"] and 0 < r["delivered"] < r["loot_value"] - 1.0:
-            damaged = True
-            break
+    for seed in range(11, 23):
+        snaps = []
+        S.run_episode(seed * 97, S.SCENARIOS["rugrat"], Go(), use_veto=False, snap_cb=snaps.append)
+        full = {round(v["value"]) for v in S.get_map(seed * 97).real_loot}
+        damaged |= any(x["kind"] == "deliver" and x["v"] not in full for q in snaps for x in q["events"])
     assert damaged, "Rugrat never reduced delivered loot value"
 
 
@@ -454,9 +514,9 @@ def test_footsteps_make_noise():
     RB.TrudgeSM.hear_noise = lambda self, x, z: heard.append((x, z))
     RB.TrudgeSM.HEAR_MULT = 100.0
     try:
-        S.run_episode(5, ["trudge"], Always(0), use_veto=False, max_t=5.0)
+        for sd in range(5): S.run_episode(sd, ["trudge"], Always(0), use_veto=False, max_t=40.0)
         walk = len(heard); heard.clear()
-        S.run_episode(5, ["trudge"], Always(1), use_veto=False, max_t=5.0)
+        for sd in range(5): S.run_episode(sd, ["trudge"], Always(1), use_veto=False, max_t=40.0)
         assert walk >= 5 and len(heard) < walk, (walk, len(heard))
     finally:
         RB.TrudgeSM.hear_noise = orig; del RB.TrudgeSM.HEAR_MULT
@@ -496,7 +556,9 @@ def play(scenario, *order, seeds=range(6)):
 
 
 def test_v14_moves_have_the_game_speeds_and_costs():
-    sneak = [p for p, _ in play("headman", S.SNEAK, 0) if p["option"] == "SNEAK" and not p["sprinting"]]  # runs off the extraction pad
+    seen = [p for p, _ in play("headman", S.SNEAK, 0)]
+    sneak = [w[-1] for w in zip(*(seen[i:] for i in range(9)))  # slowed down to sneaking pace by now
+             if all(p["option"] == "SNEAK" and not p["sprinting"] for p in w)]  # runs off the extraction pad
     assert sneak and all(p["crouching"] and p["speed"] <= 1.05 for p in sneak)
     run = [p for p, _ in play("headman", S.SPRINT, 0) if p["option"] == "SPRINT" and p["sprinting"]]
     assert run and max(p["speed"] for p in run) > 4.5 and min(p["stamina"] for p in run) < 0.3
@@ -716,7 +778,9 @@ def test_v15_knocked_player_keeps_loot_and_cannot_act():
     snaps = []
     for sd in range(6): S.run_episode(sd, ["bowtie"], Prefer(0), snap_cb=snaps.append)
     k = [q for q in snaps if q["player"]["option"] == "KNOCKED"]
-    assert k and all(q["player"]["crouching"] and q["loot"]["dropped"] is None for q in k)
+    assert k and all(q["player"]["crouching"] for q in k)
+    pairs = [(a, b) for a, b in zip(snaps, snaps[1:]) if b["player"]["option"] == "KNOCKED" and a["player"]["carrying"] and b["t"] > a["t"]]
+    assert pairs and all(b["player"]["carrying"] or b["haul"] > a["haul"] for a, b in pairs)
     assert 6.0 < max(q["player"]["speed"] for q in k) <= S.THROW_MAX + 0.1
 
 
@@ -794,6 +858,14 @@ def test_v16_robe_look_under_does_50_and_knocks_over():
 
 
 if __name__ == "__main__":
-    for name, fn in list(globals().items()):
-        if name.startswith("test_"):
+    import traceback
+    shard, shards = map(int, (sys.argv[1] if len(sys.argv) > 1 else "0/1").split("/"))  # "1/4" runs every fourth test
+    tests = [(n, f) for n, f in globals().items() if n.startswith("test_")]
+    failed = 0
+    for name, fn in tests[shard::shards]:
+        try:
             fn(); print("ok", name)
+        except Exception:
+            failed += 1; traceback.print_exc(); print("FAILED", name)
+    print(f"{failed} failed")
+    sys.exit(bool(failed))

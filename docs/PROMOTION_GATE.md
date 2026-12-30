@@ -6,7 +6,8 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 
 | Requirement | Status |
 |---|---|
-| v16 simulator | **Training, not gated.** It adds three fighting options (14 in total), enemy health and weapons. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v16 candidates until the C# copy is updated. |
+| v17 simulator | **Training, not gated.** It plays whole rounds instead of one walk to extraction and keeps v16's 14 options. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v17 candidates until the C# copy is updated. |
+| v16 simulator | **Superseded by v17, never gated.** It added three fighting options (14 in total), enemy health and weapons. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v16 candidates until the C# copy is updated. |
 | v15 simulator | **Superseded by v16, never gated.** Every enemy runs its own game code (12 were stand-ins), enemies can knock the player over, and 14 scenarios were added. It keeps v14's 11 options, which the live C# bot does not have, so `tools/shadow_manifest.py` rejects v15 candidates until the C# copy is updated. |
 | v14 simulator | **Superseded by v15, never gated.** It added the six movement options and real stamina. |
 | v13 simulator | **Superseded, never gated.** v13 corrects enemy senses, speeds and damage (`docs/PREFAB_VALUES.md`), so the v12 gate passes below were earned in a less accurate simulator and do not carry over. A v13 candidate needs its own 1000-episode gate and the v13 mask in C#. |

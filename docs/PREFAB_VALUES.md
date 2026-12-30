@@ -73,3 +73,11 @@ Settled (v16): the Headman Hurt Box says 10 damage in the prefab, but the animat
 
 Enemy health, weight class, slam damage and grab force are in `BODY`, weapon values in `WEAPONS`, both in `tools/repo_fight.py`; weight and fragility of 197 valuables are in `data/valuables.json`. All were read from the installed game on 2026-12-30.
 Agent speed is a ceiling, not a measured speed: Headman Chase is 6 here but 3.9-4.3 m/s in telemetry, so the simulator keeps the measured value.
+
+Rounds, read on 2026-12-30 (v17):
+
+- Quota (`RoundDirector.StartRound`): map value x 0.7 x a curve per level. Logged on level 1: 8456 of 30200, 9212 of 32900 and 8624 of 30800, which is 0.28 each time; level 2 gives 0.42. Level 1 has one extraction point.
+- Enemies per level (`EnemyDirector` curves in level0, difficulty = levels completed / 9): two on level 1, three on level 5.
+- After spawning, an enemy stands still for 2-3 minutes unless a player comes within 20 m (`EnemyParent.PlayerCloseCheck`).
+- A killed enemy drops an orb (`EnemyParent.Despawn`): tier 1 $2000-3000, tier 2 $3500-4500, tier 3 $5500-7500. Tick, Gnome and Banger drop none.
+- `PlayerController.MoveFriction` is 10 in the prefab (5 in the script): the player reaches speed, and stops, in about 0.3 s.

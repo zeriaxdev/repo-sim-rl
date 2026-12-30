@@ -162,7 +162,7 @@ def markdown(v):
              "- Footsteps (CameraBob, level0): 2 steps/s walking, 3 steps/s sprinting (`bobUpLerpSpeed` 2, `SprintSpeedMultiplier` 1.5).",
              "", "Player, read by hand on 2026-12-30 (`Controller` in level0): walk 2, sprint 5, crouch 1 m/s; energy 40, sprint drain 10/s, slide costs 5; JumpForce 17, CustomGravity 30, mass 2; standing height 1.7 m, crouched 0.43 m.",
              "Tumble hurt box: 15 damage and 2 s stun for enemies up to Medium weight (`Enemy.Type`), 5 damage to the player. Explosion hurt sphere: 1.5 m times the explosion size (Cleanup Crew: 2).",
-             "", "Open conflict: the Headman Hurt Box says 10 damage, but the only logged Headman hit (2026-12-22) was 50. The simulator keeps 50 until more hits are logged.",
+             "", "Settled: the Headman Hurt Box says 10 damage, but his bite animation raises it to 50, as logged.",
              "Agent speed is a ceiling, not a measured speed: Headman Chase is 6 here but 3.9-4.3 m/s in telemetry, so the simulator keeps the measured value."]
     return "\n".join(rows) + "\n"
 

@@ -92,6 +92,7 @@ CLASS_COVER = {"headman", "huntsman", "snatcher", "cleanup", "clown", "bella", "
 # EnemyStateRoaming takes any path point of the level.
 ROAM_RANGE = {"robe": (5, 15), "animal": (5, 15), "rugrat": (5, 15), "headman": (0, 60)}
 CLASS_LOOKUNDER = {"trudge", "robe", "reaper"}
+LEVEL_KEY = "__level_roster__"
 ACTUAL_ROSTER_KEY = "__actual_roster__"  # spawn each dump's recorded enemies at recorded positions
 WALK_SPEED = 2.0        # telemetry human walk median 1.86 m/s (actions.jsonl)
 CARRY_SPEED = 2.0       # telemetry human carry median ~1.98 m/s
@@ -115,7 +116,10 @@ THROW_MAX = 10.0        # APPROX cap on the speed an enemy can throw the player
 TUMBLE_REACH = 0.8      # APPROX: 0.3 m hurt box plus both bodies
 # Enemies a tumble stuns (Enemy.Type <= Medium). Peeper hangs on the ceiling, out of reach.
 TUMBLE_TYPES = {k for k, b in F.BODY.items() if b[0] <= F.MEDIUM and k != "peeper"}
-DEFAULT_MAX_T = 90.0
+DEFAULT_MAX_T = 300.0
+QUOTA_SHARE = 0.28  # RoundDirector.StartRound: 0.7 x haulGoalCurve1; level 1 logged as 8456 of 30200
+MOVE_FRICTION = 10.0  # prefab: PlayerController.MoveFriction
+SPAWN_IDLE_WAKE = 20.0  # EnemyParent.PlayerCloseCheck: a player this near ends the quiet start
 
 CELL = 0.5
 PERCEIVE_RADIUS = 15.0            # live BotController detectRadius
@@ -433,6 +437,13 @@ def load_latest_real_map(map_dir=None, force=False, map_file=None):
             if prev is None or val > prev["value"]:
                 loot_by_spot[spot] = {"name": v.get("name"), "value": val, "x": wx, "z": wz,
                                       "path_m": round(float(walk_d), 1)}
+        # v17: everything the robot can walk to, and the level-1 quota over the whole map.
+        m.real_loot = []
+        for v in vals:
+            gx, gz = _nearest_walkable(walls, v["x"] / cell, v["z"] / cell, 20)
+            if reach[gz, gx]:
+                m.real_loot.append({"name": v["name"], "value": float(v["value"] or START_VALUE), "x": gx * cell, "z": gz * cell})
+        m.quota = int(QUOTA_SHARE * sum(float(v["value"] or 0) for v in vals))
         m.real_loot_starts = sorted(loot_by_spot.values(), key=lambda q: (q["path_m"], q["x"], q["z"]))
         m.real_enemies = ens
         spawn_pts = []
@@ -612,6 +623,19 @@ class Map2D:
                     and not (low and self.crawl is not None and self.crawl[cz, cx]): return False
         return True
 
+    def clear(self, ax, az, bx, bz, r=0.0):
+        """A body can walk this straight line with r metres to spare on both sides."""
+        dx, dz = bx - ax, bz - az; d = math.hypot(dx, dz)
+        k = max(1, int(d / 0.12)); w, n = self.walls, self.n
+        ox, oz = (-dz / d * r / CELL, dx / d * r / CELL) if r and d > 1e-6 else (0.0, 0.0)
+        ax /= CELL; az /= CELL; dx /= CELL * k; dz /= CELL * k
+        for i in range(1, k + 1):
+            x, z = ax + dx * i, az + dz * i
+            for sx, sz in ((x + ox, z + oz), (x - ox, z - oz)) if r else ((x, z),):
+                cx, cz = int(sx + 0.5), int(sz + 0.5)
+                if not (0 <= cx < n and 0 <= cz < n) or w[cz, cx]: return False
+        return True
+
     def bfs_path(self, sx, sz, tx, tz, max_expand=9000):
         """Shortest 4-neighbor path on the walkable grid (real-map safe)."""
         n = self.n
@@ -644,6 +668,13 @@ class Map2D:
             path.append((cur[0] * CELL, cur[1] * CELL))
             cur = prev[cur]
         path.reverse()
+        # Pull it tight: grid steps become the straight lines a NavMeshAgent walks.
+        tight = [path[0]]; i = 0
+        while i < len(path) - 1:
+            j = i + 1
+            while j + 1 < len(path) and self.clear(*path[i], *path[j + 1], 0.2): j += 1
+            tight.append(path[j]); i = j
+        path = tight
         # Replace final cell with exact target if walkable.
         if path:
             path[-1] = (tx, tz)
@@ -684,6 +715,41 @@ class Map2D:
             sc = nd + openness * 0.35 - abs(k) * 0.03
             if sc > bs: bs = sc; best = (nx, nz)
         return best if best else (x, z)
+
+    def flee_path(self, rng, x, z, threats):
+        """Where to run, as the live bot picks it (BotController.PickFleeGoal): out of 28 points
+        6-18 m away, one far from the threat, with several exits, better still behind a wall.
+        threats: (x, z) of everything dangerous nearby, worst first. None = nowhere good to go."""
+        n = self.n; ex, ez = threats[0]
+        sc = _nearest_walkable(self.walls, x / CELL, z / CELL, 8)
+        start = (sc[0], sc[1]); prev = {start: None}; steps = {start: 0}
+        q = collections.deque([start]); room = min(1.5, math.hypot(ex - x, ez - z) * 0.7)
+        while q:  # flood fill around the threat, so the way out never runs through it
+            cur = q.popleft()
+            if steps[cur] * CELL >= 30.0: break
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                c = (cur[0] + dx, cur[1] + dz)
+                if (c in prev or not (0 <= c[0] < n and 0 <= c[1] < n) or self.walls[c[1], c[0]]
+                        or math.hypot(c[0] * CELL - ex, c[1] * CELL - ez) < room): continue
+                prev[c] = cur; steps[c] = steps[cur] + 1; q.append(c)
+        now = math.hypot(x - ex, z - ez); best = None; bs = -1e9
+        for _ in range(28):
+            a = rng.uniform(0, 2 * math.pi); far = rng.uniform(6.0, 18.0)
+            c = _nearest_walkable(self.walls, (x + math.cos(a) * far) / CELL, (z + math.sin(a) * far) / CELL, 7)
+            if c not in prev: continue
+            gx, gz = c[0] * CELL, c[1] * CELL
+            threat, own, walk = math.hypot(gx - ex, gz - ez), math.hypot(gx - x, gz - z), steps[c] * CELL
+            if own < 2.5 or threat < now + 2.0 or walk > own * 2.1 + 3.0: continue
+            exits = sum(self.los(gx, gz, gx + 3.2 * math.cos(k * math.pi / 4), gz + 3.2 * math.sin(k * math.pi / 4)) for k in range(8))
+            score = threat * 1.8 + 0.35 * own + exits * 1.6 - walk * 0.25 + (0.0 if self.los(ex, ez, gx, gz) else 10.0)
+            others = [math.hypot(gx - ox, gz - oz) for ox, oz in threats[1:]]
+            if others and min(others) < 3.2: continue
+            score -= sum((6.0 - d) * 4.5 for d in others if d < 6.0)
+            if score > bs: bs = score; best = c
+        if best is None: return None
+        path = []
+        while best is not None: path.append((best[0] * CELL, best[1] * CELL)); best = prev[best]
+        return path[::-1]
 
     def extract_dist(self, x, z):
         """Walking distance (m) to extraction, from a flood fill cached per map."""
@@ -989,20 +1055,20 @@ def _toward(x, z, tx, tz, step):
     return (tx, tz) if d <= step else (x + (tx - x) / d * step, z + (tz - z) / d * step)
 
 
-def potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm=60.0):
-    """Phi(s) for potential-based shaping: objective progress + HP + loot in hand.
+def potential(m, px, pz, hp, value, target, haul, quota):
+    """Phi(s) for potential-based shaping: share of the quota brought back + HP.
 
-    Only the trainer uses it, and it telescopes away, so progress cannot be farmed.
-    route_norm scales progress by the episode's real start-to-extraction route.
+    The item in hand (value) or being fetched (target) counts by how much of its round
+    trip is done. Only the trainer uses it, and it telescopes away, so it cannot be farmed.
     """
-    if extraction_active:
-        remaining = 0.0
-    elif dropped is not None:
-        remaining = math.hypot(dropped["x"] - px, dropped["z"] - pz) + m.extract_dist(dropped["x"], dropped["z"])
-    else:
-        remaining = m.extract_dist(px, pz)
-    return (1.0 - min(1.0, remaining / max(30.0, route_norm)) + 0.5 * max(0.0, hp) / 100.0
-            + (0.2 if carrying or extraction_active else 0.0))
+    share = haul / quota
+    if value or target:
+        left = m.extract_dist(px, pz)
+        trip = 60.0
+        if not value:
+            left = math.hypot(target["x"] - px, target["z"] - pz) + m.extract_dist(target["x"], target["z"])
+        share += (value or target["value"]) / quota * (1.0 - min(1.0, left / trip))
+    return min(1.0, share) + 0.5 * max(0.0, hp) / 100.0
 
 
 SM_CLASSES = {
@@ -1017,22 +1083,17 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     m = get_map(map_seed)
     rng = random.Random(map_seed * 131 + 7)
     ex_x, ex_z = m.extract[0] * CELL, m.extract[1] * CELL
-    loot_starts = list(getattr(m, "real_loot_starts", []) or [])
-    if loot_starts:
-        start = loot_starts[rng.randrange(len(loot_starts))]
-        px, pz = float(start["x"]), float(start["z"])
-        loot_value = float(start["value"])
-        loot_name = start["name"] or "valuable"
-    else:
-        px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
-        loot_value = START_VALUE
-        loot_name = "default"
+    # v17: a whole round. Start at the truck with empty hands, bring loot to the extraction
+    # point until the quota is met, then extract.
+    px, pz = m.spawn[0] * CELL, m.spawn[1] * CELL
+    floor_loot = [dict(v) for v in getattr(m, "real_loot", [])] or [{"name": "default", "value": START_VALUE, "x": px, "z": pz}]
+    quota = min(getattr(m, "quota", 0) or START_VALUE, sum(v["value"] for v in floor_loot))
+    haul = 0.0; items = 0
+    loot_name = ""
     start_px, start_pz = px, pz
-    start_route = max(1.0, m.extract_dist(px, pz))
-    route_norm = max(60.0, start_route)
     heading = math.atan2(ex_x - px, ex_z - pz)
-    hp = 100.0; stamina = 1.0; carrying = True; value = loot_value
-    dropped = None  # {"x","z","value"} when FLEE/Snatcher forces release
+    hp = 100.0; stamina = 1.0; carrying = False; value = 0.0
+    dropped = None  # the item to fetch: one still lying around, or one the robot had to let go
     crouch = False; sprint = False; speed = 0.0
     enemies = []
     # Own random stream, so fights leave the older parts of an episode's seed alone.
@@ -1040,6 +1101,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     weapon = fight_rng.choice(sorted(F.WEAPONS)) if fight_rng.random() < F.WEAPON_CHANCE else None
     ammo = F.WEAPONS[weapon][6] if weapon else 0
     loot_mass, loot_frag = F.loot_body(loot_name)
+    # EnemyDirector.Start: enemies stand still for the first 2-3 minutes (one round in five much
+    # shorter), until a player is within 20 m. Scenario rounds begin after that.
+    quiet = 0.0
     armed_until = -1.0; foe = None; act_t = 0.0; kills = []; events = []
 
     def event(kind, x, z, **more):
@@ -1059,7 +1123,10 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
 
     scenario = list(scenario)
     real_positions = None
+    if scenario and scenario[0] == LEVEL_KEY:
+        scenario = F.level_roster(rng)
     if scenario and scenario[0] == ACTUAL_ROSTER_KEY:
+        quiet = 60.0 * rng.uniform(2.0, 3.0) * (rng.uniform(0.1, 0.25) if rng.random() < 0.2 else 1.0)
         roster = [(e.get("type"), float(e.get("x", 0.0)), float(e.get("z", 0.0)))
                   for e in (getattr(m, "real_enemies", []) or [])
                   if e.get("type") and e.get("type") != "unknown"]
@@ -1070,16 +1137,16 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             scenario = ["trudge"]
     spawn_pts = list(getattr(m, "enemy_spawns", []) or [])
     if getattr(m, "real", False) and spawn_pts and real_positions is None:
-        # Scenario test placement: real NavMesh spawn candidates near the route.
-        near_pts = [p for p in spawn_pts if 5.0 <= math.hypot(p[0] - px, p[1] - pz) <= 18.0
-                    and math.hypot(p[0] - ex_x, p[1] - ex_z) > 3.0]
-        if near_pts:
-            fdx, fdz = ex_x - px, ex_z - pz
-            forward = [p for p in near_pts
-                       if (p[0] - px) * fdx + (p[1] - pz) * fdz > 0.0]
-            if forward:
-                near_pts = forward
-            spawn_pts = near_pts
+        # Scenario test placement: 3-10 m from loot the robot will want, away from the truck.
+        worth = sorted(floor_loot, key=lambda v: -v["value"] / (15.0 + m.extract_dist(v["x"], v["z"])))[:4]
+        near_pts = []
+        for _ in range(400):
+            v = rng.choice(worth); a = rng.uniform(0, 2 * math.pi); r = rng.uniform(3.0, 10.0)
+            x, z = round((v["x"] + math.cos(a) * r) / CELL) * CELL, round((v["z"] + math.sin(a) * r) / CELL) * CELL
+            if m.walkable(x, z) and math.hypot(x - px, z - pz) > 8.0 and np.isfinite(m._ext_field[int(round(z / CELL)), int(round(x / CELL))]):
+                near_pts.append((x, z))
+            if len(near_pts) >= 24: break
+        spawn_pts = near_pts or spawn_pts
     used_spawn = []
     for i, typ in enumerate(scenario):
         placed = False
@@ -1113,16 +1180,16 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 break
     if not enemies:
         return {"alive": False, "delivered": 0.0, "reward": -1.0, "t": 0.0,
-                "hp": 0.0, "loot_value": loot_value, "loot_name": loot_name,
-                "start": [round(start_px, 2), round(start_pz, 2)],
-                "start_dist": round(start_route, 1)}
-    def emit_noise(nx, nz, radius):
+                "hp": 0.0, "loot_value": quota, "haul": 0.0, "quota": quota, "items": 0, "kills": [],
+                "start": [round(start_px, 2), round(start_pz, 2)]}
+    def emit_noise(nx, nz, radius, show=True):
         """SemiFunc.EnemyInvestigate(position, range): only real game noise events."""
-        event("noise", nx, nz, r=radius)
+        if show: event("noise", nx, nz, r=radius)
         for e in list(enemies):
             sm = e.get("sm")
             if sm is not None and hasattr(sm, "hear_noise"):
                 if math.hypot(e["x"] - nx, e["z"] - nz) < radius * getattr(sm, "HEAR_MULT", 1.0):
+                    e["awake"] = True
                     sm.hear_noise(nx, nz)
 
     busy_opt = 0; busy_until = 0.0  # a slide, jump or tumble cannot be interrupted
@@ -1138,8 +1205,9 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     path_cache = {}
     extraction_sm = RE.ExtractionPointSM()
     extraction_active = False
-    dropped_value = 0.0
     stride = 0.0
+    push = vel = (0.0, 0.0); ease = 1.0 - math.exp(-MOVE_FRICTION * 0.1)
+    flee_to = None; flee_until = -1.0; flee_t = -9.0; flee_rng = random.Random(map_seed * 613 + 29)
 
     def hurt(dmg, grace=True, by=""):
         """PlayerHealth.Hurt; a negative amount heals."""
@@ -1172,6 +1240,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     def hit_enemy(e, dmg, stun=0.0, max_type=F.VERY_HEAVY, launch=0.0, how=""):
         """HurtCollider.EnemyHurt + EnemyHealth: damage, stun up to a weight class, and a
         stunned enemy that is flung (over 0.5 m/s) takes its impact damage when it lands."""
+        nonlocal dropped
         b = body(e)
         if stun and b[0] <= max_type:
             e["stun_t"] = max(e.get("stun_t", 0.0), stun)
@@ -1189,6 +1258,11 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         if e["hp"] <= 0 and e in enemies:
             enemies.remove(e); kills.append(e["type"])
             event("kill", e["x"], e["z"], who=e["type"], how=how)
+            worth = F.orb(e["type"], fight_rng)
+            if worth and math.hypot(e["x"] - px, e["z"] - pz) <= 20.0:  # valuableSpawnTimer: a player was close
+                gx, gz = _nearest_walkable(m.walls, e["x"] / CELL, e["z"] / CELL, 8)
+                floor_loot.append({"name": "Enemy orb", "value": float(worth), "x": gx * CELL, "z": gz * CELL})
+                if not carrying and any(dropped is v for v in floor_loot): dropped = None  # think again what to fetch
 
     def land():
         """PlayerTumble.ImpactHurtSet: a hard hit after a throw costs health once."""
@@ -1201,7 +1275,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         nonlocal carrying, value, dropped
         if not carrying:
             return
-        dropped = {"x": px, "z": pz, "value": value}
+        dropped = {"name": loot_name, "x": px, "z": pz, "value": value}
         carrying = False
         value = 0.0
         # PhysGrabObjectImpactDetector: light impact noise radius 3 m.
@@ -1236,13 +1310,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         return None
 
     def pickup_loot():
-        nonlocal carrying, value, dropped
+        nonlocal carrying, value, dropped, loot_name
         if carrying:
             v = value
             carrying = False; value = 0.0; dropped = None
             return v
         if dropped is not None and math.hypot(dropped["x"] - px, dropped["z"] - pz) <= 10.0:
-            v = dropped["value"]; dropped = None
+            v = dropped["value"]; loot_name = dropped["name"]
+            floor_loot[:] = [o for o in floor_loot if o is not dropped]; dropped = None
             return v
         return 0.0
 
@@ -1254,7 +1329,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         r = 0.8 if hit else rng.uniform(2.0, 4.0)
         gx, gz = _nearest_walkable(m.walls, (px + math.cos(ang) * r) / CELL, (pz + math.sin(ang) * r) / CELL, 8)
         wx, wz = gx * CELL, gz * CELL
-        dropped = {"x": wx, "z": wz, "value": max(0.0, v * (0.75 if hit else 0.9))}
+        dropped = {"name": loot_name, "x": wx, "z": wz, "value": max(0.0, v * (0.75 if hit else 0.9))}
         emit_noise(wx, wz, 5.0)  # valuable impact (BreakMedium radius 5 m)
 
     def explosion_at(ex, ez):
@@ -1275,14 +1350,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             ent = [(tx, tz), path, 0]
             path_cache[key] = ent
         target, path, idx = ent
-        while idx < len(path) - 1 and math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.45:
+        while idx < len(path) - 1 and (math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.12 or m.clear(x, z, *path[idx + 1], 0.2)):
             idx += 1
-        if idx < len(path) and math.hypot(path[idx][0] - x, path[idx][1] - z) > 3.5:
+        if idx < len(path) and idx > 0 and not m.clear(x, z, *path[idx]):  # pushed off: the new path starts at this cell's middle
             path = m.bfs_path(x, z, tx, tz) or [(tx, tz)]
             idx = 0
         ent[1] = path; ent[2] = idx
         wp = path[idx] if idx < len(path) else (tx, tz)
-        return m.steer(x, z, wp[0], wp[1], speed * step_dt)
+        return m.steer(x, z, wp[0], wp[1], min(speed * step_dt, max(0.05, math.hypot(wp[0] - x, wp[1] - z))))
 
     def enemy_follow(e, x, z, tx, tz, speed, step_dt, now_t):
         key = (int(round(tx / CELL)), int(round(tz / CELL)))
@@ -1290,15 +1365,15 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             e["path"] = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
             e["path_t"] = now_t; e["path_key"] = key; e["path_i"] = 0
         path = e["path"]; idx = e.get("path_i", 0)
-        while idx < len(path) - 1 and math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.4:
+        while idx < len(path) - 1 and (math.hypot(path[idx][0] - x, path[idx][1] - z) < 0.12 or m.clear(x, z, *path[idx + 1], 0.2)):
             idx += 1
-        if idx < len(path) and math.hypot(path[idx][0] - x, path[idx][1] - z) > 4.0:
+        if idx < len(path) and idx > 0 and not m.clear(x, z, *path[idx]):
             path = m.bfs_path(x, z, tx, tz, 6000) or [(tx, tz)]
             idx = 0
             e["path"] = path
         e["path_i"] = idx
         wp = path[idx] if idx < len(path) else (tx, tz)
-        return m.steer(x, z, wp[0], wp[1], speed * step_dt)
+        return m.steer(x, z, wp[0], wp[1], min(speed * step_dt, max(0.05, math.hypot(wp[0] - x, wp[1] - z))))
 
     def turn(e, dx, dz):
         # APPROX smoothing: rotation springs / NavMeshAgent angular speed are prefab data.
@@ -1361,6 +1436,15 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     opt_time = collections.Counter()
     while t < max_t:
         tick_px, tick_pz = px, pz
+        if dropped is not None and dropped["value"] < 1.0:  # smashed
+            floor_loot[:] = [v for v in floor_loot if v is not dropped]; dropped = None
+        if carrying and value < 1.0: carrying = False
+        if not carrying and dropped is None and not extraction_active and not floor_loot:
+            break  # nothing left to bring and the quota is not met: the round is lost
+        if not carrying and dropped is None and not extraction_active:
+            # Next item: most dollars per metre of the trip there and back.
+            dropped = max(floor_loot, key=lambda v: v["value"] / (
+                5.0 + math.hypot(v["x"] - px, v["z"] - pz) + m.extract_dist(v["x"], v["z"])))
         state = [px, pz, heading, hp, carrying, value, crouch, sprint, speed, stamina]
         threats = rank_threats(enemies, px, pz, m.los)
         nearest, dist = threats[0] if threats else (None, 99.0)  # most dangerous, not closest
@@ -1405,7 +1489,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                             if (dist <= (min(w[4], PERCEIVE_RADIUS) if gun else w[4] + 1.5) and (gun or not up_high)
                                     and (gun or b[0] <= w[2] or stunned or nearest["hp"] <= w[0])): can.add(WEAPON)
                     env["can"] = can
-                env["potential"] = potential(m, px, pz, hp, carrying, dropped, extraction_active, route_norm)
+                env["potential"] = potential(m, px, pz, hp, value, dropped, haul, quota)
                 f = features(state, nearest, env)
                 opt, why = policy.choose(f, nearest, state, env, dist)
                 last_opt_log.append((nearest["type"], opt, opt, why))
@@ -1553,7 +1637,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                         landed = m.los(px, pz, foe["x"], foe["z"]) and fight_rng.random() < 1.0 - 0.15 * max(0.0, fd - 1.0)
                         lost = F.throw_loss(loot_mass) + fight_rng.uniform(-0.05, 0.05) if landed else 0.1  # a miss breaks less, APPROX
                         gx, gz = _nearest_walkable(m.walls, foe["x"] / CELL, foe["z"] / CELL, 8)
-                        dropped = {"x": gx * CELL, "z": gz * CELL, "value": v * (1.0 - lost)}
+                        dropped = {"name": loot_name, "x": gx * CELL, "z": gz * CELL, "value": v * (1.0 - lost)}
                         emit_noise(foe["x"], foe["z"], 10.0 if landed else 5.0)
                         event("throw", foe["x"], foe["z"], fx=round(px, 2), fz=round(pz, 2), hit=bool(landed))
                         if landed:
@@ -1584,8 +1668,19 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 cover_dwell_until = t + 0.8
         elif opt == 3 and nearest is not None:
             speed = SPRINT_SPEED if sprint else WALK_SPEED  # with loot too (telemetry median 4.9 m/s)
-            px, pz = m.away_step(px, pz, nearest["x"], nearest["z"], speed * dt)
-            heading = math.atan2(px - nearest["x"], pz - nearest["z"])
+            if t >= flee_until or t - flee_t > 1.0 or (flee_to and math.hypot(px - flee_to[0], pz - flee_to[1]) < 0.8):
+                way = m.flee_path(flee_rng, px, pz, [(e["x"], e["z"]) for e, d in threats if d < 20.0] or [(nearest["x"], nearest["z"])])
+                flee_until = t + (4.5 if way else 0.8)  # BotController: hold a goal 4.5 s, try again after 0.8 s
+                flee_to = way[-1] if way else None
+                path_cache["flee"] = [flee_to, way, 0]
+            flee_t = t
+            if flee_to:
+                nx, nz = follow_path("flee", px, pz, *flee_to, speed, dt)
+                heading = math.atan2(nx - px, nz - pz) if (nx, nz) != (px, pz) else heading
+                px, pz = nx, nz
+            else:  # cornered: whatever step gains the most distance
+                px, pz = m.away_step(px, pz, nearest["x"], nearest["z"], speed * dt)
+                heading = math.atan2(px - nearest["x"], pz - nearest["z"])
         elif opt in (0, 4, SNEAK, SPRINT):
             crouch = opt == SNEAK
             sprint = opt == SPRINT and stamina > 0
@@ -1594,7 +1689,10 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 # Recover loot dropped to escape: walk back and re-grab it.
                 dd = math.hypot(dropped["x"] - px, dropped["z"] - pz)
                 if dd <= 1.0:
-                    carrying = True; value = dropped["value"]; dropped = None
+                    carrying = True; value = dropped["value"]; loot_name = dropped["name"]
+                    loot_mass, loot_frag = F.loot_body(loot_name)
+                    event("pickup", px, pz, v=round(value), what=loot_name)
+                    floor_loot[:] = [v for v in floor_loot if v is not dropped]; dropped = None
                 else:
                     px, pz = follow_path("loot_recover", px, pz, dropped["x"], dropped["z"], pace, dt)
                     heading = math.atan2(dropped["x"] - px, dropped["z"] - pz)
@@ -1609,13 +1707,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         # ExtractionPoint (ported state machine): drop item on platform, activate
         # 3 s Warning -> 5 s Extracting; must leave before hurt colliders (solo).
         if not extraction_active and carrying and math.hypot(ex_x - px, ex_z - pz) <= 1.3:
-            carrying = False
-            dropped_value = value
-            dropped = None
-            extraction_active = True
-            extraction_sm.activate()
-            # ExtractionPoint.StateWarning: SemiFunc.EnemyInvestigate(transform.position, 20f)
-            emit_noise(ex_x, ex_z, 20.0)
+            haul += value; items += 1
+            event("deliver", px, pz, v=round(value), what=loot_name)
+            carrying = False; value = 0.0; dropped = None
+            if haul >= quota:  # ExtractionPoint.StateActive: goes on by itself once the goal is met
+                extraction_active = True
+                extraction_sm.activate()
+                # ExtractionPoint.StateWarning: SemiFunc.EnemyInvestigate(transform.position, 20f)
+                emit_noise(ex_x, ex_z, 20.0)
         if extraction_active:
             d_ep = math.hypot(ex_x - px, ex_z - pz)
             if d_ep < 4.8 and not blocked and t >= busy_until:
@@ -1628,8 +1727,16 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             in_zone = math.hypot(px - ex_x, pz - ex_z) <= 1.7
             hp -= extraction_sm.update(dt, in_zone)
             if extraction_sm.completed:
-                delivered = dropped_value
+                delivered = haul
                 break
+        # PlayerController.cs:944-954: speed eases toward the input in two steps instead of jumping to it.
+        if knocked or opt in (HIDE, SLIDE, JUMP, TUMBLE) or under or blocked:
+            push = vel = ((px - tick_px) / dt, (pz - tick_pz) / dt)
+        else:
+            push = tuple(a + (w - a) * ease for a, w in zip(push, ((px - tick_px) / dt, (pz - tick_pz) / dt)))
+            vel = tuple(a + (w - a) * ease for a, w in zip(vel, push))
+            v = math.hypot(*vel)
+            px, pz = m.steer(tick_px, tick_pz, tick_px + vel[0], tick_pz + vel[1], v * dt) if v > 0.1 else (tick_px, tick_pz)
         # Actual movement speed this tick (fixes stale speed after CROUCH_FREEZE,
         # loot recovery, or blocked movement; used by features and enemy SM ctx).
         speed = math.hypot(px - tick_px, pz - tick_pz) / max(dt, 1e-6)
@@ -1653,9 +1760,13 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             stride += dt * (3.0 if running else 2.0)
             if stride >= 1.0:
                 stride = 0.0
-                emit_noise(px, pz, 5.0 if running else 1.0)
+                emit_noise(px, pz, 5.0 if running else 1.0, show=False)  # every step: too many rings to draw
         # --- enemy update ---
+        if quiet > 0:
+            quiet -= dt
+            if any(math.hypot(e["x"] - px, e["z"] - pz) <= SPAWN_IDLE_WAKE for e in enemies): quiet = 0.0
         for e in list(enemies):
+            if quiet > 0 and not e.get("awake"): continue
             spec = ENEMIES[e["type"]]
             dx, dz = px - e["x"], pz - e["z"]
             d = max(0.05, math.hypot(dx, dz))
@@ -1790,12 +1901,14 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 "player": {"x": round(px, 2), "z": round(pz, 2), "hp": round(max(0.0, hp), 1),
                            "carrying": bool(carrying), "crouching": bool(crouch), "sprinting": bool(sprint), "crawling": under,
                            "stamina": round(stamina, 2), "option": "KNOCKED" if knocked else OPTIONS[opt], "speed": round(speed, 2)},
-                "loot": {"name": loot_name, "mass": loot_mass, "start_value": round(loot_value), "carried_value": round(value, 1),
-                         "dropped": ({"x": round(dropped["x"], 2), "z": round(dropped["z"], 2),
+                "loot": {"name": loot_name, "mass": loot_mass, "carried_value": round(value, 1),
+                         "dropped": ({"name": dropped["name"], "x": round(dropped["x"], 2), "z": round(dropped["z"], 2),
                                       "value": round(dropped["value"], 1)} if dropped else None)},
+                "haul": round(haul), "quota": round(quota), "items": items,
+                "floor_loot": [[round(v["x"], 1), round(v["z"], 1), round(v["value"])] for v in floor_loot],
                 "weapon": {"name": weapon, "uses": ammo, "max": F.WEAPONS[weapon][6], "in_hand": t < armed_until} if weapon else None,
                 "kills": list(kills), "events": [x for x in events if t - x["t"] <= 4.0],
-                "enemies": [{"type": e["type"], "hp": round(e["hp"]), "max_hp": F.BODY.get(e["type"], F.UNKNOWN)[1],
+                "enemies": [{"id": id(e) % 10**9, "type": e["type"], "hp": round(e["hp"]), "max_hp": F.BODY.get(e["type"], F.UNKNOWN)[1],
                              "stun": round(max(0.0, e.get("stun_t", 0.0)), 1), "x": round(e["x"], 2), "z": round(e["z"], 2),
                              "heading": round(float(e.get("heading", 0.0)), 3),
                              "alerted": bool(e["alerted"]), "aiming": bool(e["aiming"]),
@@ -1816,29 +1929,18 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     alive = hp > 0
     hp_loss = max(0.0, (100.0 - max(0.0, hp)) / 100.0)
     # Shaped outcome reward (single scale used by RL training and eval):
-    #   extracted alive      : +2.0 * delivered value / episode loot value
-    #   reached pad/started  : +0.6 (partial credit for extraction progress)
-    #   survived, no progress: +0.05
-    #   died                 : -1.5 (+0.4 if extraction was already in progress)
+    #   quota met, extracted, alive: +2.0
+    #   out of time                : -0.5 + the share of the quota brought back
+    #   died                       : -1.5 + half that share
     # minus hp damage and a small time cost.
-    if alive:
-        if delivered > 0:
-            reward = 2.0 * delivered / max(1.0, loot_value)
-        elif extraction_active:
-            reward = 0.6
-        elif t >= max_t - 1e-6:
-            reward = -0.5  # explicit timeout/no-delivery penalty
-        else:
-            reward = 0.05
-    else:
-        reward = -1.5 + (0.4 if extraction_active else 0.0)
-    reward -= hp_loss * 0.5 + 0.003 * t
+    share = min(1.0, haul / quota)
+    reward = -1.5 + 0.5 * share if not alive else 2.0 if delivered > 0 else -0.5 + share
+    reward -= hp_loss * 0.5 + 0.001 * t
     return {"alive": alive, "delivered": delivered, "reward": reward, "t": t,
             "hp": max(0.0, hp), "carrying": carrying, "extraction_active": bool(extraction_active),
             "extraction_state": extraction_sm.state, "opt_time": dict(opt_time),
-            "loot_value": loot_value, "loot_name": loot_name, "weapon": weapon, "kills": kills,
-            "start": [round(start_px, 2), round(start_pz, 2)],
-            "start_dist": round(start_route, 1)}
+            "loot_value": quota, "haul": haul, "quota": quota, "items": items, "weapon": weapon, "kills": kills,
+            "start": [round(start_px, 2), round(start_pz, 2)]}
 
 
 SCENARIOS = {
@@ -1870,6 +1972,7 @@ SCENARIOS = {
     "bella": ["bella"], "clown": ["clown"],
     "hard_mix_v15": ["loom", "mentalist", "birthday", "bowtie", "bella"],
     "actual_map_roster": [ACTUAL_ROSTER_KEY],
+    "level_5": [LEVEL_KEY],  # v17: three random enemies, picked the way the game picks them
 }
 _REAL, _REAL_META = load_latest_real_map()
 

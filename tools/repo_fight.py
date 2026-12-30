@@ -50,6 +50,37 @@ THROW_SPEED = 6.0       # APPROX
 THROW_STUN = 2.0        # PhysGrabObjectImpactDetector: StateStunned.Set(2f)
 STUN_MASS = (0.5, 1.0, 2.0, 3.5, 5.0)  # mass that stuns each EnemyType, -1.5 before the first moon
 
+# EnemyParent.difficulty (prefab) decides who a level may pick (EnemyDirector.PickEnemies) and
+# the orb a kill leaves behind (EnemyParent.Despawn), priced by the orb's Value preset.
+TIERS = {
+    1: ("spewer", "peeper", "shadow", "birthday", "tick", "duck", "gnome", "bella", "elsa"),
+    2: ("rugrat", "bowtie", "gambit", "animal", "upscream", "hidden", "headgrab", "banger", "tumbler", "oogly",
+        "heart", "virus", "mentalist"),
+    3: ("snatcher", "huntsman", "clown", "cleanup", "reaper", "headman", "robe", "trudge", "loom"),
+}
+ORB = {1: (2000, 3000), 2: (3500, 4500), 3: (5500, 7500)}
+NO_ORB = {"tick", "gnome", "banger"}  # EnemyHealth.spawnValuable off
+GROUP = {"gnome": 4, "banger": 3}     # one spawn is a whole group
+
+
+def level_roster(rng, level=5):
+    """EnemyDirector.AmountSetup: how many of each tier a level starts with (levels 1-10)."""
+    d = min(1.0, (level - 1) / 9)
+    curves = {3: ((0, 1), (0.5, 2), (1, 3)), 2: ((0, 0), (0.2, 1), (0.5, 2), (0.8, 3), (1, 3)), 1: ((0, 1), (0.5, 2), (1, 2))}
+    out = []
+    for tier, keys in curves.items():
+        n = next(int(a[1] + (b[1] - a[1]) * (d - a[0]) / (b[0] - a[0]) + 1e-9) for a, b in zip(keys, keys[1:]) if d <= b[0])
+        for kind in rng.sample(TIERS[tier], n):
+            out += [kind] * GROUP.get(kind, 1)
+    return out
+
+
+def orb(kind, rng):
+    """Dollar value of the orb this enemy drops, or 0."""
+    tier = next((t for t, kinds in TIERS.items() if kind in kinds), None)
+    return 0 if tier is None or kind in NO_ORB else round(rng.uniform(*ORB[tier]) / 100) * 100
+
+
 _LOOT = json.loads((Path(__file__).resolve().parent.parent / "data" / "valuables.json").read_text())
 
 

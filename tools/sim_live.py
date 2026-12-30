@@ -141,7 +141,7 @@ def main():
     ep_idx = 0
     # Prefer the latest RL candidate for the showcase so viewers see the actual
     # learned policy; fall back to pure neural until the first candidate exists.
-    best_path = ROOT / "data" / "rl_runs" / "server_v16" / "best_policy.json"
+    best_path = ROOT / "data" / "rl_runs" / "server_v17" / "best_policy.json"
     best_cache = {"mtime": 0.0, "pol": None}
     def load_best_policy():
         try:
@@ -184,6 +184,7 @@ def main():
             seed = args.seed + ep_idx * 37
             m = S.get_map(seed)
             state_box = {"last": None}
+            frames = collections.deque(maxlen=128)  # every step of the last moments, so the page can play them evenly
 
             def snap(d):
                 while True:
@@ -223,6 +224,9 @@ def main():
                 doc["speed"] = round(ctl_state["speed"], 2)
                 doc["stats"] = stats_snapshot()
                 doc["episode_done"] = False
+                now = time.time(); p = d["player"]
+                frames.append((now, [d["t"], p["x"], p["z"], [[e["id"], e["x"], e["z"], e["heading"]] for e in d["enemies"]]]))
+                doc["frames"] = [f for at, f in frames if now - at < 0.7]
                 state_box["last"] = doc
                 write_snapshot(doc)
                 time.sleep(0.1 / max(0.25, ctl_state["speed"]))
@@ -241,7 +245,7 @@ def main():
             write_snapshot(done)
             SHOWCASE["result"] = done["result"]; SHOWCASE["scenario"] = scen; SHOWCASE["episode"] = ep_idx + 1
             ep_idx += 1
-            time.sleep(0.6)
+            time.sleep(1.5)  # leave the outcome on screen
     except KeyboardInterrupt:
         pass
     finally:

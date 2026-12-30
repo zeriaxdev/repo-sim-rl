@@ -6,14 +6,15 @@ Written 2026-12-30. Dates are estimates. They assume about one day of training p
 |---|---|---|---|
 | v14 | Sneak, sprint, slide, jump, tumble, hide under furniture | 30 Dec | replaced after a few hours |
 | v15 | Every enemy runs its own game code; enemies can knock over, throw and carry the player | 30 Dec | replaced after a few hours |
-| v16 | Hands and fighting: throw loot, slam stunned enemies, 8 weapons, enemy health | 30 Dec | 1 Jan |
-| v16 in the bot | C# copy of the new options and enemy states, logging only | 1-2 Jan | one play session, about 3 Jan |
-| v16b | Rest of the items: carts, healing, grenades, picking things up, petting Elsa | 2-4 Jan | 5-6 Jan |
-| v17 | Height: floors, stairs, drops, sight over objects; maps other than Desert | 6-9 Jan | 10-11 Jan |
-| v18 | Upgrades, vehicles, teammates and reviving | 11-14 Jan | 15-16 Jan |
-| v19 | Full 3D physics, only if live tests show v17 is not enough | after 16 Jan | open |
+| v16 | Hands and fighting: throw loot, slam stunned enemies, 8 weapons, enemy health | 30 Dec | replaced after an hour |
+| v17 | Whole rounds: start at the truck, fetch loot, meet the quota, real enemy counts, orbs, smooth movement | 30 Dec | 1 Jan |
+| v17 in the bot | C# copy of the new options and enemy states, logging only | 1-2 Jan | one play session, about 3 Jan |
+| v17b | Rest of the items: carts, healing, grenades, picking things up, petting Elsa | 2-4 Jan | 5-6 Jan |
+| v18 | Height: floors, stairs, drops, sight over objects; maps other than Desert | 6-9 Jan | 10-11 Jan |
+| v19 | Upgrades, vehicles, teammates and reviving | 11-14 Jan | 15-16 Jan |
+| v20 | Full 3D physics, only if live tests show v18 is not enough | after 16 Jan | open |
 
-(The enemy work was not in the first plan, so hands, height, upgrades and 3D each moved one version number up. The dates did not move.)
+(The enemy work and whole rounds were not in the first plan, so height, upgrades and 3D each moved two version numbers up. The dates did not move.)
 
 ## The three bars
 
@@ -28,7 +29,7 @@ Written 2026-12-30. Dates are estimates. They assume about one day of training p
 | Current RepoBot, solo, Desert | 6.5 min | 45 deaths in 293 min (55 trials) |
 | Human groups | 23 min per player | 45 deaths in 1,053 player-minutes (3 sessions, 4-5 players) |
 
-The two rows are not a fair match: the human sessions had teammates and revives, other levels, and include shop time. Still, the bot has to die about four times less often. Earliest realistic date for solo Desert: end of January, after v17 has run live. For all levels in a team there is no honest date yet.
+The two rows are not a fair match: the human sessions had teammates and revives, other levels, and include shop time. Still, the bot has to die about four times less often. Earliest realistic date for solo Desert: end of January, after v18 has run live. For all levels in a team there is no honest date yet.
 
 ## How each step is judged
 
