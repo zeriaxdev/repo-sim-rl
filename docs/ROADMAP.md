@@ -13,7 +13,7 @@ Written 2026-12-30. Dates are estimates. They assume about one day of training p
 
 ## The three bars
 
-**Better than the current RepoBot.** In the simulator v13 already is: its best policy scored reward +0.783 on held-out maps (120 episodes per scenario), the bot's policy type +0.634 (100 per scenario, separate run). In the game it is unproven, because no simulator policy has been logged there yet. Earliest live answer: about 5 January, and only if the shadow session and `docs/PROMOTION_GATE.md` pass.
+**Better than the current RepoBot.** In the simulator v13 already is: its best policy scored reward +0.783 on held-out maps (120 episodes per scenario), the bot's policy type +0.634 (100 per scenario, separate run). In the game it is unproven, because no simulator policy has been logged there yet. Earliest live answer: 5-10 January (the comparison in step 4 below is about 5 hours of play), and only if the shadow session and `docs/PROMOTION_GATE.md` pass.
 
 **Combined with RepoBot.** This is the design, not a separate project. RepoBot keeps walking routes, looting, doors and extraction; the simulator policy takes over the decisions near enemies. It goes live one enemy type at a time behind the canary gate. A strong combined player needs v15 (fighting and carts): about mid-January.
 
