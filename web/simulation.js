@@ -12,7 +12,7 @@ const state = {
   sim: null,
   mapInfo: null,
   statusDoc: null,
-  controlDoc: { paused: false, speed: 8, scenario: null, policy: "rl_best", reset: 0, step: 0 },
+  controlDoc: { paused: false, speed: 8, scenario: null, policy: "rl_latest", reset: 0, step: 0 },
   scenarios: [],
   selected: null,
   inspectorOpen: false,
@@ -193,6 +193,10 @@ async function pollSim() {
     state.simError = null;
     renderer.feed(state.sim);
     collectEvents();
+    if (state.sim.policy === "rl_latest" && state.sim.policy_label) {
+      const newest = $("selPolicy").querySelector('option[value="rl_latest"]');
+      if (newest.textContent !== state.sim.policy_label) newest.textContent = state.sim.policy_label;
+    }
   } catch (err) {
     state.simError = err.message;
   }

@@ -1098,7 +1098,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
     fight_rng = random.Random(map_seed * 977 + 13)
     weapon = fight_rng.choice(sorted(F.WEAPONS)) if fight_rng.random() < F.WEAPON_CHANCE else None
     ammo = F.WEAPONS[weapon][6] if weapon else 0
-    loot_mass, loot_frag = F.loot_body(loot_name)
+    loot_mass, loot_frag, loot_dur = F.loot_body(loot_name)
     # EnemyDirector.Start: enemies stand still for the first 2-3 minutes (one round in five much
     # shorter), until a player is within 20 m. Scenario rounds begin after that.
     quiet = 0.0
@@ -1259,7 +1259,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
             worth = F.orb(e["type"], fight_rng)
             if worth and math.hypot(e["x"] - px, e["z"] - pz) <= 20.0:  # valuableSpawnTimer: a player was close
                 gx, gz = _nearest_walkable(m.walls, e["x"] / CELL, e["z"] / CELL, 8)
-                floor_loot.append({"name": "Enemy orb", "value": float(worth), "x": gx * CELL, "z": gz * CELL})
+                floor_loot.append({"name": F.orb_name(worth), "value": float(worth), "x": gx * CELL, "z": gz * CELL})
                 if not carrying and any(dropped is v for v in floor_loot): dropped = None  # think again what to fetch
 
     def land():
@@ -1279,14 +1279,24 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         # PhysGrabObjectImpactDetector: light impact noise radius 3 m.
         emit_noise(px, pz, 3.0)
 
+    def put_down(item, lost):
+        """The item lies there with what is left of it, or is gone."""
+        nonlocal dropped
+        item["value"] *= 1.0 - lost
+        dropped = item if item["value"] > 0 else None
+        if dropped is None:
+            floor_loot[:] = [v for v in floor_loot if v is not item]
+            event("broken", item["x"], item["z"], what=item["name"])
+
     def damage_loot(frac):
-        nonlocal value
-        frac = max(0.0, min(1.0, float(frac)))
+        """`frac` is what a durable item would lose; orbs and other weak ones break completely."""
+        nonlocal value, carrying, dropped
         if carrying:
-            value = max(0.0, value * (1.0 - frac))
+            value *= 1.0 - F.break_loss(loot_dur, frac)
+            if value <= 0: carrying = False; event("broken", px, pz, what=loot_name)
             return True
         if dropped is not None:
-            dropped["value"] = max(0.0, dropped["value"] * (1.0 - frac))
+            put_down(dropped, F.break_loss(F.loot_body(dropped["name"])[2], frac))
             return True
         return False
 
@@ -1320,14 +1330,13 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
         return 0.0
 
     def throw_loot(v, hit):
-        nonlocal dropped
         if not v or v <= 0:
             return
         ang = rng.uniform(0, 2 * math.pi)
         r = 0.8 if hit else rng.uniform(2.0, 4.0)
         gx, gz = _nearest_walkable(m.walls, (px + math.cos(ang) * r) / CELL, (pz + math.sin(ang) * r) / CELL, 8)
         wx, wz = gx * CELL, gz * CELL
-        dropped = {"name": loot_name, "x": wx, "z": wz, "value": max(0.0, v * (0.75 if hit else 0.9))}
+        put_down({"name": loot_name, "x": wx, "z": wz, "value": v}, F.break_loss(F.loot_body(loot_name)[2], 0.25 if hit else 0.1))
         emit_noise(wx, wz, 5.0)  # valuable impact (BreakMedium radius 5 m)
 
     def explosion_at(ex, ez):
@@ -1484,7 +1493,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                     if hide_spot: can.add(HIDE)
                     if can_fight and los_now and not under and m.walkable(px, pz):
                         b = body(nearest); stunned = nearest.get("stun_t", 0.0) > 0.2; up_high = nearest["type"] == "peeper"
-                        if carrying and dist <= F.THROW_REACH and b[3]: can.add(THROW_LOOT)
+                        if F.THROWING and carrying and dist <= F.THROW_REACH and b[3]: can.add(THROW_LOOT)
                         if stunned and dist <= F.GRAB_RANGE and not up_high: can.add(SLAM)
                         if ammo > 0:
                             w = F.WEAPONS[weapon]; gun = w[4] > 10
@@ -1638,9 +1647,10 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                         b = body(foe)
                         # APPROX aim: sure up to 1 m, 55% at 4 m.
                         landed = m.los(px, pz, foe["x"], foe["z"]) and fight_rng.random() < 1.0 - 0.15 * max(0.0, fd - 1.0)
-                        lost = F.throw_loss(loot_mass) + fight_rng.uniform(-0.05, 0.05) if landed else 0.1  # a miss breaks less, APPROX
+                        lost = F.break_loss(loot_dur)  # floor or enemy, either is a hard knock
+                        if landed: lost = max(lost, F.throw_loss(loot_mass) + fight_rng.uniform(-0.05, 0.05))
                         gx, gz = _nearest_walkable(m.walls, foe["x"] / CELL, foe["z"] / CELL, 8)
-                        dropped = {"name": loot_name, "x": gx * CELL, "z": gz * CELL, "value": v * (1.0 - lost)}
+                        put_down({"name": loot_name, "x": gx * CELL, "z": gz * CELL, "value": v}, lost)
                         emit_noise(foe["x"], foe["z"], 10.0 if landed else 5.0)
                         event("throw", foe["x"], foe["z"], fx=round(px, 2), fz=round(pz, 2), hit=bool(landed))
                         if landed:
@@ -1693,7 +1703,7 @@ def run_episode(map_seed, scenario, policy, max_t=DEFAULT_MAX_T, use_veto=True, 
                 dd = math.hypot(dropped["x"] - px, dropped["z"] - pz)
                 if dd <= 1.0:
                     carrying = True; value = dropped["value"]; loot_name = dropped["name"]
-                    loot_mass, loot_frag = F.loot_body(loot_name)
+                    loot_mass, loot_frag, loot_dur = F.loot_body(loot_name)
                     event("pickup", px, pz, v=round(value), what=loot_name)
                     floor_loot[:] = [v for v in floor_loot if v is not dropped]; dropped = None
                 else:

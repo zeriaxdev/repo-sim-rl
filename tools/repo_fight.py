@@ -47,6 +47,9 @@ HOLD_DIST = 1.5         # APPROX, between minDistanceFromPlayer 1 and maxDistanc
 SLAM_TIME = 1.0         # telemetry: about 1 s between two 25s on one stunned enemy (code allows 0.5 s)
 THROW_TIME, THROW_REACH = 0.4, 4.0  # APPROX; the fastest 5% of logged releases leave the hand above 4.2 m/s
 THROW_SPEED = 6.0       # APPROX
+# Off since v18: aim and speed above are guesses. Simulated throws hit 92% of the time and made half of
+# all kills, while none of 117 logged enemy injuries (87 min, 22-23 Dec) came from loot. On again once measured.
+THROWING = False
 THROW_STUN = 2.0        # PhysGrabObjectImpactDetector: StateStunned.Set(2f)
 STUN_MASS = (0.5, 1.0, 2.0, 3.5, 5.0)  # mass that stuns each EnemyType, -1.5 before the first moon
 
@@ -85,8 +88,21 @@ _LOOT = json.loads((Path(__file__).resolve().parent.parent / "data" / "valuables
 
 
 def loot_body(name):
-    """(mass, fragility) of a valuable."""
-    return _LOOT.get(name) or (1.0, 50.0)
+    """(mass, fragility, durability) of a valuable."""
+    return _LOOT.get(name) or (1.0, 50.0, 100.0)
+
+
+def orb_name(worth):
+    """EnemyParent.Despawn drops one of three orb prefabs, by the enemy's tier."""
+    return "Small enemy orb" if worth <= 3000 else "Medium enemy orb" if worth <= 4500 else "Big enemy orb"
+
+
+def break_loss(durability, base=0.1):
+    """Share of its value a valuable loses in a hard knock (PhysGrabObjectImpactDetector.BreakHeavy:797):
+    10% at durability 100, everything at 0. `base` is what a durable one would lose. BreakRPC:997
+    destroys what is left below 15%. Orbs and diamonds have durability 0."""
+    lost = base * (1 + 9 * (100 - durability) / 100)
+    return 1.0 if lost > 0.85 else lost
 
 
 def throw_damage(mass, fragility, multiplier):

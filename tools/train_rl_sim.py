@@ -25,7 +25,7 @@ import sim_repo as S
 
 INIT_POLICY = ROOT / "data" / "decision_policy.json"
 OPTIONS = S.OPTIONS
-EVAL_VERSION = 17  # v17: whole rounds (truck, loot, quota, extraction), level-5 roster, orbs, smooth movement; warm-start from v16 best
+EVAL_VERSION = 18  # v18: no throwing, orbs and weak loot break; warm-start from v17 retrained without throwing
 
 
 def scenario_weights():
@@ -55,6 +55,26 @@ def _eval_scenario(idx):
     policy, episodes, seed_base = _EVAL_JOB
     scen = list(S.SCENARIOS.values())[idx]
     return [S.run_episode(seed_base + i * 131 + 37 * idx, scen, policy, use_veto=False, max_t=S.DEFAULT_MAX_T) for i in range(episodes)]
+
+
+def _rollout(job):
+    """One training round in a helper process: its PPO rows and its reward."""
+    policy, seed0 = _EVAL_JOB; sc, seed = job
+    policy.rng = np.random.default_rng((seed0, seed)); policy.ep_steps = []
+    reward = float(S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=S.DEFAULT_MAX_T)["reward"])
+    return policy.finish_episode(reward), reward
+
+
+def collect(policy, jobs, seed0):
+    """Play the rounds (scenario, seed) in forked helpers. Every round draws from its own random
+    stream, so the result does not depend on how many helpers there are."""
+    global _EVAL_JOB
+    _EVAL_JOB = (policy, seed0)
+    for m in S.MULTI_MAPS:  # work the maps out once here, not again in every helper
+        m.extract_dist(0.0, 0.0); m.flat_walls()
+    with mp.get_context("fork").Pool(EVAL_WORKERS, os.nice, (10,)) as pool:
+        played = pool.map(_rollout, jobs, chunksize=2)
+    return [row for rows, _r in played for row in rows], [r for _rows, r in played]
 
 
 def eval_fixed_policy(policy, episodes=20, seed_base=9100, map_dir=None):
@@ -424,16 +444,10 @@ def main():
     while True:
         if args.batches and batch_idx >= args.batches: break
         if deadline and time.time() >= deadline: break
-        rows = []
-        batch_rewards = []
-        for ei in range(args.batch_episodes):
-            sc = rng.choices(scenarios, weights=weight_vals, k=1)[0]
-            seed = args.seed * 1000000 + episodes_done * 31 + ei
-            policy.ep_steps = []
-            r = S.run_episode(seed, S.SCENARIOS[sc], policy, use_veto=False, max_t=S.DEFAULT_MAX_T)
-            rows += policy.finish_episode(float(r["reward"]))
-            batch_rewards.append(float(r["reward"]))
-            episodes_done += 1
+        jobs = [(sc, args.seed * 1000000 + (episodes_done + ei) * 32) for ei, sc in
+                enumerate(rng.choices(scenarios, weights=weight_vals, k=args.batch_episodes))]
+        rows, batch_rewards = collect(policy, jobs, args.seed)
+        episodes_done += len(jobs)
         kl = policy.update(rows, opt_state) if rows else 0.0
         train_reward_ema = 0.9 * train_reward_ema + 0.1 * float(np.mean(batch_rewards))
         batch_idx += 1

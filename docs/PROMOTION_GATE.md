@@ -6,7 +6,8 @@ No candidate is ever promoted automatically. The simulator produces **candidates
 
 | Requirement | Status |
 |---|---|
-| v17 simulator | **Training, not gated.** It plays whole rounds instead of one walk to extraction and keeps v16's 14 options. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v17 candidates until the C# copy is updated. |
+| v18 simulator | **Training, not gated.** Throwing is off and weak loot breaks. It keeps v17's 44 inputs and 14 options. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v18 candidates until the C# copy is updated. |
+| v17 simulator | **Superseded by v18, never gated.** It plays whole rounds instead of one walk to extraction and keeps v16's 14 options. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v17 candidates until the C# copy is updated. |
 | v16 simulator | **Superseded by v17, never gated.** It added three fighting options (14 in total), enemy health and weapons. The live C# bot knows five options, so `tools/shadow_manifest.py` rejects v16 candidates until the C# copy is updated. |
 | v15 simulator | **Superseded by v16, never gated.** Every enemy runs its own game code (12 were stand-ins), enemies can knock the player over, and 14 scenarios were added. It keeps v14's 11 options, which the live C# bot does not have, so `tools/shadow_manifest.py` rejects v15 candidates until the C# copy is updated. |
 | v14 simulator | **Superseded by v15, never gated.** It added the six movement options and real stamina. |

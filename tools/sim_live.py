@@ -141,28 +141,27 @@ def main():
     ep_idx = 0
     # Prefer the latest RL candidate for the showcase so viewers see the actual
     # learned policy; fall back to pure neural until the first candidate exists.
-    best_path = ROOT / "data" / "rl_runs" / "server_v17" / "best_policy.json"
-    best_cache = {"mtime": 0.0, "pol": None}
-    def load_best_policy():
+    run_dir = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v18")
+    cache = {}
+    def load_trained(name):
+        """(policy, rounds trained) of the run's latest or best policy file, read again when it changes."""
+        path = run_dir / f"{name}_policy.json"
         try:
-            if not best_path.exists():
-                return None
-            mt = best_path.stat().st_mtime
-            if best_cache["pol"] is None or mt != best_cache["mtime"]:
+            mt = path.stat().st_mtime
+            if cache.get(name, (0,))[0] != mt:
                 import train_rl_sim as T
-                pol = T.RLPolicy(path=best_path)
+                pol = T.RLPolicy(path=path)
                 pol.sample_mode = False
-                best_cache["pol"] = pol; best_cache["mtime"] = mt
-            return best_cache["pol"]
-        except Exception:
-            return None
+                cache[name] = (mt, pol, int(json.loads(path.read_text())["metrics"].get("episodes", 0)))
+            return cache[name][1:]
+        except Exception:  # half-written or not there yet: keep the last good one
+            return cache[name][1:] if name in cache else None
     ctl_state = {"reset": 0, "step": 0, "speed": float(args.speed)}
     try:
         while True:
             c0 = read_control()
             scen_override = c0.get("scenario")
             scen = scen_override if (isinstance(scen_override, str) and scen_override in S.SCENARIOS) else scenarios[ep_idx % len(scenarios)]
-            pname = "rl_best"
             pol, veto = policies["pure"]
             ctl_pol = c0.get("policy")
             if ctl_pol in ("bc_neural", "rules"):
@@ -173,11 +172,11 @@ def main():
                     pname = "bc_neural"; pol, veto = policies["neural_veto"]
                     label_map[pname] = "BC neural policy + mechanics mask"
             else:
-                best_pol = load_best_policy()
-                if best_pol is not None:
-                    pol = best_pol
-                    pname = "rl_best"
-                    label_map[pname] = "RL candidate (best validation) + mechanics mask"
+                pname = "rl_best" if ctl_pol == "rl_best" else "rl_latest"
+                trained = load_trained(pname[3:])
+                if trained is not None:
+                    pol, rounds = trained; veto = False
+                    label_map[pname] = f"{'Best checked' if pname == 'rl_best' else 'Newest'} robot, {rounds:,} rounds trained"
                 else:
                     pname = "bc_neural"; pol, veto = policies["neural_veto"]
                     label_map[pname] = "BC neural policy + mechanics mask"

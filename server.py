@@ -18,7 +18,7 @@ try:
     MAP, MAP_META = S.load_latest_real_map()
 except Exception as _e:
     MAP, MAP_META = None, {"error": str(_e)}
-RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v17")
+RUN_DIR = ROOT / "data" / "rl_runs" / os.environ.get("RL_RUN_NAME", "server_v18")
 RUN_DIR.mkdir(parents=True, exist_ok=True)
 LOG_PATH = RUN_DIR / "worker.log"
 SHOWCASE_LOG = RUN_DIR / "showcase.log"
@@ -82,7 +82,7 @@ def _start_proc(kind):
                 "--save-every", "10", "--seed", str(BASE_SEED),
             ]
             init_env = os.environ.get("RL_INIT_POLICY")
-            init_path = Path(init_env) if init_env else ROOT / "data" / "candidates" / "server_v16_best_5bc70693.json"
+            init_path = Path(init_env) if init_env else ROOT / "data" / "candidates" / "server_v18_init_2ecfd761.json"
             if not init_path.is_absolute():
                 init_path = ROOT / init_path
             if init_path.exists():
@@ -205,7 +205,7 @@ CONTROL_PATH = ROOT / "data" / "sim_control.json"
 
 
 def read_control():
-    d = {"paused": False, "speed": 2.0, "scenario": "level_5", "policy": "rl_best", "reset": 0, "step": 0}
+    d = {"paused": False, "speed": 2.0, "scenario": "level_5", "policy": "rl_latest", "reset": 0, "step": 0}
     try:
         if CONTROL_PATH.exists():
             x = json.loads(CONTROL_PATH.read_text(encoding="utf-8"))
@@ -230,7 +230,7 @@ def write_control(patch):
         d["scenario"] = sc if (isinstance(sc, str) and sc in S.SCENARIOS) else None
     if "policy" in patch:
         po = patch["policy"]
-        d["policy"] = po if po in ("rl_best", "bc_neural", "rules") else "rl_best"
+        d["policy"] = po if po in ("rl_latest", "rl_best", "bc_neural", "rules") else "rl_latest"
     if patch.get("reset"):
         d["reset"] = int(d.get("reset") or 0) + 1
     if patch.get("step"):

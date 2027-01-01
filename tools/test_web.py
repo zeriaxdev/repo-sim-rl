@@ -134,7 +134,7 @@ def test_http_endpoints_and_control():
             c = post({"paused": True, "speed": 12, "scenario": "huntsman", "policy": "rules"})
             assert c["paused"] is True and c["speed"] == 12 and c["scenario"] == "huntsman" and c["policy"] == "rules"
             c = post({"scenario": "bogus", "policy": "bogus", "reset": True})
-            assert c["scenario"] is None and c["policy"] == "rl_best" and c["reset"] >= 1
+            assert c["scenario"] is None and c["policy"] == "rl_latest" and c["reset"] >= 1
             c = post({"step": True})
             assert c["step"] >= 1
             # static path traversal rejected

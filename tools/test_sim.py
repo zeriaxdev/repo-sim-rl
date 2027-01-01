@@ -834,7 +834,10 @@ def test_v16_thrown_loot_damage_and_stun():
     import repo_fight as F
     assert F.throw_damage(2.0, 50, 1) == 30 and F.throw_damage(2.0, 50, 0.5) == 15  # Headman takes half
     assert F.throw_stuns(2.0, F.HEAVY) and not F.throw_stuns(1.5, F.HEAVY)
-    ev, res = _fight("headgrab", S.SLAM, S.THROW_LOOT)
+    assert not any(x["kind"] == "throw" for x in _fight("headgrab", S.SLAM, S.THROW_LOOT)[0])  # off since v18
+    F.THROWING = True
+    try: ev, res = _fight("headgrab", S.SLAM, S.THROW_LOOT)
+    finally: F.THROWING = False
     assert any(x["kind"] == "throw" and x["hit"] for x in ev)
     assert any(x["kind"] == "hit" and x["how"] == "slam" and x["v"] == 25 for x in ev)
     assert any(r["kills"] for r in res)
@@ -868,6 +871,28 @@ def test_v16_robe_look_under_does_50_and_knocks_over():
            "carrying": False, "facing": 1.0, "on_screen": True, "culled": False, "knock": lambda *a: knocks.append(a)}
     for _ in range(6): dmg += sm.update(0.1, ctx) or 0
     assert dmg == 50 and knocks[0][0] == 2.0
+
+
+def test_v18_rounds_do_not_depend_on_the_number_of_helpers():
+    p = T.RLPolicy(); jobs = [("trudge", 32), ("huntsman", 64), ("loom", 96)]; was = T.EVAL_WORKERS
+    try:
+        out = []
+        for T.EVAL_WORKERS in (1, 3): out.append(T.collect(p, jobs, 7))
+    finally:
+        T.EVAL_WORKERS = was
+    (rows1, r1), (rows3, r3) = out
+    assert r1 == r3 and len(rows1) == len(rows3) > 0 and all(a[3:5] == b[3:5] for a, b in zip(rows1, rows3))
+
+
+def test_v18_orbs_break():
+    """A hard knock costs durable loot a tenth of its value and an orb all of it."""
+    import repo_fight as F
+    for tier, n in ((1, "Small"), (2, "Medium"), (3, "Big")):
+        for worth in F.ORB[tier]:
+            mass, frag, dur = F.loot_body(F.orb_name(worth))
+            assert F.orb_name(worth) == f"{n} enemy orb" and (frag, dur) == (100, 0) and mass <= 1.0
+    assert F.break_loss(0) == 1.0 and abs(F.break_loss(100) - 0.1) < 1e-9 and abs(F.break_loss(80, 0.1) - 0.28) < 1e-9
+    assert all(len(v) == 3 for v in F._LOOT.values())
 
 
 if __name__ == "__main__":
